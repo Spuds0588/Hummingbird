@@ -2467,6 +2467,20 @@ Everything is in RAM. Nothing survives the tab.
     return 'HTTP ' + status + (detail ? ': ' + detail : '');
   }
 
+  // A busy model is the normal case on a free tier: OpenRouter answers 429 and says how long to
+  // wait. Keep the status and that number on the error so the send path can wait and try again.
+  function retryAfterOf(response) {
+    var said = (response.headers.get('retry-after') || response.headers.get('x-ratelimit-reset') || '').trim();
+    var seconds = Number(said);
+    return isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 0;
+  }
+  function httpError(response, detail) {
+    var error = new Error(apiError(response.status, detail));
+    error.status = response.status;
+    error.retryAfter = retryAfterOf(response);
+    return error;
+  }
+
   function streamLines(response, onLine) {
     if (!response.body) throw new Error('NO STREAM BODY. A proxy may have blocked streaming.');
     var reader = response.body.getReader();
@@ -2497,7 +2511,7 @@ Everything is in RAM. Nothing survives the tab.
       signal: signal
     }).then(function (response) {
       if (!response.ok) {
-        return response.text().then(function (detail) { throw new Error(apiError(response.status, detail)); });
+        return response.text().then(function (detail) { throw httpError(response, detail); });
       }
       return streamLines(response, function (line) {
         line = line.trim();
@@ -2575,7 +2589,7 @@ Everything is in RAM. Nothing survives the tab.
       signal: signal
     }).then(function (response) {
       if (!response.ok) {
-        return response.text().then(function (detail) { throw new Error(apiError(response.status, detail)); });
+        return response.text().then(function (detail) { throw httpError(response, detail); });
       }
       return streamLines(response, function (line) {
         line = line.trim();
@@ -2634,7 +2648,7 @@ Everything is in RAM. Nothing survives the tab.
       signal: signal
     }).then(function (response) {
       if (!response.ok) {
-        return response.text().then(function (detail) { throw new Error(apiError(response.status, detail)); });
+        return response.text().then(function (detail) { throw httpError(response, detail); });
       }
       return streamLines(response, function (line) {
         line = line.trim();
@@ -2850,7 +2864,7 @@ Everything is in RAM. Nothing survives the tab.
       signal: signal
     }).then(function (response) {
       if (!response.ok) {
-        return response.text().then(function (body) { throw new Error(apiError(response.status, body)); });
+        return response.text().then(function (body) { throw httpError(response, body); });
       }
       if (!response.body) throw new Error('NO STREAM BODY. A proxy may have blocked streaming.');
       var reader = response.body.getReader();
@@ -2937,6 +2951,48 @@ Everything is in RAM. Nothing survives the tab.
     sendRound(text, 0);
   }
 
+  var RETRY_MAX = 2;
+  function isRetryable(error) {
+    if (!error || error.name === 'AbortError') return false;
+    if (error.status === 429 || error.status === 500 || error.status === 502 || error.status === 503 || error.status === 504) return true;
+    return /Failed to fetch|NetworkError|Load failed|Network request failed/i.test(error.message || '');
+  }
+  function retryDelay(error, attempt) {
+    if (error && error.retryAfter) return Math.min(60, error.retryAfter);
+    return attempt === 0 ? 8 : 20;
+  }
+  function waitFor(seconds, signal) {
+    return new Promise(function (resolve, reject) {
+      function stop() { clearTimeout(timer); if (signal) signal.removeEventListener('abort', onAbort); reject(new DOMException('Stopped', 'AbortError')); }
+      function onAbort() { stop(); }
+      var timer = setTimeout(function () { if (signal) signal.removeEventListener('abort', onAbort); resolve(); }, seconds * 1000);
+      if (signal) {
+        if (signal.aborted) { stop(); return; }
+        signal.addEventListener('abort', onAbort);
+      }
+    });
+  }
+  // A 429 is a wait, not a failure. Retry twice, honouring Retry-After, and only while nothing has
+  // arrived: a reply that already streamed text must not be started over. STOP cancels the wait.
+  function runStream(streamFn, messages, onDelta, signal, contentSoFar) {
+    var attempt = 0;
+    function go() {
+      return streamFn(messages, onDelta, signal).catch(function (error) {
+        if (error && error.name === 'AbortError') throw error;
+        if (attempt >= RETRY_MAX || !isRetryable(error)) throw error;
+        if (contentSoFar && contentSoFar().trim()) throw error;
+        var wait = retryDelay(error, attempt);
+        attempt += 1;
+        addChatNote('BUSY · ' + (error.status || 'NO ANSWER') + ' · RETRY ' + attempt + '/' + RETRY_MAX + ' IN ' + wait + 's · STOP CANCELS');
+        setStatus('RETRYING IN ' + wait + 's...', 'warn');
+        return waitFor(wait, signal).then(go);
+      });
+    }
+    return go().then(function () {
+      if (attempt) addChatNote('RETRY WORKED · THE ANSWER IS ARRIVING');
+    });
+  }
+
   function sendRound(text, round) {
     var chainBusy = false;
     var assistant = { role: 'assistant', content: '' };
@@ -2962,7 +3018,7 @@ Everything is in RAM. Nothing survives the tab.
     }
     var streams = { ollama: streamOllama, anthropic: streamAnthropic, openai: streamOpenAI, google: streamGoogle };
     var streamFn = streams[config.provider] || streamOpenRouter;
-    var request = streamFn(apiMessages, function (delta) { assistant.content += delta; pumpUi(); }, streamAbort.signal);
+    var request = runStream(streamFn, apiMessages, function (delta) { assistant.content += delta; pumpUi(); }, streamAbort.signal, function () { return assistant.content; });
 
     request.then(function () {
       var finalText = assistant.content;

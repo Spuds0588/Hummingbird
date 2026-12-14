@@ -52,6 +52,7 @@ function contrast(css, fgVar, bgVar) {
 console.log('HUMMINGBIRD smoke tests\n');
 
 const app = read('src/app.txt');
+const probe = read('test/openrouter-probe.mjs');
 const home = read('home.html');
 const page = read('index.html');
 
@@ -271,6 +272,12 @@ check('the app sends Chromium 142 and up through the helper', app.includes('func
 check('the helper reads the permission state', helper.includes('loopback-network') && helper.includes('permissionState'));
 check('the helper closes itself when the app is gone', helper.includes("type: 'ping'") && app.includes("data.type === 'ping'"));
 check('the app picks an installed ollama model', app.includes('function pickOllamaModel') && app.includes('OLLAMA HAS NO MODEL'));
+check('a busy model is retried twice', app.includes('RETRY_MAX = 2') && app.includes('function runStream') && app.includes('RETRY '));
+check('the wait honours retry-after and cancels on STOP', app.includes('retry-after') && app.includes('function waitFor') && app.includes("signal.addEventListener('abort', onAbort)"));
+check('only 429, 5xx and a dead network are retried', app.includes('error.status === 429') && app.includes('error.status === 503') && app.includes('Failed to fetch'));
+check('the error keeps the status for the retry', app.includes('function httpError') && app.includes('error.retryAfter = retryAfterOf'));
+check('a partial reply is never restarted', app.includes('contentSoFar().trim()'));
+check('the openrouter probe never prints the key', probe.includes('OPENROUTER_API_KEY') && !/console\.log\(key/.test(probe));
 check('the ollama model list comes from the machine', app.includes('function fillOllamaModels') && app.includes('<datalist id="ol-models"></datalist>'));
 check('Chrome skips the boot probe', app.includes('if (needsOllamaHelper()) return;'));
 check('the helper is not the app', !helper.includes('id="boot-screen"') && !helper.includes('id="app"'));

@@ -4,6 +4,22 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 
 ## 2026-12-14
 
+### A busy model is waited for, not failed
+- OpenRouter's free tier answers 429 a lot, and the app stopped with `RATE LIMIT 429` on the first
+  one. `runStream()` now retries twice: a 429 (honouring `Retry-After`), 500/502/503/504, and a
+  dead network, and only while no text has arrived, so a reply that started is never restarted.
+  With no number from the provider it waits 8 s, then 20 s, capped at 60 s. A chat note reads
+  `BUSY · 429 · RETRY 1/2 IN 8s · STOP CANCELS`, and STOP cancels the wait. `httpError()` keeps the
+  status and the header on the error, which the old throw dropped.
+- Tested with a stubbed network, the real send path and parser: 429 then answer waited 1.0 s and
+  gave one answer; two 429s then answer took three requests; three 429s gave up with the rate-limit
+  message and put the prompt back in the composer; a 503 retried; a dropped fetch retried; STOP
+  during a 5 s wait made no second request.
+- No real call was made: this machine has no OpenRouter key, and the rule keeps keys out of files
+  and chat. `test/openrouter-probe.mjs` makes the same calls from a terminal with the key in
+  `OPENROUTER_API_KEY`, prints the free models the key can see and the status, time and
+  `Retry-After` of each try, and never prints the key. 204 checks pass.
+
 ### The local Ollama test install is gone
 - Removed the Ollama test install from the laptop: `~/hummingbird-ollama` (9.1 GB: the tarball
   binary plus four models) is deleted and the daemon is stopped. Nothing was installed system-wide:
