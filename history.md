@@ -55,6 +55,12 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
   `fillOllamaModels()` now fills it from the helper's list, and from the boot probe where that
   runs, and the field still takes free text. Tested: the list shows the four installed names after
   READY, and a switch to `qwen2.5-coder:7b` is the model the request used. 196 checks pass.
+- The model is pre-filled from the connection. When the helper reports the names, a model that is
+  not installed is replaced by one that is (`llama3.2` becomes `llama3.2:3b`) with a note, and the
+  CONFIG list holds the real names. A 404 from the helper now goes through `apiError`, so it reads
+  `MODEL NOT FOUND` with the installed names instead of a bare HTTP line. Tested: the default name
+  became `llama3.2:3b` and the reply came back; a switch to `qwen2.5-coder:7b` was the model the
+  request used. 197 checks pass.
 - Not tested: the permission prompt on the real https helper. The page must be deployed first.
 
 ### An empty balance is not a rate limit

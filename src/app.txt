@@ -2455,7 +2455,8 @@ Everything is in RAM. Nothing survives the tab.
     if (status === 401) return 'AUTH 401: the API key was rejected. Open CONFIG and check it.';
     if (status === 402) return 'PAYMENT 402: this model needs credits. Use a free model such as openrouter/free, or add credits to the account.';
     if (status === 404 && said && /model .* not found|does not support/i.test(said)) {
-      return 'MODEL NOT FOUND: ' + said + ' Open CONFIG and pick an installed model.';
+      var installed = ollamaHelper.models && ollamaHelper.models.length ? '\nInstalled: ' + ollamaHelper.models.join(', ') : '';
+      return 'MODEL NOT FOUND: ' + said + installed + '\nOpen CONFIG and pick one.';
     }
     if (status === 404) return 'MODEL 404: that model name is not available. Open CONFIG and pick a current model.';
     // OpenAI reports an empty balance as 429 insufficient_quota, and Anthropic as 400. Waiting will
@@ -3364,7 +3365,9 @@ Everything is in RAM. Nothing survives the tab.
       if (!pending) return;
       if (data.type === 'chunk') pending.onDelta(data.text);
       else if (data.type === 'done') pending.resolve();
-      else if (data.type === 'error') pending.reject(new Error(data.message || 'The helper reported an error.'));
+      else if (data.type === 'error') {
+        pending.reject(new Error(data.status ? apiError(data.status, data.body) : (data.message || 'The helper reported an error.')));
+      }
     });
     byId('cfg-clear').addEventListener('click', function () {
       byId('cfg-or-key').value = '';

@@ -222,7 +222,10 @@ while you use it, and close it when you are done.</p>
     }).then(function (response) {
       if (!response.ok) {
         return response.text().then(function (body) {
-          throw new Error('HTTP ' + response.status + ': ' + String(body || '').slice(0, 200));
+          var failure = new Error('HTTP ' + response.status + ': ' + String(body || '').slice(0, 200));
+          failure.status = response.status;
+          failure.body = body;
+          throw failure;
         });
       }
       if (!response.body) throw new Error('NO STREAM BODY');
@@ -265,7 +268,7 @@ while you use it, and close it when you are done.</p>
         setState('READY', 'ok');
         return;
       }
-      post({ type: 'error', id: id, message: (error && error.message) || String(error) });
+      post({ type: 'error', id: id, message: (error && error.message) || String(error), status: error && error.status, body: error && error.body });
       setState('READY · LAST CALL FAILED', 'warn');
     }).then(function () {
       delete running[id];
