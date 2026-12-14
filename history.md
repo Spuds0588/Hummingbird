@@ -50,6 +50,11 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
   for a fresh list before swapping, so a model pulled during the session is not replaced by an
   older one. Tested: a saved `llama3.2` made the helper call `/api/tags` then `/api/chat` and use
   `llama3.2:3b`. 195 checks pass.
+- CONFIG's Ollama model list was four fixed names (`llama3.2`, `qwen2.5-coder`, `codellama`,
+  `mistral`). None matched the installed tags, so the dropdown could not pick a real model.
+  `fillOllamaModels()` now fills it from the helper's list, and from the boot probe where that
+  runs, and the field still takes free text. Tested: the list shows the four installed names after
+  READY, and a switch to `qwen2.5-coder:7b` is the model the request used. 196 checks pass.
 - Not tested: the permission prompt on the real https helper. The page must be deployed first.
 
 ### An empty balance is not a rate limit

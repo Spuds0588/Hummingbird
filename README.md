@@ -102,7 +102,8 @@ Open **CONFIG** in the IDE.
   OLLAMA_ORIGINS="*" ollama serve
   ```
 
-  Then use `http://localhost:11434` and a model you have pulled, for example `llama3.2`.
+  Then use `http://localhost:11434` and a model you have pulled, for example `llama3.2:3b`. The
+  MODEL list in CONFIG fills with the names on your machine once the app connects.
   Firefox and Safari can call it directly. Chrome blocks a page from calling localhost, so the
   first message to Ollama opens a small helper window on the Hummingbird site. Press **ALLOW** in
   that window once. Chrome remembers the answer for the site, so later sessions connect on their

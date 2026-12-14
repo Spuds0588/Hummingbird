@@ -794,13 +794,8 @@ kbd { font-family: var(--mono); }
       </div>
       <div class="provider-fields" id="ol-fields" hidden>
         <label class="field">ENDPOINT<input id="cfg-ol-endpoint" spellcheck="false" autocomplete="off" placeholder="http://localhost:11434"></label>
-        <label class="field">MODEL<input id="cfg-ol-model" list="ol-models" spellcheck="false" autocomplete="off" placeholder="llama3.2"></label>
-        <datalist id="ol-models">
-          <option value="llama3.2"></option>
-          <option value="qwen2.5-coder"></option>
-          <option value="codellama"></option>
-          <option value="mistral"></option>
-        </datalist>
+        <label class="field">MODEL<input id="cfg-ol-model" list="ol-models" spellcheck="false" autocomplete="off" placeholder="llama3.2:3b"></label>
+        <datalist id="ol-models"></datalist>
         <p class="note">Start Ollama with <span class="kbd">OLLAMA_ORIGINS="*"</span> so a browser may call it. The model runs on your machine. Nothing leaves it.</p>
         <button class="btn" id="ol-helper" type="button">OPEN OLLAMA HELPER</button>
         <p class="note">Chrome blocks a page from calling localhost. In Chrome, Hummingbird opens the helper window for you the first time you send to Ollama. Allow local network access in that window once; Chrome remembers it for the site. Keep the window open while you work.</p>
@@ -1895,6 +1890,7 @@ Everything is in RAM. Nothing survives the tab.
           found = true;
           var names = data.models.map(function (model) { return model.name; }).filter(Boolean);
           if (!names.length) return;
+          fillOllamaModels(names);
           var pick = names.filter(function (name) { return /coder|code|qwen|deepseek|llama|mistral/i.test(name); })[0] || names[0];
           config.provider = 'ollama';
           config.ollamaEndpoint = base;
@@ -2668,6 +2664,19 @@ Everything is in RAM. Nothing survives the tab.
 
   // Ollama answers 404 for a name that is not pulled. Pick one that is: exact, then the same name
   // with a tag (`llama3.2` finds `llama3.2:3b`), then a name that starts with it, then the first.
+  // The list in CONFIG comes from the machine, not from a guess. Ollama names carry a tag
+  // (`llama3.2:3b`), so a fixed list of bare names was never right.
+  function fillOllamaModels(models) {
+    var list = byId('ol-models');
+    if (!list || !models || !models.length) return;
+    list.textContent = '';
+    models.forEach(function (name) {
+      var option = document.createElement('option');
+      option.value = name;
+      list.appendChild(option);
+    });
+  }
+
   function pickOllamaModel(models, want) {
     if (!models || !models.length) return want;
     var wanted = String(want || '').toLowerCase();
@@ -3328,6 +3337,7 @@ Everything is in RAM. Nothing survives the tab.
       if (data.type === 'ready') {
         ollamaHelper.ready = true;
         ollamaHelper.models = data.models || null;
+        fillOllamaModels(ollamaHelper.models);
         if (data.endpoint) config.ollamaEndpoint = data.endpoint;
         var picked = pickOllamaModel(ollamaHelper.models, config.ollamaModel);
         if (picked && picked !== config.ollamaModel) {
@@ -3341,6 +3351,7 @@ Everything is in RAM. Nothing survives the tab.
         return;
       }
       if (data.type === 'models') {
+        fillOllamaModels(data.models);
         var waiting = ollamaHelper.listing[data.id];
         if (waiting) waiting(data.models || []);
         return;

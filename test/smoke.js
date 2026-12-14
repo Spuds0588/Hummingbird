@@ -271,6 +271,7 @@ check('the app sends Chromium 142 and up through the helper', app.includes('func
 check('the helper reads the permission state', helper.includes('loopback-network') && helper.includes('permissionState'));
 check('the helper closes itself when the app is gone', helper.includes("type: 'ping'") && app.includes("data.type === 'ping'"));
 check('the app picks an installed ollama model', app.includes('function pickOllamaModel') && app.includes('OLLAMA HAS NO MODEL'));
+check('the ollama model list comes from the machine', app.includes('function fillOllamaModels') && app.includes('<datalist id="ol-models"></datalist>'));
 check('Chrome skips the boot probe', app.includes('if (needsOllamaHelper()) return;'));
 check('the helper is not the app', !helper.includes('id="boot-screen"') && !helper.includes('id="app"'));
 check('google key rides a header, not a url', app.includes("'x-goog-api-key': config.googleKey"));
