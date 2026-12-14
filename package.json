@@ -1,0 +1,12 @@
+{
+  "name": "hummingbird",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serverless, ephemeral, single-file browser IDE and AI agent harness.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.js",
+    "pretest": "node build.js",
+    "test": "node test/smoke.js"
+  }
+}
