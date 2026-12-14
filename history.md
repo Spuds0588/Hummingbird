@@ -4,6 +4,23 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 
 ## 2026-12-14
 
+### GitHub moves into DEPLOY, and PULL works on all three
+- GitHub had its own panel and its own menu item, next to a DEPLOY panel for Netlify and Vercel.
+  One place to ship is enough, so the GITHUB panel is gone: DEPLOY now has a GITHUB / NETLIFY /
+  VERCEL dropdown, and the GitHub fields (repository, path in repo, commit message) show only for
+  GitHub. The menu is BUNDLE, CLONE, DEPLOY, HELP.
+- Pull was Netlify and Vercel only. GitHub now pulls too: the default branch tree, then each text
+  blob, so a developer can open a repo and work on it. Files over 512 KB and binary files are
+  skipped, and nothing is deleted from the workspace.
+- Everything GitHub moved rather than changed: same token (`deploy.tokens.github`), same contents
+  API push, same `Accept: application/vnd.github+json` header, same rule that no token reaches a
+  clone. `ghBase64()` became `textToB64()`, which the Vercel path already used.
+- Tested with a stubbed API and the real panel: GitHub connect and repo list, a first push with no
+  `sha` and a second that sends the existing one, the pushed bytes decoding to the bundle, a pull
+  of three text files from a tree that also held a `.png` and a 600 KB file (both skipped), and
+  Netlify and Vercel deploy and pull still working after the switch. 216 checks pass.
+- No real push or pull was made: no GitHub, Netlify or Vercel token is on this machine.
+
 ### The top bar is three actions and a menu
 - Seven buttons (FILES, CONFIG, PREVIEW, GITHUB, DEPLOY, BUNDLE, CLONE, HELP) crowded the bar and
   gave the rare actions the same weight as the common ones. CONFIG, PREVIEW and MENU now stay in

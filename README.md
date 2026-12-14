@@ -60,10 +60,8 @@ stands on: your work lives in RAM and nowhere else.
   near black unless you pick one. Warnings stay amber and errors stay red.
 - **PREVIEW.** Runs the project in a panel inside the editor column, with the same inline bundle
   that BUNDLE downloads. RELOAD renders again and TAB opens it in a new tab.
-- **GITHUB.** Paste a personal access token, then push the project to a repo as one commit.
-  The token lives in memory and no server is involved.
-- **DEPLOY.** Send the project to Netlify or Vercel with a token, then pull the deployed files back.
-  The token lives in memory, like the GitHub one.
+- **DEPLOY.** One panel for GitHub, Netlify and Vercel. Send the project with a token, then pull
+  the files back to keep working. The token lives in memory and no server is involved.
 - **CLONE.** Downloads the IDE with your files and chat inside it. Open it later to pick up where
   you stopped. The API key is never included.
 - **A short top bar.** CONFIG, PREVIEW, and MENU. BUNDLE, CLONE, GITHUB, DEPLOY, and HELP sit in the
@@ -124,19 +122,30 @@ Open **CONFIG** in the IDE.
 
 No server sits in the middle for any of them. The key goes from the tab to the provider.
 
-## Push to GitHub
+## Deploy or pull
 
-The app calls `api.github.com` direct. That host sends the CORS header, so there is no relay, no
-OAuth app, and nothing to deploy. You give it a personal access token instead of signing in.
+**MENU**, then **DEPLOY**. The panel works with three services, and each one can send the project
+and read it back.
 
-1. Make a token at <https://github.com/settings/personal-access-tokens/new>. Pick the repository,
-   then set **Contents: Read and write**. For a classic token, tick the **repo** box at
-   <https://github.com/settings/tokens>.
-2. Open **MENU**, pick **GITHUB**, paste the token, and press **CONNECT**. The panel shows your login.
-3. Enter `owner/repo`, a path such as `index.html`, and press **PUSH BUNDLE**.
+| Service | DEPLOY sends | PULL reads |
+| --- | --- | --- |
+| GITHUB | the bundled app as one HTML file to a path | every text file of the repository |
+| NETLIFY | a zip of every workspace file | the files of the latest deploy |
+| VERCEL | every file, inline | the files of the latest deployment |
 
-The push sends the bundled single-file HTML as a commit. The token stays in memory, is never
-saved, and never goes into a clone. **DISCONNECT** drops it.
+1. Pick the service, paste a token, and press **CONNECT**. The panel shows who you are.
+   - GitHub: <https://github.com/settings/personal-access-tokens/new> with **Contents: Read and write**.
+   - Netlify: <https://app.netlify.com/user/applications#personal-access-tokens>.
+   - Vercel: <https://vercel.com/account/tokens>.
+2. Pick a repository, site, or project, or type a name for a new one.
+3. **DEPLOY** sends. **PULL** brings the files back into the workspace.
+
+For GitHub, a push writes the bundled single-file HTML to the path you give (`index.html` by
+default). The pull reads the default branch: it lists the tree, then reads each text file.
+
+Pull keeps text files and skips images, other binaries, and files over 512 KB. It never deletes a
+file from the workspace. Each token stays in memory, is never saved, and never goes into a clone.
+**DISCONNECT** drops it.
 
 Errors name the cause and the fix: `AUTH 401` for a bad key, `PAYMENT 402` for a paid model on a
 free account, `RATE LIMIT 429` when a free model is busy. A failed send puts your prompt back in
@@ -144,24 +153,6 @@ the composer, so SEND retries it.
 
 Neither the key nor the endpoint is written to disk. Do not put secrets in the chat: a clone
 carries the chat with it.
-
-## Deploy to Netlify or Vercel
-
-The **DEPLOY** panel sends the whole workspace to Netlify or Vercel. Both APIs send the CORS
-header, so the browser calls them direct with your token in memory.
-
-1. Pick **NETLIFY** or **VERCEL** in the panel.
-2. Paste a token and press **CONNECT**. Make one at
-   <https://app.netlify.com/user/applications#personal-access-tokens> for Netlify, or
-   <https://vercel.com/account/tokens> for Vercel.
-3. Pick a site or project, or type a name in **NEW NAME** to make one.
-4. **DEPLOY** sends every file as a static site. **PULL** reads the files of the latest deploy back
-   into the workspace.
-
-Netlify takes the files as one zip, built in the app. Vercel takes them inline as base64. Pull
-keeps text files and skips images and other binaries, and it never deletes a file from the
-workspace. The token is memory only, like the GitHub token: it is not saved and never goes into a
-clone.
 
 ## Agent format
 

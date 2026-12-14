@@ -694,8 +694,7 @@ kbd { font-family: var(--mono); }
     <div class="menu" id="app-menu" role="menu" aria-label="More actions" hidden>
       <button type="button" role="menuitem" id="btn-bundle" title="Inline CSS and JS into one downloadable HTML file">BUNDLE <span class="menu-hint">ONE HTML FILE</span></button>
       <button type="button" role="menuitem" id="btn-clone" title="Download a self-restoring copy of this workspace">CLONE <span class="menu-hint">A COPY THAT BOOTS</span></button>
-      <button type="button" role="menuitem" id="btn-github" title="Connect to GitHub and push this project">GITHUB <span class="menu-hint">PUSH A BUNDLE</span></button>
-      <button type="button" role="menuitem" id="btn-deploy" title="Deploy this project to Netlify or Vercel">DEPLOY <span class="menu-hint">NETLIFY OR VERCEL</span></button>
+      <button type="button" role="menuitem" id="btn-deploy" title="Push to GitHub, or deploy to Netlify or Vercel">DEPLOY <span class="menu-hint">GITHUB · NETLIFY · VERCEL</span></button>
       <button type="button" role="menuitem" id="btn-help" title="Help">HELP <span class="menu-hint">KEYS AND FORMAT</span></button>
     </div>
   </header>
@@ -896,41 +895,13 @@ kbd { font-family: var(--mono); }
 </div>
 
 
-<div class="overlay" id="github-modal" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="github-title">
-    <div class="modal-bar"><span id="github-title">GITHUB // PUSH THIS PROJECT</span><button class="modal-close" id="github-close" type="button" aria-label="Close">X</button></div>
-    <div class="modal-body">
-      <div id="gh-signed-out">
-        <label class="field">PERSONAL ACCESS TOKEN<input id="gh-token" type="password" spellcheck="false" autocomplete="off" placeholder="ghp_... or github_pat_..."></label>
-        <p class="note">A fine-grained token needs <span class="kbd">Contents: Read and write</span> on the repository. A classic token needs the <span class="kbd">repo</span> box. <button class="btn tiny" id="gh-make-token" type="button">MAKE A TOKEN</button></p>
-        <p class="note warn-line">The token lives in memory only, like an API key. It is never saved, never logged, and never included in a clone.</p>
-        <div class="modal-actions">
-          <button class="btn" id="gh-close" type="button">CLOSE</button>
-          <button class="btn primary" id="gh-connect" type="button">CONNECT</button>
-        </div>
-      </div>
-      <div id="gh-signed-in" hidden>
-        <p class="note" id="gh-user">SIGNED IN</p>
-        <label class="field">REPOSITORY<input id="gh-repo" spellcheck="false" autocomplete="off" placeholder="owner/repo"></label>
-        <label class="field">PATH IN REPO<input id="gh-path" spellcheck="false" autocomplete="off" placeholder="index.html"></label>
-        <label class="field">COMMIT MESSAGE<input id="gh-message" spellcheck="false" autocomplete="off" placeholder="Hummingbird: push the bundle"></label>
-        <p class="note">PUSH BUNDLE sends the project as one HTML file: relative CSS and JS inlined, so it opens with no network.</p>
-        <div class="modal-actions">
-          <button class="btn" id="gh-signout" type="button">DISCONNECT</button>
-          <button class="btn" id="gh-cancel" type="button">CLOSE</button>
-          <button class="btn primary" id="gh-push" type="button">PUSH BUNDLE</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
 <div class="overlay" id="deploy-modal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deploy-title">
-    <div class="modal-bar"><span id="deploy-title">DEPLOY // NETLIFY + VERCEL</span><button class="modal-close" id="dp-close-x" type="button" aria-label="Close">X</button></div>
+    <div class="modal-bar"><span id="deploy-title">DEPLOY // GITHUB · NETLIFY · VERCEL</span><button class="modal-close" id="dp-close-x" type="button" aria-label="Close">X</button></div>
     <div class="modal-body">
       <label class="field">PROVIDER
         <select id="dp-provider">
+          <option value="github">GITHUB</option>
           <option value="netlify">NETLIFY</option>
           <option value="vercel">VERCEL</option>
         </select>
@@ -946,10 +917,16 @@ kbd { font-family: var(--mono); }
       </div>
       <div id="dp-signed-in" hidden>
         <p class="note" id="dp-who">SIGNED IN</p>
-        <label class="field"><span id="dp-target-label">SITE</span><select id="dp-target"></select></label>
-        <label class="field">NEW NAME<input id="dp-name" spellcheck="false" autocomplete="off" placeholder="my-site"></label>
+        <label class="field" id="dp-target-field"><span id="dp-target-label">SITE</span><select id="dp-target"></select></label>
+        <label class="field" id="dp-name-field">NEW NAME<input id="dp-name" spellcheck="false" autocomplete="off" placeholder="my-site"></label>
+        <div id="dp-github-fields" hidden>
+          <label class="field">REPOSITORY<input id="dp-repo" list="dp-repos" spellcheck="false" autocomplete="off" placeholder="owner/repo"></label>
+          <datalist id="dp-repos"></datalist>
+          <label class="field">PATH IN REPO<input id="dp-path" spellcheck="false" autocomplete="off" placeholder="index.html"></label>
+          <label class="field">COMMIT MESSAGE<input id="dp-message" spellcheck="false" autocomplete="off" placeholder="Hummingbird: push the bundle"></label>
+        </div>
         <p class="note" id="dp-status">READY</p>
-        <p class="note">DEPLOY sends every file in the workspace as a static site. PULL reads the files of the latest deploy back into the workspace.</p>
+        <p class="note" id="dp-note">DEPLOY sends every file in the workspace as a static site. PULL reads the files of the latest deploy back into the workspace.</p>
         <div class="modal-actions">
           <button class="btn" id="dp-signout" type="button">DISCONNECT</button>
           <button class="btn" id="dp-refresh" type="button">REFRESH</button>
@@ -984,7 +961,8 @@ kbd { font-family: var(--mono); }
         <li>Ask for a change. The agent replies with fenced <code>write:path</code> blocks. The app writes those files into the VFS automatically.</li>
         <li><span class="kbd">CTRL+ENTER</span> sends. <span class="kbd">STOP</span> aborts a stream.</li>
         <li><span class="kbd">PREVIEW</span> runs the project in a panel, with the same inline bundle that BUNDLE downloads. <span class="kbd">TAB</span> opens it in a new tab.</li>
-        <li><span class="kbd">MENU</span> holds BUNDLE, CLONE, GITHUB, DEPLOY and HELP. It closes on a pick, on <span class="kbd">ESC</span>, or on a click outside.</li>
+        <li><span class="kbd">MENU</span> holds BUNDLE, CLONE, DEPLOY and HELP. It closes on a pick, on <span class="kbd">ESC</span>, or on a click outside.</li>
+        <li><span class="kbd">DEPLOY</span> covers GitHub, Netlify and Vercel: each one sends the project and can pull it back.</li>
         <li><span class="kbd">DEPLOY</span> sends the workspace to Netlify (a zip of the files) or Vercel (the files inline). <span class="kbd">PULL</span> reads the latest deploy back into the workspace.</li>
       </ul>
       <h3>EXPORT</h3>
@@ -2149,152 +2127,45 @@ Everything is in RAM. Nothing survives the tab.
     byId('preview-close').addEventListener('click', closePreview);
   }
 
-  /* ---------- github ---------- */
-  // A personal access token from the user, in memory only. api.github.com sends the CORS header,
-  // so the browser calls it direct: no proxy, no worker, no sign-in round trip.
-  var github = { token: '', login: '', repo: '', path: 'index.html', message: 'Hummingbird: push the bundle' };
-
-  function ghModal() { return byId('github-modal'); }
-  function ghSetSignedIn(on) {
-    byId('gh-signed-out').hidden = on;
-    byId('gh-signed-in').hidden = !on;
-  }
-  function openGithub() {
-    byId('gh-token').value = '';
-    byId('gh-repo').value = github.repo;
-    byId('gh-path').value = github.path;
-    byId('gh-message').value = github.message;
-    byId('gh-user').textContent = github.login ? 'SIGNED IN AS ' + github.login : 'SIGNED IN';
-    ghSetSignedIn(!!github.token);
-    ghModal().hidden = false;
-  }
-  function ghClose() {
-    byId('gh-token').value = '';
-    ghModal().hidden = true;
-  }
-  function ghConnect() {
-    var token = byId('gh-token').value.trim();
-    if (!token) { toast('PASTE A TOKEN FIRST\nGitHub settings, then Developer settings, then Personal access tokens.', 'warn'); byId('gh-token').focus(); return; }
-    github.token = token;
-    setStatus('CHECKING THE TOKEN...', 'warn');
-    ghLoadUser().then(function () {
-      byId('gh-token').value = '';
-      addChatNote('GITHUB CONNECTED · TOKEN IN MEMORY ONLY');
-    }).catch(function (error) {
-      github.token = '';
-      github.login = '';
-      setStatus('TOKEN REJECTED', 'err');
-      toast('TOKEN REJECTED\n' + readError(error) + '\nCheck the scope: Contents read and write.', 'err');
-    });
-  }
-  function ghApi(path, options) {
-    options = options || {};
-    options.headers = Object.assign({ 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + github.token }, options.headers || {});
-    return fetch('https://api.github.com' + path, options).then(function (response) {
-      return response.text().then(function (raw) {
-        var data = null;
-        try { data = JSON.parse(raw); } catch (error) { data = null; }
-        if (!response.ok) throw new Error((data && data.message) || ('HTTP ' + response.status));
-        return data;
-      });
-    });
-  }
-  function ghLoadUser() {
-    return ghApi('/user').then(function (user) {
-      github.login = (user && user.login) || 'unknown';
-      byId('gh-user').textContent = 'SIGNED IN AS ' + github.login;
-      ghSetSignedIn(true);
-      setStatus('GITHUB READY · ' + github.login, 'ok');
-    });
-  }
-  function ghSignOut() {
-    github.token = '';
-    github.login = '';
-    byId('gh-token').value = '';
-    ghSetSignedIn(false);
-    setStatus('GITHUB DISCONNECTED', 'warn');
-    toast('DISCONNECTED\nThe token is gone from memory.', 'warn');
-  }
-  function ghBase64(text) {
-    var bytes = new TextEncoder().encode(text);
-    var binary = '';
-    for (var i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
-    return btoa(binary);
-  }
-  function ghPush() {
-    if (!github.token) { toast('CONNECT TO GITHUB FIRST\nPaste a personal access token.', 'warn'); return; }
-    var repo = byId('gh-repo').value.trim();
-    var target = byId('gh-path').value.trim() || 'index.html';
-    var message = byId('gh-message').value.trim() || 'Hummingbird: push the bundle';
-    if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(repo)) { toast('REPOSITORY\nUse owner/repo', 'warn'); byId('gh-repo').focus(); return; }
-    github.repo = repo;
-    github.path = target;
-    github.message = message;
-    var bundle = bundleProject();
-    if (!bundle || !bundle.html) { toast('BUNDLE FAILED', 'err'); return; }
-    setStatus('PUSHING TO GITHUB...', 'warn');
-    var endpoint = '/repos/' + repo + '/contents/' + target.split('/').map(encodeURIComponent).join('/');
-    ghApi(endpoint).then(function (existing) {
-      return existing && existing.sha ? existing.sha : null;
-    }).catch(function () {
-      return null;
-    }).then(function (sha) {
-      var body = { message: message, content: ghBase64(bundle.html) };
-      if (sha) body.sha = sha;
-      return ghApi(endpoint, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    }).then(function (result) {
-      var sha = (result && result.commit && result.commit.sha) || '';
-      setStatus('PUSHED TO ' + repo, 'ok');
-      toast('PUSHED\n' + repo + '/' + target + '\n' + sha.slice(0, 7), 'ok');
-      addChatNote('GITHUB PUSH · ' + repo + '/' + target + ' · ' + sha.slice(0, 7) + ' · ' + bundle.html.length + ' BYTES');
-    }).catch(function (error) {
-      setStatus('PUSH FAILED', 'err');
-      toast('PUSH FAILED\n' + readError(error), 'err');
-    });
-  }
-  function wireGithub() {
-    byId('btn-github').addEventListener('click', openGithub);
-    byId('github-close').addEventListener('click', ghClose);
-    byId('gh-close').addEventListener('click', ghClose);
-    byId('gh-cancel').addEventListener('click', ghClose);
-    ghModal().addEventListener('click', function (event) { if (event.target === ghModal()) ghClose(); });
-    byId('gh-connect').addEventListener('click', ghConnect);
-    byId('gh-token').addEventListener('keydown', function (event) {
-      if (event.key === 'Enter') { event.preventDefault(); ghConnect(); }
-    });
-    byId('gh-make-token').addEventListener('click', function () {
-      window.open('https://github.com/settings/personal-access-tokens/new', '_blank', 'noopener');
-    });
-    byId('gh-signout').addEventListener('click', ghSignOut);
-    byId('gh-push').addEventListener('click', ghPush);
-  }
-
   /* ---------- deploy: netlify + vercel ---------- */
   // Both APIs send the CORS header, so the browser calls them direct with the user's token in
   // memory, like the GitHub token. Netlify takes a zip of the site; Vercel takes the files inline.
   var DEPLOY_PROVIDERS = {
+    github: {
+      label: 'GITHUB',
+      api: 'https://api.github.com',
+      tokenUrl: 'https://github.com/settings/personal-access-tokens/new',
+      help: 'A token with Contents read and write.',
+      noun: 'REPOSITORY',
+      placeholder: 'ghp_... or github_pat_...'
+    },
     netlify: {
       label: 'NETLIFY',
       api: 'https://api.netlify.com/api/v1',
       tokenUrl: 'https://app.netlify.com/user/applications#personal-access-tokens',
       help: 'A Netlify personal access token.',
-      noun: 'SITE'
+      noun: 'SITE',
+      placeholder: 'nfp_...'
     },
     vercel: {
       label: 'VERCEL',
       api: 'https://api.vercel.com',
       tokenUrl: 'https://vercel.com/account/tokens',
       help: 'A Vercel access token.',
-      noun: 'PROJECT'
+      noun: 'PROJECT',
+      placeholder: 'a vercel token'
     }
   };
   var deploy = {
-    provider: 'netlify',
-    tokens: { netlify: '', vercel: '' },
-    who: { netlify: '', vercel: '' },
+    provider: 'github',
+    tokens: { github: '', netlify: '', vercel: '' },
+    who: { github: '', netlify: '', vercel: '' },
     targets: [],
     target: '',
     name: '',
+    repo: '',
+    path: 'index.html',
+    message: 'Hummingbird: push the bundle',
     busy: false
   };
 
@@ -2309,9 +2180,20 @@ Everything is in RAM. Nothing survives the tab.
   }
   function dpSyncProvider() {
     var info = DEPLOY_PROVIDERS[deploy.provider];
+    var isGitHub = deploy.provider === 'github';
     byId('dp-provider').value = deploy.provider;
     byId('dp-token-help').textContent = info.help;
+    byId('dp-token').placeholder = info.placeholder;
     byId('dp-target-label').textContent = info.noun;
+    byId('dp-target-field').hidden = isGitHub;
+    byId('dp-name-field').hidden = isGitHub;
+    byId('dp-github-fields').hidden = !isGitHub;
+    byId('dp-repo').value = deploy.repo;
+    byId('dp-path').value = deploy.path;
+    byId('dp-message').value = deploy.message;
+    byId('dp-note').textContent = isGitHub
+      ? 'DEPLOY sends the bundled app as one HTML file to the path below. PULL reads every text file of the repository into the workspace.'
+      : 'DEPLOY sends every file in the workspace as a static site. PULL reads the files of the latest deploy back into the workspace.';
     byId('dp-who').textContent = deploy.who[deploy.provider] ? 'SIGNED IN AS ' + deploy.who[deploy.provider] : 'SIGNED IN';
   }
   function openDeploy() {
@@ -2354,7 +2236,9 @@ Everything is in RAM. Nothing survives the tab.
   // The API answers JSON, and a raw file read answers the file. Read text once and decide after.
   function dpFetch(path, options) {
     options = options || {};
-    options.headers = Object.assign({ 'Authorization': 'Bearer ' + dpToken() }, options.headers || {});
+    var base = { 'Authorization': 'Bearer ' + dpToken() };
+    if (deploy.provider === 'github') base['Accept'] = 'application/vnd.github+json';
+    options.headers = Object.assign(base, options.headers || {});
     return fetch(DEPLOY_PROVIDERS[deploy.provider].api + path, options).then(function (response) {
       return response.text().then(function (raw) {
         if (response.ok) return raw;
@@ -2373,6 +2257,12 @@ Everything is in RAM. Nothing survives the tab.
     });
   }
   function dpVerify() {
+    if (deploy.provider === 'github') {
+      return dpJson('/user').then(function (user) {
+        deploy.who.github = (user && user.login) || 'unknown';
+        byId('dp-who').textContent = 'SIGNED IN AS ' + deploy.who.github;
+      });
+    }
     if (deploy.provider === 'netlify') {
       return dpJson('/user').then(function (user) {
         deploy.who.netlify = (user && (user.full_name || user.email)) || 'unknown';
@@ -2406,7 +2296,13 @@ Everything is in RAM. Nothing survives the tab.
   }
   function dpLoadTargets() {
     dpSetStatus('LOADING ' + (dpNoun() === 'SITE' ? 'SITES' : 'PROJECTS') + '...');
-    var request = deploy.provider === 'netlify'
+    var request = deploy.provider === 'github'
+      ? dpJson('/user/repos?per_page=100&sort=updated').then(function (list) {
+          return (list || []).map(function (repo) {
+            return { id: repo.full_name, name: repo.full_name, url: repo.html_url || '' };
+          });
+        })
+      : deploy.provider === 'netlify'
       ? dpJson('/sites?per_page=100').then(function (list) {
           return (list || []).map(function (site) {
             return { id: site.id, name: site.name, url: site.ssl_url || site.url || '' };
@@ -2420,6 +2316,17 @@ Everything is in RAM. Nothing survives the tab.
         });
     return request.then(function (list) {
       deploy.targets = list;
+      if (deploy.provider === 'github') {
+        var datalist = byId('dp-repos');
+        datalist.innerHTML = '';
+        list.forEach(function (item) {
+          var option = document.createElement('option');
+          option.value = item.id;
+          datalist.appendChild(option);
+        });
+        dpSetStatus(list.length + ' REPOSITORIES READY · PICK ONE OR TYPE owner/repo');
+        return;
+      }
       var select = byId('dp-target');
       select.innerHTML = '';
       var blank = document.createElement('option');
@@ -2563,7 +2470,7 @@ Everything is in RAM. Nothing survives the tab.
     dpBusy(true);
     setStatus('DEPLOYING TO ' + dpLabel() + '...', 'warn');
     dpSetStatus('SENDING ' + files.length + ' FILES...');
-    var job = deploy.provider === 'netlify' ? dpDeployNetlify(name, files) : dpDeployVercel(name, files);
+    var job = deploy.provider === 'github' ? dpDeployGithub() : (deploy.provider === 'netlify' ? dpDeployNetlify(name, files) : dpDeployVercel(name, files));
     job.then(function (result) {
       setStatus('DEPLOYED TO ' + dpLabel(), 'ok');
       dpSetStatus('LIVE · ' + (result.url || 'NO URL IN THE ANSWER'));
@@ -2602,7 +2509,7 @@ Everything is in RAM. Nothing survives the tab.
     var body = {
       name: name,
       target: 'production',
-      files: files.map(function (item) { return { file: item.path, data: ghBase64(String(item.text == null ? '' : item.text)) }; })
+      files: files.map(function (item) { return { file: item.path, data: textToB64(String(item.text == null ? '' : item.text)) }; })
     };
     return dpJson('/v13/deployments', {
       method: 'POST',
@@ -2610,6 +2517,32 @@ Everything is in RAM. Nothing survives the tab.
       body: JSON.stringify(body)
     }).then(function (result) {
       return { id: result && (result.id || result.uid), url: result && result.url ? 'https://' + result.url : '' };
+    });
+  }
+  function dpDeployGithub() {
+    var repo = String(byId('dp-repo').value || '').trim();
+    var target = String(byId('dp-path').value || '').trim() || 'index.html';
+    var message = String(byId('dp-message').value || '').trim() || 'Hummingbird: push the bundle';
+    if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(repo)) return Promise.reject(new Error('REPOSITORY\nUse owner/repo'));
+    deploy.repo = repo;
+    deploy.path = target;
+    deploy.message = message;
+    var bundle = bundleProject();
+    if (!bundle || !bundle.html) return Promise.reject(new Error('BUNDLE FAILED'));
+    var endpoint = '/repos/' + repo + '/contents/' + target.split('/').map(encodeURIComponent).join('/');
+    dpSetStatus('PUSHING ' + Math.max(1, Math.round(bundle.html.length / 1024)) + ' KB...');
+    return dpFetch(endpoint).then(function (raw) {
+      try {
+        var existing = JSON.parse(raw);
+        return existing && existing.sha ? existing.sha : null;
+      } catch (error) { return null; }
+    }).catch(function () { return null; }).then(function (sha) {
+      var body = { message: message, content: textToB64(bundle.html) };
+      if (sha) body.sha = sha;
+      return dpJson(endpoint, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (result) {
+        var commit = (result && result.commit && result.commit.sha) || '';
+        return { id: commit.slice(0, 7) || 'PUSHED', url: 'https://github.com/' + repo + '/blob/HEAD/' + target };
+      });
     });
   }
   function dpApply(pulled) {
@@ -2631,7 +2564,7 @@ Everything is in RAM. Nothing survives the tab.
     dpBusy(true);
     setStatus('PULLING FROM ' + dpLabel() + '...', 'warn');
     dpSetStatus('FINDING THE LATEST DEPLOY...');
-    var job = deploy.provider === 'netlify' ? dpPullNetlify() : dpPullVercel();
+    var job = deploy.provider === 'github' ? dpPullGithub() : (deploy.provider === 'netlify' ? dpPullNetlify() : dpPullVercel());
     job.then(function (paths) {
       if (!paths.length) {
         setStatus('NOTHING TO PULL', 'warn');
@@ -2673,6 +2606,38 @@ Everything is in RAM. Nothing survives the tab.
         return done.map(function (item) { return item.path; });
       });
     });
+  }
+  // A repo pull is a tree, then one blob per text file. GitHub sends the bytes base64, so a
+  // file that is not text never lands in the VFS as garbage.
+  function dpPullGithub() {
+    var repo = String(byId('dp-repo').value || '').trim();
+    if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(repo)) return Promise.reject(new Error('REPOSITORY\nUse owner/repo'));
+    deploy.repo = repo;
+    return dpJson('/repos/' + repo).then(function (info) {
+      var branch = (info && info.default_branch) || 'main';
+      dpSetStatus('READING ' + repo + ' AT ' + branch + '...');
+      return dpJson('/repos/' + repo + '/git/trees/' + encodeURIComponent(branch) + '?recursive=1').then(function (tree) {
+        var list = ((tree && tree.tree) || []).filter(function (node) {
+          return node.type === 'blob' && dpTextPath(node.path) && (!node.size || node.size < 512 * 1024);
+        });
+        var done = [];
+        return dpEach(list, function (node) {
+          return dpJson('/repos/' + repo + '/git/blobs/' + node.sha).then(function (blob) {
+            var text = blob && blob.encoding === 'base64' ? b64ToText(blob.content) : ((blob && blob.content) || '');
+            done.push({ path: node.path, text: text });
+          });
+        }, function (index, total) { dpSetStatus('PULLING ' + index + '/' + total + ' FILES...'); }).then(function () {
+          dpApply(done);
+          return done.map(function (item) { return item.path; });
+        });
+      });
+    });
+  }
+  function textToB64(text) {
+    var bytes = new TextEncoder().encode(String(text == null ? '' : text));
+    var binary = '';
+    for (var i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
   }
   function dpPullVercel() {
     var query = deploy.target ? '?projectId=' + encodeURIComponent(deploy.target) + '&limit=1' : '?limit=1';
@@ -3909,7 +3874,6 @@ Everything is in RAM. Nothing survives the tab.
         if (!byId('app-menu').hidden) { closeMenu(); return; }
         if (!byId('preview-pane').hidden) { closePreview(); return; }
         if (!byId('config-modal').hidden) { closeConfig(); return; }
-        if (!byId('github-modal').hidden) { ghClose(); return; }
         if (!byId('help-modal').hidden) { byId('help-modal').hidden = true; return; }
         if (!byId('dialog').hidden) { finishDialog(null); return; }
         document.body.classList.remove('files-open');
@@ -3918,7 +3882,6 @@ Everything is in RAM. Nothing survives the tab.
 
     wireTheme();
     wirePreview();
-    wireGithub();
     wireDeploy();
     wireMenu();
     byId('btn-help').addEventListener('click', function () { byId('help-modal').hidden = false; });
