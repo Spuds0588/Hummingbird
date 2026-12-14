@@ -162,4 +162,20 @@ The public page does not run the app. The bookmarklet is the only way to start t
 - Page checked in Chromium at 1440 px and in the preview panel: hero, install row, cards, steps, gallery, features, FAQ.
   The INSTALL drag itself was not tested, because a real drag to a bookmarks bar cannot be automated here.
   The bookmarklet payload was decoded in the test and matches the app source.
-- Not tested: a real OpenRouter account, a real local Ollama model, Safari/Firefox.
+- Not tested: a real OpenRouter account, a real local Ollama model, Safari/Firefox, and a real
+  GitHub, Netlify or Vercel token.
+
+## Phase 9 — Live tests with real accounts
+
+These need credentials the owner supplies. Each one is a real request with a real CORS answer, so a
+pass here is the only proof that the panel works against the service.
+
+- [ ] DEPLOY against GitHub, Netlify and Vercel with a real token each.
+      For every service: CONNECT shows the account, the list fills, DEPLOY answers with a live URL,
+      and PULL puts the files back in the workspace. Then DEPLOY again, to prove the update path
+      (GitHub sends the existing `sha`; Netlify and Vercel keep the same site or project).
+- [ ] OpenRouter with a key: one real reply through the app, then `OPENROUTER_API_KEY=sk-or-...
+      node test/openrouter-probe.mjs 3` for the free-model rate limit and the `Retry-After` wait.
+- [ ] The Ollama permission prompt on `https://spuds0588.github.io/Hummingbird/ollama.html`.
+      The local test install is gone, so this waits for a daemon somewhere.
+- [ ] Re-drag the bookmarklet after a pass, so the bar holds the current build.
