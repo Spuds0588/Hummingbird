@@ -294,8 +294,16 @@ check('ollama stream reads a last line with no newline', app.includes('handleLin
 check('a failed stream keeps the text that already arrived', app.includes('[STREAM FAILED]'));
 check('the app calls only known hosts', (app.match(/https?:\/\/[a-z0-9.:-]+/gi) || []).every(function (url) {
   // example.com is only a sample inside the system prompt, never a call target.
-  return /^https:\/\/(openrouter\.ai|api\.anthropic\.com|api\.openai\.com|generativelanguage\.googleapis\.com|r\.jina\.ai|example\.com|api\.github\.com|github\.com|raw\.githubusercontent\.com|spuds0588\.github\.io)/.test(url) || /^http:\/\/(127\.0\.0\.1|localhost)/.test(url);
+  return /^https:\/\/(openrouter\.ai|api\.anthropic\.com|api\.openai\.com|generativelanguage\.googleapis\.com|r\.jina\.ai|example\.com|api\.github\.com|github\.com|raw\.githubusercontent\.com|spuds0588\.github\.io|api\.netlify\.com|api\.vercel\.com|app\.netlify\.com|vercel\.com)/.test(url) || /^http:\/\/(127\.0\.0\.1|localhost)/.test(url);
 }));
+check('the deploy panel offers netlify and vercel', app.includes('id="dp-provider"') && app.includes('<option value="vercel">VERCEL</option>'));
+check('deploy builds a zip in the app', app.includes('function zipStore') && app.includes('function crc32') && app.includes('0x06054b50'));
+check('netlify gets a zip upload', app.includes("'Content-Type': 'application/zip'"));
+check('vercel gets the files inline', app.includes('/v13/deployments') && app.includes('ghBase64(String(item.text'));
+check('pull reads a netlify file raw', app.includes('application/vnd.bitballoon.v1.raw'));
+check('pull reads a vercel file by id', app.includes('/v8/deployments/') && app.includes('b64ToText'));
+check('the deploy token stays out of a clone', !/JSON\.stringify\(deploy|deploy\.tokens\s*[,}]/.test(app));
+check('the deploy token is memory only', app.includes("tokens: { netlify: '', vercel: '' }") && !/localStorage|sessionStorage/.test(app));
 
 /* ---------- version check ---------- */
 

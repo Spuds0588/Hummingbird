@@ -78,6 +78,13 @@ There is no download, no fallback file, and no second delivery path.
   direct: no relay, no OAuth app, no server, nothing to deploy. The token lives in `github.token`
   in memory and must never reach a clone, a log, a URL, or a file. Pushing uses the contents API
   (`PUT /repos/{owner}/{repo}/contents/{path}`) with the bundled HTML as base64.
+- Deploy: a DEPLOY panel with a NETLIFY / VERCEL dropdown, a token in memory
+  (`deploy.tokens`), a site or project picker, DEPLOY and PULL. `api.netlify.com` and
+  `api.vercel.com` both send the CORS header. Netlify takes one POST of a stored zip made by
+  `zipStore()` (local headers, central directory, end record, CRC32) and reads a file back with the
+  raw media type; Vercel takes the files inline as base64 in `POST /v13/deployments` and reads them
+  through `/v8/deployments/{id}/files/{uid}`. Pull skips binary files, never deletes from the VFS,
+  and the token never reaches a clone.
 - Ollama auto-detect: on boot with no key set, the app asks `127.0.0.1:11434` and
   `localhost:11434` for `/api/tags` and uses the first answer. It is a loopback request only.
   The CONFIG checkbox turns it off.

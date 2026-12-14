@@ -141,6 +141,24 @@ the composer, so SEND retries it.
 Neither the key nor the endpoint is written to disk. Do not put secrets in the chat: a clone
 carries the chat with it.
 
+## Deploy to Netlify or Vercel
+
+The **DEPLOY** panel sends the whole workspace to Netlify or Vercel. Both APIs send the CORS
+header, so the browser calls them direct with your token in memory.
+
+1. Pick **NETLIFY** or **VERCEL** in the panel.
+2. Paste a token and press **CONNECT**. Make one at
+   <https://app.netlify.com/user/applications#personal-access-tokens> for Netlify, or
+   <https://vercel.com/account/tokens> for Vercel.
+3. Pick a site or project, or type a name in **NEW NAME** to make one.
+4. **DEPLOY** sends every file as a static site. **PULL** reads the files of the latest deploy back
+   into the workspace.
+
+Netlify takes the files as one zip, built in the app. Vercel takes them inline as base64. Pull
+keeps text files and skips images and other binaries, and it never deletes a file from the
+workspace. The token is memory only, like the GitHub token: it is not saved and never goes into a
+clone.
+
 ## Agent format
 
 The system prompt asks the model to change files with fenced blocks:

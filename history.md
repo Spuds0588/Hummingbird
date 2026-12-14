@@ -4,6 +4,26 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 
 ## 2026-12-14
 
+### DEPLOY sends the workspace to Netlify or Vercel
+- New DEPLOY panel with the same idea as CONFIG: pick NETLIFY or VERCEL, paste a token, connect,
+  pick a site or project (or type a name for a new one), then DEPLOY or PULL. The token lives in
+  `deploy.tokens` in memory, and DISCONNECT or CLOSE drops it.
+- Checked CORS before writing code: both APIs answer `access-control-allow-origin: *` and allow
+  `authorization` and `content-type` on the preflight, and Netlify echoes the raw media type used
+  to read one file back.
+- Netlify gets one POST of a zip built in the app (`zipStore()`: local headers, central directory,
+  end record, CRC32, no compression). Vercel gets `POST /v13/deployments` with the files inline as
+  base64. PULL reads the latest deploy: Netlify lists `/sites/{id}/files` then reads each file raw,
+  Vercel lists `/v6/deployments/{id}/files` then reads `/v8/deployments/{id}/files/{uid}`.
+- Tested with a stubbed API and the real panel: the token check, the site and project lists, a new
+  site created and then used, the zip pulled out of the request and opened with `unzip -t` (four
+  files, correct contents), the Vercel body (name, `target: production`, base64 per file), and a
+  pull on both providers landing in the VFS while a `.png` was skipped. Two bugs fell out: a site
+  made moments before slid back to `NEW` because the refreshed list did not hold it yet, and the
+  refresh hid the live URL. 211 checks pass.
+- No real deploy was made: no Netlify or Vercel token is on this machine. The request shapes come
+  from each API's documentation and the preflight answers.
+
 ### A busy model is waited for, not failed
 - OpenRouter's free tier answers 429 a lot, and the app stopped with `RATE LIMIT 429` on the first
   one. `runStream()` now retries twice: a 429 (honouring `Retry-After`), 500/502/503/504, and a
@@ -18,7 +38,7 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 - No real call was made: this machine has no OpenRouter key, and the rule keeps keys out of files
   and chat. `test/openrouter-probe.mjs` makes the same calls from a terminal with the key in
   `OPENROUTER_API_KEY`, prints the free models the key can see and the status, time and
-  `Retry-After` of each try, and never prints the key. 204 checks pass.
+  `Retry-After` of each try, and never prints the key. 203 checks pass.
 
 ### The local Ollama test install is gone
 - Removed the Ollama test install from the laptop: `~/hummingbird-ollama` (9.1 GB: the tarball

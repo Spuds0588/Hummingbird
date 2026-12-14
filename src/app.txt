@@ -534,6 +534,7 @@ kbd { font-family: var(--mono); }
 .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .provider-fields[hidden] { display: none; }
 .warn-line { color: var(--amber) !important; border-left: 2px solid #6b5a1d; padding-left: 8px; }
+#dp-who { margin-top: 12px; }
 
 /* toast */
 .toast {
@@ -660,6 +661,7 @@ kbd { font-family: var(--mono); }
       <button class="btn ghost" id="btn-config" type="button" title="Configure the model provider">CONFIG</button>
       <button class="btn ghost" id="btn-preview" type="button" title="Run this project in a panel">PREVIEW</button>
       <button class="btn ghost" id="btn-github" type="button" title="Connect to GitHub and push this project">GITHUB</button>
+      <button class="btn ghost" id="btn-deploy" type="button" title="Deploy this project to Netlify or Vercel">DEPLOY</button>
       <button class="btn ghost" id="btn-bundle" type="button" title="Inline CSS and JS into one downloadable HTML file">BUNDLE</button>
       <button class="btn ghost" id="btn-clone" type="button" title="Download a self-restoring copy of this workspace">CLONE</button>
       <button class="btn ghost icon" id="btn-help" type="button" aria-label="Help">?</button>
@@ -891,6 +893,43 @@ kbd { font-family: var(--mono); }
   </div>
 </div>
 
+<div class="overlay" id="deploy-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deploy-title">
+    <div class="modal-bar"><span id="deploy-title">DEPLOY // NETLIFY + VERCEL</span><button class="modal-close" id="dp-close-x" type="button" aria-label="Close">X</button></div>
+    <div class="modal-body">
+      <label class="field">PROVIDER
+        <select id="dp-provider">
+          <option value="netlify">NETLIFY</option>
+          <option value="vercel">VERCEL</option>
+        </select>
+      </label>
+      <div id="dp-signed-out">
+        <label class="field">ACCESS TOKEN<input id="dp-token" type="password" spellcheck="false" autocomplete="off" placeholder="nfp_... or a vercel token"></label>
+        <p class="note"><span id="dp-token-help">A Netlify personal access token.</span> <button class="btn tiny" id="dp-make-token" type="button">MAKE A TOKEN</button></p>
+        <p class="note warn-line">The token lives in memory only, like an API key. It is never saved, never logged, and never included in a clone.</p>
+        <div class="modal-actions">
+          <button class="btn" id="dp-close-out" type="button">CLOSE</button>
+          <button class="btn primary" id="dp-connect" type="button">CONNECT</button>
+        </div>
+      </div>
+      <div id="dp-signed-in" hidden>
+        <p class="note" id="dp-who">SIGNED IN</p>
+        <label class="field"><span id="dp-target-label">SITE</span><select id="dp-target"></select></label>
+        <label class="field">NEW NAME<input id="dp-name" spellcheck="false" autocomplete="off" placeholder="my-site"></label>
+        <p class="note" id="dp-status">READY</p>
+        <p class="note">DEPLOY sends every file in the workspace as a static site. PULL reads the files of the latest deploy back into the workspace.</p>
+        <div class="modal-actions">
+          <button class="btn" id="dp-signout" type="button">DISCONNECT</button>
+          <button class="btn" id="dp-refresh" type="button">REFRESH</button>
+          <button class="btn" id="dp-cancel" type="button">CLOSE</button>
+          <button class="btn" id="dp-pull" type="button">PULL</button>
+          <button class="btn primary" id="dp-deploy" type="button">DEPLOY</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="help-modal" hidden>
   <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="help-title">
     <div class="modal-bar"><span id="help-title">HELP // HUMMINGBIRD v1.1</span><button class="modal-close" id="help-close" type="button" aria-label="Close">X</button></div>
@@ -913,6 +952,7 @@ kbd { font-family: var(--mono); }
         <li>Ask for a change. The agent replies with fenced <code>write:path</code> blocks. The app writes those files into the VFS automatically.</li>
         <li><span class="kbd">CTRL+ENTER</span> sends. <span class="kbd">STOP</span> aborts a stream.</li>
         <li><span class="kbd">PREVIEW</span> runs the project in a panel, with the same inline bundle that BUNDLE downloads. <span class="kbd">TAB</span> opens it in a new tab.</li>
+        <li><span class="kbd">DEPLOY</span> sends the workspace to Netlify (a zip of the files) or Vercel (the files inline). <span class="kbd">PULL</span> reads the latest deploy back into the workspace.</li>
       </ul>
       <h3>EXPORT</h3>
       <ul>
@@ -2196,6 +2236,465 @@ Everything is in RAM. Nothing survives the tab.
     byId('gh-push').addEventListener('click', ghPush);
   }
 
+  /* ---------- deploy: netlify + vercel ---------- */
+  // Both APIs send the CORS header, so the browser calls them direct with the user's token in
+  // memory, like the GitHub token. Netlify takes a zip of the site; Vercel takes the files inline.
+  var DEPLOY_PROVIDERS = {
+    netlify: {
+      label: 'NETLIFY',
+      api: 'https://api.netlify.com/api/v1',
+      tokenUrl: 'https://app.netlify.com/user/applications#personal-access-tokens',
+      help: 'A Netlify personal access token.',
+      noun: 'SITE'
+    },
+    vercel: {
+      label: 'VERCEL',
+      api: 'https://api.vercel.com',
+      tokenUrl: 'https://vercel.com/account/tokens',
+      help: 'A Vercel access token.',
+      noun: 'PROJECT'
+    }
+  };
+  var deploy = {
+    provider: 'netlify',
+    tokens: { netlify: '', vercel: '' },
+    who: { netlify: '', vercel: '' },
+    targets: [],
+    target: '',
+    name: '',
+    busy: false
+  };
+
+  function dpModal() { return byId('deploy-modal'); }
+  function dpToken() { return deploy.tokens[deploy.provider] || ''; }
+  function dpLabel() { return DEPLOY_PROVIDERS[deploy.provider].label; }
+  function dpNoun() { return DEPLOY_PROVIDERS[deploy.provider].noun; }
+  function dpSetStatus(text) { byId('dp-status').textContent = text; }
+  function dpSetSignedIn(on) {
+    byId('dp-signed-out').hidden = on;
+    byId('dp-signed-in').hidden = !on;
+  }
+  function dpSyncProvider() {
+    var info = DEPLOY_PROVIDERS[deploy.provider];
+    byId('dp-provider').value = deploy.provider;
+    byId('dp-token-help').textContent = info.help;
+    byId('dp-target-label').textContent = info.noun;
+    byId('dp-who').textContent = deploy.who[deploy.provider] ? 'SIGNED IN AS ' + deploy.who[deploy.provider] : 'SIGNED IN';
+  }
+  function openDeploy() {
+    deploy.provider = byId('dp-provider').value || deploy.provider;
+    dpSyncProvider();
+    byId('dp-token').value = '';
+    byId('dp-name').value = deploy.name;
+    dpSetSignedIn(!!dpToken());
+    dpSetStatus(dpToken() ? 'READY' : 'PASTE A TOKEN AND PRESS CONNECT');
+    dpModal().hidden = false;
+    if (dpToken()) dpLoadTargets();
+  }
+  function dpClose() {
+    byId('dp-token').value = '';
+    dpModal().hidden = true;
+  }
+  function dpSignOut() {
+    deploy.tokens[deploy.provider] = '';
+    deploy.who[deploy.provider] = '';
+    deploy.targets = [];
+    deploy.target = '';
+    byId('dp-target').innerHTML = '';
+    dpSetSignedIn(false);
+    dpSetStatus('DISCONNECTED');
+    setStatus(dpLabel() + ' DISCONNECTED', 'warn');
+    toast('DISCONNECTED\nThe token is gone from memory.', 'warn');
+  }
+  function dpProviderChanged() {
+    deploy.provider = byId('dp-provider').value;
+    deploy.target = '';
+    deploy.targets = [];
+    byId('dp-target').innerHTML = '';
+    byId('dp-token').value = '';
+    byId('dp-name').value = '';
+    dpSyncProvider();
+    dpSetSignedIn(!!dpToken());
+    dpSetStatus(dpToken() ? 'READY' : 'PASTE A TOKEN AND PRESS CONNECT');
+    if (dpToken()) dpLoadTargets();
+  }
+  // The API answers JSON, and a raw file read answers the file. Read text once and decide after.
+  function dpFetch(path, options) {
+    options = options || {};
+    options.headers = Object.assign({ 'Authorization': 'Bearer ' + dpToken() }, options.headers || {});
+    return fetch(DEPLOY_PROVIDERS[deploy.provider].api + path, options).then(function (response) {
+      return response.text().then(function (raw) {
+        if (response.ok) return raw;
+        var message = raw;
+        try {
+          var parsed = JSON.parse(raw);
+          message = (parsed && (parsed.message || (parsed.error && (parsed.error.message || parsed.error)))) || raw;
+        } catch (error) { /* keep the raw text */ }
+        throw new Error(String(message || ('HTTP ' + response.status)).replace(/\s+/g, ' ').slice(0, 240));
+      });
+    });
+  }
+  function dpJson(path, options) {
+    return dpFetch(path, options).then(function (raw) {
+      try { return JSON.parse(raw); } catch (error) { return null; }
+    });
+  }
+  function dpVerify() {
+    if (deploy.provider === 'netlify') {
+      return dpJson('/user').then(function (user) {
+        deploy.who.netlify = (user && (user.full_name || user.email)) || 'unknown';
+        byId('dp-who').textContent = 'SIGNED IN AS ' + deploy.who.netlify;
+      });
+    }
+    return dpJson('/v2/user').then(function (data) {
+      var user = (data && data.user) || {};
+      deploy.who.vercel = user.username || user.email || 'unknown';
+      byId('dp-who').textContent = 'SIGNED IN AS ' + deploy.who.vercel;
+    });
+  }
+  function dpConnect() {
+    var token = byId('dp-token').value.trim();
+    if (!token) { toast('PASTE A ' + dpLabel() + ' TOKEN FIRST\nAccount settings, then tokens.', 'warn'); byId('dp-token').focus(); return; }
+    deploy.tokens[deploy.provider] = token;
+    setStatus('CHECKING THE ' + dpLabel() + ' TOKEN...', 'warn');
+    dpVerify().then(function () {
+      byId('dp-token').value = '';
+      dpSetSignedIn(true);
+      setStatus(dpLabel() + ' READY', 'ok');
+      addChatNote(dpLabel() + ' CONNECTED · THE TOKEN IS IN MEMORY ONLY');
+      return dpLoadTargets();
+    }).catch(function (error) {
+      deploy.tokens[deploy.provider] = '';
+      deploy.who[deploy.provider] = '';
+      dpSetSignedIn(false);
+      setStatus('TOKEN REJECTED', 'err');
+      toast('TOKEN REJECTED\n' + readError(error), 'err');
+    });
+  }
+  function dpLoadTargets() {
+    dpSetStatus('LOADING ' + (dpNoun() === 'SITE' ? 'SITES' : 'PROJECTS') + '...');
+    var request = deploy.provider === 'netlify'
+      ? dpJson('/sites?per_page=100').then(function (list) {
+          return (list || []).map(function (site) {
+            return { id: site.id, name: site.name, url: site.ssl_url || site.url || '' };
+          });
+        })
+      : dpJson('/v9/projects?limit=100').then(function (data) {
+          return ((data && data.projects) || []).map(function (project) {
+            var latest = project.latestDeployments && project.latestDeployments[0];
+            return { id: project.id, name: project.name, url: latest ? 'https://' + latest.url : '' };
+          });
+        });
+    return request.then(function (list) {
+      deploy.targets = list;
+      var select = byId('dp-target');
+      select.innerHTML = '';
+      var blank = document.createElement('option');
+      blank.value = '';
+      blank.textContent = list.length ? 'NEW ' + dpNoun() + ' FROM THE NAME FIELD' : 'NO ' + dpNoun() + 'S YET';
+      select.appendChild(blank);
+      list.forEach(function (item) {
+        var option = document.createElement('option');
+        option.value = item.id;
+        option.textContent = item.name;
+        select.appendChild(option);
+      });
+      var keep = list.some(function (item) { return item.id === deploy.target; });
+      // A site made moments ago may not be in the list yet. Keep it selected rather than
+      // sliding back to "new", which would make the next press create a second site.
+      if (!keep && deploy.target) {
+        var fresh = document.createElement('option');
+        fresh.value = deploy.target;
+        fresh.textContent = deploy.name || deploy.target;
+        select.appendChild(fresh);
+        keep = true;
+      }
+      select.value = keep ? deploy.target : '';
+      deploy.target = keep ? deploy.target : '';
+      dpSetStatus(list.length + ' ' + (dpNoun() === 'SITE' ? 'SITES' : 'PROJECTS') + ' READY');
+      dpTargetChanged();
+    }).catch(function (error) {
+      dpSetStatus('COULD NOT LOAD THE LIST');
+      toast('COULD NOT LOAD THE ' + (dpNoun() === 'SITE' ? 'SITES' : 'PROJECTS') + '\n' + readError(error), 'err');
+    });
+  }
+  function dpTargetChanged() {
+    var select = byId('dp-target');
+    deploy.target = select.value;
+    var found = deploy.targets.filter(function (item) { return item.id === select.value; })[0];
+    if (found && !byId('dp-name').value.trim()) byId('dp-name').value = found.name;
+  }
+  function dpTextPath(path) {
+    var name = String(path).split('/').pop();
+    if (!name) return false;
+    if (name.indexOf('.') === -1) return true;
+    return /\.(html?|css|js|mjs|cjs|json|txt|md|markdown|svg|xml|csv|tsv|ya?ml|toml|ini|ts|tsx|jsx|map|webmanifest)$/i.test(name);
+  }
+  function dpEach(list, step, progress) {
+    var index = 0;
+    function next() {
+      if (index >= list.length) return Promise.resolve();
+      var item = list[index];
+      index += 1;
+      if (progress) progress(index, list.length);
+      return step(item).then(next);
+    }
+    return next();
+  }
+  function b64ToText(b64) {
+    var binary = atob(String(b64 || '').replace(/\s+/g, ''));
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  var CRC_TABLE = (function () {
+    var table = new Uint32Array(256);
+    for (var n = 0; n < 256; n += 1) {
+      var c = n;
+      for (var k = 0; k < 8; k += 1) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      table[n] = c >>> 0;
+    }
+    return table;
+  })();
+  function crc32(bytes) {
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i += 1) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  // A stored zip. Netlify unzips it on its side, so deflate is not needed and the app carries no
+  // zip library: local headers, then the central directory, then the end record.
+  function zipStore(files) {
+    var encoder = new TextEncoder();
+    var parts = [];
+    var central = [];
+    var offset = 0;
+    files.forEach(function (file) {
+      var name = encoder.encode(String(file.path).replace(/^\/+/, ''));
+      var data = encoder.encode(String(file.text == null ? '' : file.text));
+      var sum = crc32(data);
+      var local = new Uint8Array(30 + name.length);
+      var lv = new DataView(local.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(12, 0x0021, true);
+      lv.setUint32(14, sum, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, name.length, true);
+      local.set(name, 30);
+      parts.push(local, data);
+      var entry = new Uint8Array(46 + name.length);
+      var cv = new DataView(entry.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(14, 0x0021, true);
+      cv.setUint32(16, sum, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, name.length, true);
+      cv.setUint32(42, offset, true);
+      entry.set(name, 46);
+      central.push(entry);
+      offset += local.length + data.length;
+    });
+    var directorySize = central.reduce(function (total, entry) { return total + entry.length; }, 0);
+    var end = new Uint8Array(22);
+    var ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, directorySize, true);
+    ev.setUint32(16, offset, true);
+    var all = parts.concat(central, [end]);
+    var out = new Uint8Array(all.reduce(function (total, part) { return total + part.length; }, 0));
+    var at = 0;
+    all.forEach(function (part) { out.set(part, at); at += part.length; });
+    return out;
+  }
+  function dpBusy(on) {
+    deploy.busy = on;
+    byId('dp-deploy').disabled = on;
+    byId('dp-pull').disabled = on;
+    byId('dp-refresh').disabled = on;
+  }
+  function dpDeploy() {
+    if (deploy.busy) return;
+    if (!dpToken()) { toast('CONNECT TO ' + dpLabel() + ' FIRST\nPaste a token and press CONNECT.', 'warn'); return; }
+    var files = Object.keys(vfs).sort().map(function (path) { return { path: path, text: vfs[path] }; });
+    if (!files.length) { toast('NOTHING TO DEPLOY\nThe workspace has no files.', 'warn'); return; }
+    var name = byId('dp-name').value.trim();
+    deploy.name = name;
+    dpBusy(true);
+    setStatus('DEPLOYING TO ' + dpLabel() + '...', 'warn');
+    dpSetStatus('SENDING ' + files.length + ' FILES...');
+    var job = deploy.provider === 'netlify' ? dpDeployNetlify(name, files) : dpDeployVercel(name, files);
+    job.then(function (result) {
+      setStatus('DEPLOYED TO ' + dpLabel(), 'ok');
+      dpSetStatus('LIVE · ' + (result.url || 'NO URL IN THE ANSWER'));
+      toast('DEPLOYED TO ' + dpLabel() + '\n' + (result.url || 'no URL in the answer'), 'ok');
+      addChatNote(dpLabel() + ' DEPLOY · ' + files.length + ' FILES · ' + (result.url || result.id || 'SENT'));
+      return dpLoadTargets().then(function () { dpSetStatus('LIVE · ' + (result.url || 'NO URL IN THE ANSWER')); });
+    }).catch(function (error) {
+      setStatus('DEPLOY FAILED', 'err');
+      dpSetStatus('DEPLOY FAILED');
+      toast('DEPLOY FAILED\n' + readError(error), 'err');
+    }).finally(function () { dpBusy(false); });
+  }
+  function dpDeployNetlify(name, files) {
+    var site = deploy.target ? Promise.resolve(deploy.target) : (name
+      ? dpJson('/sites', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name }) }).then(function (created) {
+          if (!created || !created.id) throw new Error('NETLIFY DID NOT RETURN A SITE');
+          deploy.target = created.id;
+          return created.id;
+        })
+      : Promise.reject(new Error('PICK A SITE OR TYPE A NAME FOR A NEW ONE')));
+    return site.then(function (siteId) {
+      var zip = zipStore(files);
+      dpSetStatus('UPLOADING ' + Math.max(1, Math.round(zip.length / 1024)) + ' KB AS A ZIP...');
+      return dpJson('/sites/' + siteId + '/deploys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/zip' },
+        body: zip
+      }).then(function (result) {
+        var url = (result && (result.deploy_ssl_url || result.ssl_url || result.url)) || '';
+        return { id: result && result.id, url: url };
+      });
+    });
+  }
+  function dpDeployVercel(name, files) {
+    if (!name) return Promise.reject(new Error('TYPE A PROJECT NAME'));
+    var body = {
+      name: name,
+      target: 'production',
+      files: files.map(function (item) { return { file: item.path, data: ghBase64(String(item.text == null ? '' : item.text)) }; })
+    };
+    return dpJson('/v13/deployments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (result) {
+      return { id: result && (result.id || result.uid), url: result && result.url ? 'https://' + result.url : '' };
+    });
+  }
+  function dpApply(pulled) {
+    pulled.forEach(function (item) { vfs[item.path] = item.text; });
+    updateMeta();
+    renderTree();
+    if (activeFile !== null && pulled.some(function (item) { return item.path === activeFile; })) {
+      byId('editor').value = vfs[activeFile];
+      dirty = false;
+      updateGutter();
+      updatePos();
+      updateTab();
+    }
+    if (activeFile === null && pulled.length) openFile(pulled[0].path);
+  }
+  function dpPull() {
+    if (deploy.busy) return;
+    if (!dpToken()) { toast('CONNECT TO ' + dpLabel() + ' FIRST\nPaste a token and press CONNECT.', 'warn'); return; }
+    dpBusy(true);
+    setStatus('PULLING FROM ' + dpLabel() + '...', 'warn');
+    dpSetStatus('FINDING THE LATEST DEPLOY...');
+    var job = deploy.provider === 'netlify' ? dpPullNetlify() : dpPullVercel();
+    job.then(function (paths) {
+      if (!paths.length) {
+        setStatus('NOTHING TO PULL', 'warn');
+        dpSetStatus('NOTHING TO PULL');
+        toast('NOTHING TO PULL\nThe latest deploy holds no text files.', 'warn');
+        return;
+      }
+      setStatus('PULLED ' + paths.length + ' FILES', 'ok');
+      dpSetStatus('PULLED ' + paths.length + ' FILES');
+      toast('PULLED ' + paths.length + ' FILES\n' + paths.slice(0, 6).join('\n') + (paths.length > 6 ? '\n...' : ''), 'ok');
+      addChatNote(dpLabel() + ' PULL · ' + paths.length + ' FILES INTO THE WORKSPACE');
+    }).catch(function (error) {
+      setStatus('PULL FAILED', 'err');
+      dpSetStatus('PULL FAILED');
+      toast('PULL FAILED\n' + readError(error), 'err');
+    }).finally(function () { dpBusy(false); });
+  }
+  function dpPullNetlify() {
+    if (!deploy.target) return Promise.reject(new Error('PICK A SITE FIRST'));
+    var site = deploy.targets.filter(function (item) { return item.id === deploy.target; })[0] || {};
+    return dpJson('/sites/' + deploy.target + '/files').then(function (list) {
+      var wanted = (list || []).filter(function (file) { return dpTextPath(file.path); });
+      var done = [];
+      return dpEach(wanted, function (file) {
+        var read = dpFetch('/sites/' + deploy.target + '/files' + file.path, {
+          headers: { 'Content-Type': 'application/vnd.bitballoon.v1.raw', 'Accept': 'application/vnd.bitballoon.v1.raw' }
+        });
+        if (site.url) {
+          read = read.catch(function (error) { return fetch(site.url + file.path).then(function (response) {
+            if (response.ok) return response.text();
+            throw error;
+          }); });
+        }
+        return read.then(function (text) {
+          done.push({ path: String(file.path).replace(/^\/+/, ''), text: text });
+        });
+      }, function (index, total) { dpSetStatus('PULLING ' + index + '/' + total + ' FILES...'); }).then(function () {
+        dpApply(done);
+        return done.map(function (item) { return item.path; });
+      });
+    });
+  }
+  function dpPullVercel() {
+    var query = deploy.target ? '?projectId=' + encodeURIComponent(deploy.target) + '&limit=1' : '?limit=1';
+    return dpJson('/v7/deployments' + query).then(function (data) {
+      var latest = (data && data.deployments && data.deployments[0]) || null;
+      if (!latest) throw new Error('NO DEPLOYMENTS FOR THIS PROJECT');
+      return dpJson('/v6/deployments/' + latest.uid + '/files').then(function (tree) {
+        var list = [];
+        (function walk(nodes, prefix) {
+          (nodes || []).forEach(function (node) {
+            var path = prefix + node.name;
+            if (node.type === 'directory') walk(node.children, path + '/');
+            else if (node.type === 'file' && node.uid && dpTextPath(path)) list.push({ path: path, uid: node.uid });
+          });
+        })(Array.isArray(tree) ? tree : [tree], '');
+        var done = [];
+        return dpEach(list, function (file) {
+          return dpFetch('/v8/deployments/' + latest.uid + '/files/' + file.uid).then(function (raw) {
+            var text;
+            try {
+              var parsed = JSON.parse(raw);
+              text = b64ToText(typeof parsed === 'string' ? parsed : (parsed && parsed.data) || '');
+            } catch (error) {
+              text = b64ToText(raw);
+            }
+            done.push({ path: file.path, text: text });
+          });
+        }, function (index, total) { dpSetStatus('PULLING ' + index + '/' + total + ' FILES...'); }).then(function () {
+          dpApply(done);
+          return done.map(function (item) { return item.path; });
+        });
+      });
+    });
+  }
+  function wireDeploy() {
+    byId('btn-deploy').addEventListener('click', openDeploy);
+    byId('dp-close-x').addEventListener('click', dpClose);
+    byId('dp-close-out').addEventListener('click', dpClose);
+    byId('dp-cancel').addEventListener('click', dpClose);
+    dpModal().addEventListener('click', function (event) { if (event.target === dpModal()) dpClose(); });
+    byId('dp-provider').addEventListener('change', dpProviderChanged);
+    byId('dp-connect').addEventListener('click', dpConnect);
+    byId('dp-token').addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') { event.preventDefault(); dpConnect(); }
+    });
+    byId('dp-make-token').addEventListener('click', function () {
+      window.open(DEPLOY_PROVIDERS[deploy.provider].tokenUrl, '_blank', 'noopener');
+    });
+    byId('dp-signout').addEventListener('click', dpSignOut);
+    byId('dp-refresh').addEventListener('click', function () { dpLoadTargets(); });
+    byId('dp-target').addEventListener('change', dpTargetChanged);
+    byId('dp-deploy').addEventListener('click', dpDeploy);
+    byId('dp-pull').addEventListener('click', dpPull);
+  }
+
   /* ---------- chat rendering ---------- */
   // Small local models often write the path on its own line and then a plain fence:
   //   write:index.html
@@ -3363,6 +3862,7 @@ Everything is in RAM. Nothing survives the tab.
     wireTheme();
     wirePreview();
     wireGithub();
+    wireDeploy();
     byId('btn-help').addEventListener('click', function () { byId('help-modal').hidden = false; });
     byId('help-close').addEventListener('click', function () { byId('help-modal').hidden = true; });
     byId('help-modal').addEventListener('click', function (event) {
