@@ -27,6 +27,13 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
   the app takes the working endpoint, a foreign tab with the same token cannot drive the helper,
   the helper says `HUMMINGBIRD CLOSED` when the app tab goes, and a stop followed at once by a new
   send works. 191 checks pass.
+- No checkbox any more. `needsOllamaHelper()` reads the Chromium version: 142 and up open the
+  helper on the first send, Firefox and Safari call loopback direct. The helper reads
+  `navigator.permissions` for `loopback-network`, so once the site has the grant it connects with
+  no click. The app waits for `ready` and then sends, so one ALLOW is the only click and no second
+  send is needed. Tested in headless Chrome: the send opened the helper, the app waited, ALLOW
+  started the answer (`auto.txt`), STOP during the wait ended clean, and a Firefox user agent kept
+  the direct path. 193 checks pass.
 - Not tested: the permission prompt on the real https helper. The page must be deployed first.
 
 ### An empty balance is not a rate limit

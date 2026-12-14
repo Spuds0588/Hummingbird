@@ -42,8 +42,8 @@
 <p class="sub">A bridge between Hummingbird and the model on this computer</p>
 
 <p>Chrome blocks a page from calling <code>localhost</code>. This window is a normal page on the
-Hummingbird site, so it can ask for that access once. After you allow it, Hummingbird sends its
-prompts here and this tab passes the answer back.</p>
+Hummingbird site, so it can ask for that access. After you allow it, Hummingbird sends its
+prompts here and this tab passes the answer back. Chrome keeps the answer for this site.</p>
 
 <p class="state" id="state">WAITING FOR YOU</p>
 <button id="allow" type="button">ALLOW THIS TAB TO USE LOCAL OLLAMA</button>
@@ -135,14 +135,17 @@ while you use it, and close it when you are done.</p>
     return next(0);
   }
 
-  allowBtn.addEventListener('click', function () {
+  function connect() {
+    if (allowed) return;
     allowed = true;
     allowBtn.disabled = true;
     setState('CHECKING OLLAMA...', 'warn');
     findOllama().then(function (found) {
       if (!found) {
+        allowed = false;
+        allowBtn.disabled = false;
         setState('NO OLLAMA ANSWER', 'err');
-        noteEl.textContent = 'No answer from ' + (base(wanted) || '127.0.0.1:11434') + '. Start Ollama, then reload this window. If it is running, start it with OLLAMA_ORIGINS="*" so this page may call it.';
+        noteEl.textContent = 'No answer from ' + (base(wanted) || '127.0.0.1:11434') + '. Start Ollama, then press the button. If it is running, start it with OLLAMA_ORIGINS="*" so this page may call it.';
         return;
       }
       setState('READY · ' + found.models.length + ' MODEL' + (found.models.length === 1 ? '' : 'S'), 'ok');
@@ -155,6 +158,31 @@ while you use it, and close it when you are done.</p>
       });
       post({ type: 'ready', endpoint: found.url, models: found.models });
     });
+  }
+
+  allowBtn.addEventListener('click', connect);
+
+  // Chrome keeps the answer per site, so ask once and connect on its own after that.
+  function permissionState() {
+    if (!navigator.permissions || !navigator.permissions.query) return Promise.resolve('unknown');
+    var names = ['loopback-network', 'local-network-access', 'local-network'];
+    function next(index) {
+      if (index >= names.length) return Promise.resolve('unknown');
+      return navigator.permissions.query({ name: names[index] })
+        .then(function (status) { return status.state; })
+        .catch(function () { return next(index + 1); });
+    }
+    return next(0);
+  }
+
+  permissionState().then(function (state) {
+    if (state === 'granted') { connect(); return; }
+    if (state === 'denied') {
+      setState('ACCESS BLOCKED', 'err');
+      noteEl.textContent = 'This site is blocked from local network access. Open the site settings (the icon left of the address), set "Apps on device" to Allow, then reload this window.';
+      return;
+    }
+    noteEl.textContent = 'Chrome asks once. Press the button, then Allow. It remembers the answer for this site, so later sessions connect on their own.';
   });
 
   function startChat(data) {

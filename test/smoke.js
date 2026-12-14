@@ -265,8 +265,10 @@ check('the ollama helper page exists', helper.includes('OLLAMA HELPER') && helpe
 check('the helper only calls loopback', helper.includes('function endpointOk') && helper.includes('127\\.0\\.0\\.1|localhost'));
 check('the helper waits for a click before it works', helper.includes('ALLOW THIS TAB TO USE LOCAL OLLAMA'));
 check('the helper takes the endpoint from the app', helper.includes('decodeURIComponent(wanted)'));
-check('the app refuses a send before ALLOW', app.includes('THE OLLAMA HELPER IS NOT READY'));
+check('the app waits for the helper to connect', app.includes('function waitForHelperReady') && app.includes('THE OLLAMA HELPER DID NOT CONNECT'));
 check('a second OPEN reuses the live helper window', app.includes('THE OLLAMA HELPER WINDOW IS ALREADY OPEN'));
+check('the app sends Chromium 142 and up through the helper', app.includes('function needsOllamaHelper') && app.includes('= 142'));
+check('the helper reads the permission state', helper.includes('loopback-network') && helper.includes('permissionState'));
 check('the helper is not the app', !helper.includes('id="boot-screen"') && !helper.includes('id="app"'));
 check('google key rides a header, not a url', app.includes("'x-goog-api-key': config.googleKey"));
 check('anthropic calls carry the browser header', app.includes("'anthropic-dangerous-direct-browser-access': 'true'"));

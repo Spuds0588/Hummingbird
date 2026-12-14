@@ -54,7 +54,7 @@ There is no download, no fallback file, and no second delivery path.
 | `assets/social-card.png` | 1200x630 link preview image. |
 | `build.js` | Node build. Makes `index.html` and the bookmarklet. It writes no app file to `dist/`. |
 | `version.json` | The released version. The app reads it after boot to spot a newer release. |
-| `worker/github-device.js` | Unused. It was the device-flow relay before the token switch. The app does not load it and the bookmarklet does not contain it. Safe to delete. |
+| `ollama.html` | The helper page for local Ollama in Chrome. Static, served by Pages at `/ollama.html`. Waits for one click, calls loopback only, and passes the stream to the app with `postMessage`. Not the app: no boot screen, no editor. |
 | `test/smoke.js` | Static checks on the app and the build output. No dependencies. |
 | `todo.md` | Phased task list and status. Update it as work lands. |
 | `history.md` | Dated log of changes and decisions. One entry per meaningful change. |
@@ -81,6 +81,11 @@ There is no download, no fallback file, and no second delivery path.
 - Ollama auto-detect: on boot with no key set, the app asks `127.0.0.1:11434` and
   `localhost:11434` for `/api/tags` and uses the first answer. It is a loopback request only.
   The CONFIG checkbox turns it off.
+- Chrome 142+ blocks a loopback call and asks for a permission a `data:` iframe can never get.
+  `needsOllamaHelper()` spots Chromium 142 and up, and the first send opens `ollama.html` in a
+  popup. The helper reads `navigator.permissions` for `loopback-network` and connects on its own
+  when the site already has the grant; otherwise one ALLOW click asks for it. The app waits for
+  `ready` and then sends, so no second send is needed. Firefox and Safari call loopback direct.
 - The system prompt tells the model to use fenced `write:path` blocks for changes.
   `applyAgentWrites()` parses them after the stream ends and mutates the VFS.
 - Bundle: read `index.html` from the VFS, inline relative `<link rel=stylesheet>` and `<script src>`.

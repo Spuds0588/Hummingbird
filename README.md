@@ -103,10 +103,10 @@ Open **CONFIG** in the IDE.
   ```
 
   Then use `http://localhost:11434` and a model you have pulled, for example `llama3.2`.
-  Firefox and Safari can call it directly. Chrome blocks a page from calling localhost, so in
-  Chrome tick **USE A HELPER WINDOW FOR LOCAL OLLAMA** and press **OPEN OLLAMA HELPER**. A small
-  page on the Hummingbird site asks for local network access once. Click **ALLOW** and keep that
-  window open while you work. The helper only calls loopback, and it does nothing until you click.
+  Firefox and Safari can call it directly. Chrome blocks a page from calling localhost, so the
+  first message to Ollama opens a small helper window on the Hummingbird site. Press **ALLOW** in
+  that window once. Chrome remembers the answer for the site, so later sessions connect on their
+  own. Keep the window open while you work. The helper only calls loopback.
 - **Anthropic.** Paste an `sk-ant-` key and a model name such as `claude-sonnet-5-5`. Calls go to
   `api.anthropic.com`. Anthropic allows calls from a browser only when the request says so, and
   Hummingbird sends the header that asks for it.

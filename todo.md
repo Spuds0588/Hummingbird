@@ -104,11 +104,13 @@ The public page does not run the app. The bookmarklet is the only way to start t
 - [x] 8.36 Ollama helper page (`ollama.html`). Chrome blocks a page from calling localhost, so the
       app opens this static page on the site in a popup. It asks for local network access once,
       then passes the model stream back with `postMessage`. Loopback only, opener only, token
-      checked, and nothing runs until the ALLOW click. The app sends its endpoint, a send before
-      ALLOW fails at once, and a second OPEN reuses the live window. Tested in headless Chrome with
-      the helper served from loopback: 42k `@file`, Unicode, wrong-port fallback, a foreign tab,
-      a closed window, and stop then resend. The real https prompt is untested until the page is
-      deployed.
+      checked, and nothing runs until the ALLOW click. The app sends its endpoint and a second OPEN
+      reuses the live window. Chromium 142+ opens the helper on the first send by itself; the helper
+      reads the `loopback-network` permission, so after the grant it connects with no click, and
+      the app waits for ready instead of asking for a second send. Firefox and Safari keep the
+      direct call. Tested in headless Chrome with the helper served from loopback: auto-open, wait,
+      42k `@file`, Unicode, wrong-port fallback, a foreign tab, a closed window, stop then resend,
+      and a Firefox user agent. The real https prompt is untested until the page is deployed.
 - [x] 8.35 Google (Gemini) provider. Key in the `x-goog-api-key` header, SSE from
       `:streamGenerateContent?alt=sse`, thinking parts skipped. Tested live with a real key: reply,
       file write, second turn, and a rejected key. Google echoes the origin, so the turn order is

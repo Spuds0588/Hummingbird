@@ -802,9 +802,8 @@ kbd { font-family: var(--mono); }
           <option value="mistral"></option>
         </datalist>
         <p class="note">Start Ollama with <span class="kbd">OLLAMA_ORIGINS="*"</span> so a browser may call it. The model runs on your machine. Nothing leaves it.</p>
-        <label class="check"><input type="checkbox" id="cfg-ol-helper"> USE A HELPER WINDOW FOR LOCAL OLLAMA</label>
         <button class="btn" id="ol-helper" type="button">OPEN OLLAMA HELPER</button>
-        <p class="note">Chrome blocks a page from calling localhost. The helper is a small page on the Hummingbird site: it asks for that access once, then passes the model stream back to this tab. Keep it open while you use it.</p>
+        <p class="note">Chrome blocks a page from calling localhost. In Chrome, Hummingbird opens the helper window for you the first time you send to Ollama. Allow local network access in that window once; Chrome remembers it for the site. Keep the window open while you work.</p>
       </div>
       <div class="provider-fields" id="an-fields" hidden>
         <label class="field">API KEY<input id="cfg-an-key" type="password" spellcheck="false" autocomplete="off" placeholder="sk-ant-..."></label>
@@ -929,7 +928,7 @@ kbd { font-family: var(--mono); }
         <li>VFS is memory only. Closing or reloading the tab destroys it. Download a clone to keep work.</li>
         <li>No binary files, no shell, no package installs, no server code.</li>
         <li>The bundle engine handles relative CSS and script tags. It does not rewrite ES module imports or images.</li>
-        <li>Local Ollama needs the daemon running and CORS enabled. In Chrome, open the helper window from CONFIG.</li>
+        <li>Local Ollama needs the daemon running and CORS enabled. In Chrome, the helper window opens by itself; allow local network access there once.</li>
       </ul>
       <h3>PRIVACY</h3>
       <p>No cookies, no browser storage, no analytics, no external assets. Your prompt goes only to the provider you chose. A clone contains files and chat; inspect it before you share it.</p>
@@ -1105,7 +1104,6 @@ Everything is in RAM. Nothing survives the tab.
     googleModel: 'gemini-flash-latest',
     ollamaEndpoint: 'http://localhost:11434',
     ollamaModel: 'llama3.2',
-    ollamaHelper: false,
     webFetch: false,
     autoOllama: true,
     updateCheck: true,
@@ -1919,7 +1917,7 @@ Everything is in RAM. Nothing survives the tab.
     } else if (config.provider === 'google') {
       label.textContent = 'GOOGLE / ' + (config.googleModel || 'NO MODEL') + (config.googleKey ? '' : ' / NO KEY');
     } else {
-      label.textContent = 'OLLAMA / ' + (config.ollamaModel || 'NO MODEL') + (config.ollamaHelper ? ' / HELPER' : '');
+      label.textContent = 'OLLAMA / ' + (config.ollamaModel || 'NO MODEL') + (helperActive() ? ' / HELPER' : '');
     }
     label.title = configured() ? 'Provider ready' : 'Open CONFIG to finish setup';
     label.style.color = configured() ? 'var(--green)' : '';
@@ -1951,7 +1949,6 @@ Everything is in RAM. Nothing survives the tab.
     byId('cfg-bg').value = config.background || DEFAULT_BG;
     byId('cfg-bg-hex').value = config.background || DEFAULT_BG;
     byId('cfg-auto-ollama').checked = !!config.autoOllama;
-    byId('cfg-ol-helper').checked = !!config.ollamaHelper;
     byId('cfg-updates').checked = !!config.updateCheck;
     byId('cfg-web').checked = !!config.webFetch;
     setDraftProvider(config.provider);
@@ -1983,7 +1980,6 @@ Everything is in RAM. Nothing survives the tab.
     config.googleKey = byId('cfg-go-key').value.trim();
     config.googleModel = byId('cfg-go-model').value.trim() || 'gemini-flash-latest';
     config.autoOllama = byId('cfg-auto-ollama').checked;
-    config.ollamaHelper = byId('cfg-ol-helper').checked;
     config.updateCheck = byId('cfg-updates').checked;
     config.webFetch = byId('cfg-web').checked;
     var theme = themeDraft();
@@ -2653,6 +2649,18 @@ Everything is in RAM. Nothing survives the tab.
 
   var ollamaHelper = { win: null, token: '', seq: 0, ready: false, waiting: {} };
 
+  // Chrome 142 and later block a page from calling loopback, and they ask for a permission a data:
+  // iframe can never receive. Firefox and Safari let the call through. So only Chromium gets the
+  // helper, and the app opens it by itself on the first send.
+  function needsOllamaHelper() {
+    var match = /Chrome\/(\d+)/.exec(navigator.userAgent || '');
+    return !!match && Number(match[1]) >= 142;
+  }
+
+  function helperActive() {
+    return needsOllamaHelper() || !!(ollamaHelper.win && !ollamaHelper.win.closed);
+  }
+
   // Chrome refuses a call from this data: iframe to localhost, and no setting changes that. The
   // helper is a normal page on the site: it can ask for local network access once, then pass the
   // stream back here with postMessage. The app stays on data: and the helper is not a proxy for
@@ -2674,23 +2682,60 @@ Everything is in RAM. Nothing survives the tab.
     ollamaHelper.win = win;
     ollamaHelper.token = token;
     ollamaHelper.ready = false;
-    config.ollamaHelper = true;
     config.provider = 'ollama';
-    byId('cfg-ol-helper').checked = true;
     updateProviderLabel();
-    addChatNote('OLLAMA HELPER OPENED · CLICK ALLOW IN THAT WINDOW');
+    addChatNote('OLLAMA HELPER OPENED · CLICK ALLOW IN THAT WINDOW · THE ANSWER STARTS WHEN IT CONNECTS');
     setStatus('OLLAMA HELPER · WAITING FOR ALLOW', 'warn');
   }
 
+  function waitForHelperReady(signal) {
+    return new Promise(function (resolve, reject) {
+      var started = Date.now();
+      var timer = setInterval(function () {
+        if (ollamaHelper.ready && ollamaHelper.win && !ollamaHelper.win.closed) { done(); resolve(); return; }
+        if (!ollamaHelper.win || ollamaHelper.win.closed) {
+          done();
+          reject(new Error('THE OLLAMA HELPER WINDOW CLOSED. Send again to reopen it.'));
+          return;
+        }
+        if (Date.now() - started > 120000) {
+          done();
+          reject(new Error('THE OLLAMA HELPER DID NOT CONNECT. Click ALLOW in its window, then send again.'));
+        }
+      }, 250);
+      function done() {
+        clearInterval(timer);
+        if (signal) signal.removeEventListener('abort', onAbort);
+      }
+      function onAbort() {
+        done();
+        var error = new Error('Aborted');
+        error.name = 'AbortError';
+        reject(error);
+      }
+      if (signal) {
+        if (signal.aborted) { onAbort(); return; }
+        signal.addEventListener('abort', onAbort);
+      }
+    });
+  }
+
   function streamOllamaViaHelper(messages, onDelta, signal) {
+    var wasOpen = !!(ollamaHelper.win && !ollamaHelper.win.closed);
+    if (!wasOpen) openOllamaHelper();
+    if (!ollamaHelper.win) {
+      return Promise.reject(new Error('THE OLLAMA HELPER WINDOW WAS BLOCKED. Allow popups for this page, then send again.'));
+    }
+    if (ollamaHelper.ready) return helperChat(messages, onDelta, signal);
+    if (wasOpen) addChatNote('WAITING FOR ALLOW IN THE OLLAMA HELPER WINDOW · THE ANSWER STARTS WHEN IT CONNECTS');
+    return waitForHelperReady(signal).then(function () { return helperChat(messages, onDelta, signal); });
+  }
+
+  function helperChat(messages, onDelta, signal) {
     return new Promise(function (resolve, reject) {
       var win = ollamaHelper.win;
       if (!win || win.closed) {
-        reject(new Error('THE OLLAMA HELPER WINDOW IS CLOSED. Open CONFIG, press OPEN OLLAMA HELPER, then click ALLOW in that window.'));
-        return;
-      }
-      if (!ollamaHelper.ready) {
-        reject(new Error('THE OLLAMA HELPER IS NOT READY. Click ALLOW in its window, then send again.'));
+        reject(new Error('THE OLLAMA HELPER WINDOW CLOSED. Send again to reopen it.'));
         return;
       }
       var id = 'r' + (++ollamaHelper.seq);
@@ -2729,7 +2774,7 @@ Everything is in RAM. Nothing survives the tab.
   }
 
   function streamOllama(messages, onDelta, signal) {
-    if (config.ollamaHelper) return streamOllamaViaHelper(messages, onDelta, signal);
+    if (helperActive()) return streamOllamaViaHelper(messages, onDelta, signal);
     return fetch(config.ollamaEndpoint + '/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -3399,7 +3444,7 @@ Everything is in RAM. Nothing survives the tab.
         orModel: config.orModel,
         ollamaModel: config.ollamaModel,
         ollamaEndpoint: config.ollamaEndpoint,
-        ollamaHelper: !!config.ollamaHelper,
+        ollamaHelper: helperActive(),
         googleModel: config.googleModel,
         hasKey: !!config.apiKey
       };
