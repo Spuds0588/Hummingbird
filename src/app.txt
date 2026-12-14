@@ -515,7 +515,8 @@ kbd { font-family: var(--mono); }
 .modal-body .note { color: var(--dim); font-size: 9.5px; line-height: 1.65; }
 .dialog-msg { margin: 0 0 10px; }
 .field { display: block; margin-top: 12px; color: var(--dim); font-size: 9px; letter-spacing: .12em; }
-.field input {
+.field input,
+.field select {
   display: block;
   width: 100%;
   margin-top: 5px;
@@ -527,12 +528,10 @@ kbd { font-family: var(--mono); }
   font-size: 11.5px;
   letter-spacing: .02em;
 }
-.field input:focus { border-color: var(--green); }
+.field input:focus,
+.field select:focus { border-color: var(--green); }
 .field input::placeholder { color: #326a4d; }
 .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-.seg { display: flex; border: 1px solid var(--line2); margin-bottom: 4px; }
-.seg button { flex: 1 1 0; padding: 8px 6px; font-size: 9.5px; letter-spacing: .12em; color: var(--dim); }
-.seg button.active { background: var(--green); color: #02140a; }
 .provider-fields[hidden] { display: none; }
 .warn-line { color: var(--amber) !important; border-left: 2px solid #6b5a1d; padding-left: 8px; }
 
@@ -771,13 +770,15 @@ kbd { font-family: var(--mono); }
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="config-title">
     <div class="modal-bar"><span id="config-title">CONFIG // INFERENCE ROUTER</span><button class="modal-close" id="config-close" type="button" aria-label="Close">X</button></div>
     <div class="modal-body">
-      <div class="seg" role="tablist">
-        <button type="button" data-provider="openrouter" class="active" role="tab">OPENROUTER</button>
-        <button type="button" data-provider="ollama" role="tab">OLLAMA</button>
-        <button type="button" data-provider="anthropic" role="tab">ANTHROPIC</button>
-        <button type="button" data-provider="openai" role="tab">OPENAI</button>
-        <button type="button" data-provider="google" role="tab">GOOGLE</button>
-      </div>
+      <label class="field">PROVIDER
+        <select id="cfg-provider">
+          <option value="openrouter">OPENROUTER</option>
+          <option value="ollama">OLLAMA (LOCAL)</option>
+          <option value="anthropic">ANTHROPIC</option>
+          <option value="openai">OPENAI</option>
+          <option value="google">GOOGLE</option>
+        </select>
+      </label>
       <div class="provider-fields" id="or-fields">
         <label class="field">API KEY<input id="cfg-or-key" type="password" spellcheck="false" autocomplete="off" placeholder="sk-or-..."></label>
         <label class="field">MODEL<input id="cfg-or-model" list="or-models" spellcheck="false" autocomplete="off" placeholder="openrouter/auto"></label>
@@ -1922,9 +1923,7 @@ Everything is in RAM. Nothing survives the tab.
   }
   function setDraftProvider(provider) {
     configDraftProvider = provider;
-    Array.prototype.forEach.call(document.querySelectorAll('[data-provider]'), function (button) {
-      button.classList.toggle('active', button.dataset.provider === provider);
-    });
+    byId('cfg-provider').value = provider;
     Object.keys(PROVIDER_FIELDS).forEach(function (key) {
       byId(PROVIDER_FIELDS[key]).hidden = key !== provider;
     });
@@ -3320,8 +3319,8 @@ Everything is in RAM. Nothing survives the tab.
     byId('config-modal').addEventListener('click', function (event) {
       if (event.target === byId('config-modal')) closeConfig();
     });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-provider]'), function (button) {
-      button.addEventListener('click', function () { setDraftProvider(button.dataset.provider); });
+    byId('cfg-provider').addEventListener('change', function () {
+      setDraftProvider(byId('cfg-provider').value);
     });
     byId('cfg-save').addEventListener('click', saveConfig);
     byId('ol-helper').addEventListener('click', openOllamaHelper);

@@ -61,6 +61,9 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
   `MODEL NOT FOUND` with the installed names instead of a bare HTTP line. Tested: the default name
   became `llama3.2:3b` and the reply came back; a switch to `qwen2.5-coder:7b` was the model the
   request used. 197 checks pass.
+- CONFIG had five provider tabs. It now has one PROVIDER dropdown, and the fields for the chosen
+  provider appear below it. The tab CSS is gone. Tested: the dropdown shows the current provider,
+  only its fields show, a change swaps them, and a save keeps the choice. 197 checks pass.
 - Not tested: the permission prompt on the real https helper. The page must be deployed first.
 
 ### An empty balance is not a rate limit

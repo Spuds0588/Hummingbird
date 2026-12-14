@@ -256,7 +256,7 @@ try {
 }
 /* ---------- providers ---------- */
 
-check('app offers five providers', ['openrouter', 'ollama', 'anthropic', 'openai', 'google'].every(function (p) { return app.includes('data-provider="' + p + '"'); }));
+check('app offers five providers in one dropdown', ['openrouter', 'ollama', 'anthropic', 'openai', 'google'].every(function (p) { return app.includes('<option value="' + p + '">'); }) && app.includes('id="cfg-provider"'));
 check('google streams over sse', app.includes(':streamGenerateContent?alt=sse'));
 check('the app opens the ollama helper page', app.includes("'ollama.html#t='"));
 check('the app listens for helper messages', app.includes("data.token !== ollamaHelper.token"));
