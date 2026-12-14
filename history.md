@@ -4,6 +4,17 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 
 ## 2026-12-14
 
+### The local Ollama test install is gone
+- Removed the Ollama test install from the laptop: `~/hummingbird-ollama` (9.1 GB: the tarball
+  binary plus four models) is deleted and the daemon is stopped. Nothing was installed system-wide:
+  no package, no service, no `ollama` user, no autostart entry, and no `~/.ollama`.
+- The app keeps Ollama as a provider. Checked with no daemon: it boots, CONFIG still offers
+  OLLAMA (LOCAL) with ENDPOINT and MODEL, and a send reports `Cannot reach the endpoint` instead
+  of crashing. 197 checks pass.
+- That check found a stale line: the network-failure hint still said to turn on a CONFIG checkbox
+  for the helper window, which no longer exists. It now says the helper window opens on the first
+  send and to click ALLOW there once.
+
 ### Local Ollama in Chrome through a helper page
 - Chrome 142+ blocks a page from calling localhost, and a `data:` iframe can never ask for the
   permission. A relay does not help: a localhost relay hits the same block, and a public tunnel

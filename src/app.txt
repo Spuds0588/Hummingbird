@@ -2894,7 +2894,7 @@ Everything is in RAM. Nothing survives the tab.
     if (/Failed to fetch|NetworkError|Load failed|Network request failed/i.test(message)) {
       var hint = 'Cannot reach the endpoint. Check the connection and CORS.';
       if (config.provider === 'ollama') {
-        hint += ' For Ollama, start it with OLLAMA_ORIGINS="*". In Chrome, turn on USE A HELPER WINDOW FOR LOCAL OLLAMA in CONFIG and click ALLOW.';
+        hint += ' For Ollama, start it with OLLAMA_ORIGINS="*". In Chrome 142 and later the helper window opens on the first send; click ALLOW there once.';
       }
       return message + '\n' + hint;
     }
