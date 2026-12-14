@@ -1,0 +1,14 @@
+# GitHub Pages build settings.
+# Only the page, its assets, and metadata are published.
+# The app source stays in the repository and is never served as a page.
+exclude:
+  - src
+  - test
+  - home.html
+  - build.js
+  - package.json
+  - AGENTS.md
+  - todo.md
+  - history.md
+  - worker
+  - CREDITS.md

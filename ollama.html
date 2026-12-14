@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hummingbird · Ollama helper</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<style>
+  :root { --green: #3dff8a; --dim: #7fbf95; --line: #1d452e; --bg: #050807; --panel: #0a1c11; --amber: #ffc857; --red: #ff6b6b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: #cdffdc;
+    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 18px;
+  }
+  h1 { margin: 0 0 4px; font-size: 13px; letter-spacing: .18em; color: var(--green); }
+  .sub { margin: 0 0 14px; color: var(--dim); font-size: 11px; letter-spacing: .08em; }
+  p { margin: 0 0 10px; }
+  .state {
+    margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--dim); font-size: 11px; letter-spacing: .12em;
+  }
+  .state.ok { color: var(--green); border-color: #2a6b45; }
+  .state.warn { color: var(--amber); }
+  .state.err { color: var(--red); border-color: #5a2222; }
+  button {
+    display: block; width: 100%; padding: 11px 12px; margin: 0 0 12px;
+    border: 1px solid var(--green); background: var(--green); color: #02140a;
+    font: inherit; font-size: 11px; letter-spacing: .12em; cursor: pointer;
+  }
+  button:disabled { background: transparent; color: var(--dim); border-color: var(--line); cursor: default; }
+  .note { color: var(--dim); font-size: 11px; }
+  ul { margin: 8px 0 0; padding-left: 16px; color: var(--dim); font-size: 11px; }
+  li { margin: 1px 0; }
+  code { color: var(--green); }
+</style>
+</head>
+<body>
+<h1>OLLAMA HELPER</h1>
+<p class="sub">A bridge between Hummingbird and the model on this computer</p>
+
+<p>Chrome blocks a page from calling <code>localhost</code>. This window is a normal page on the
+Hummingbird site, so it can ask for that access once. After you allow it, Hummingbird sends its
+prompts here and this tab passes the answer back.</p>
+
+<p class="state" id="state">WAITING FOR YOU</p>
+<button id="allow" type="button">ALLOW THIS TAB TO USE LOCAL OLLAMA</button>
+
+<p class="note" id="note">Nothing is stored. The model runs on your machine. Keep this window open
+while you use it, and close it when you are done.</p>
+<ul id="models"></ul>
+
+<script>
+(function () {
+  'use strict';
+
+  var token = (location.hash.match(/[#&]t=([A-Za-z0-9_-]+)/) || [])[1] || '';
+  var wanted = (location.hash.match(/[#&]e=([^&]*)/) || [])[1] || '';
+  try { wanted = decodeURIComponent(wanted); } catch (error) { wanted = ''; }
+  var openerWin = window.opener;
+  var allowed = false;
+  var running = {};
+  var stateEl = document.getElementById('state');
+  var noteEl = document.getElementById('note');
+  var allowBtn = document.getElementById('allow');
+  var modelsEl = document.getElementById('models');
+
+  function setState(text, kind) {
+    stateEl.textContent = text;
+    stateEl.className = 'state' + (kind ? ' ' + kind : '');
+  }
+
+  function post(message) {
+    if (!openerWin || openerWin.closed) return;
+    message.hb = 1;
+    message.token = token;
+    try { openerWin.postMessage(message, '*'); } catch (error) {}
+  }
+
+  function base(url) {
+    var text = String(url || '').replace(/\/+$/, '');
+    if (text && !/^https?:\/\//i.test(text)) text = 'http://' + text;
+    return text;
+  }
+
+  // The helper is not a general proxy. It only calls loopback addresses.
+  function endpointOk(url) {
+    try {
+      var parsed = new URL(base(url));
+      if (parsed.protocol !== 'http:') return false;
+      if (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(parsed.hostname)) return false;
+      if (parsed.pathname !== '/' && parsed.pathname !== '') return false;
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function probe(url) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 2500);
+    return fetch(base(url) + '/api/tags', { signal: controller.signal })
+      .then(function (response) {
+        clearTimeout(timer);
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        return (data.models || []).map(function (model) { return model.name; }).filter(Boolean);
+      })
+      .catch(function () {
+        clearTimeout(timer);
+        return null;
+      });
+  }
+
+  // Try what the app asked for first, then the usual 11434 on both names.
+  function findOllama() {
+    var seen = {};
+    var list = [wanted, 'http://127.0.0.1:11434', 'http://localhost:11434'].filter(function (url) {
+      var clean = base(url);
+      if (!clean || seen[clean] || !endpointOk(clean)) return false;
+      seen[clean] = true;
+      return true;
+    });
+    function next(index) {
+      if (index >= list.length) return Promise.resolve(null);
+      return probe(list[index]).then(function (models) {
+        if (models && models.length) return { url: list[index], models: models };
+        return next(index + 1);
+      });
+    }
+    return next(0);
+  }
+
+  allowBtn.addEventListener('click', function () {
+    allowed = true;
+    allowBtn.disabled = true;
+    setState('CHECKING OLLAMA...', 'warn');
+    findOllama().then(function (found) {
+      if (!found) {
+        setState('NO OLLAMA ANSWER', 'err');
+        noteEl.textContent = 'No answer from ' + (base(wanted) || '127.0.0.1:11434') + '. Start Ollama, then reload this window. If it is running, start it with OLLAMA_ORIGINS="*" so this page may call it.';
+        return;
+      }
+      setState('READY · ' + found.models.length + ' MODEL' + (found.models.length === 1 ? '' : 'S'), 'ok');
+      noteEl.textContent = 'Connected to ' + found.url + '. Keep this window open while you use Hummingbird.';
+      modelsEl.textContent = '';
+      found.models.forEach(function (name) {
+        var item = document.createElement('li');
+        item.textContent = name;
+        modelsEl.appendChild(item);
+      });
+      post({ type: 'ready', endpoint: found.url, models: found.models });
+    });
+  });
+
+  function startChat(data) {
+    var id = data.id;
+    var endpoint = base(data.endpoint);
+    if (!endpointOk(endpoint)) {
+      setState('REFUSED · LOOPBACK ONLY', 'err');
+      post({ type: 'error', id: id, message: 'The helper only calls 127.0.0.1 or localhost.' });
+      return;
+    }
+    var controller = new AbortController();
+    running[id] = controller;
+    setState('STREAMING', 'warn');
+
+    fetch(endpoint + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: data.model, messages: data.messages, stream: true }),
+      signal: controller.signal
+    }).then(function (response) {
+      if (!response.ok) {
+        return response.text().then(function (body) {
+          throw new Error('HTTP ' + response.status + ': ' + String(body || '').slice(0, 200));
+        });
+      }
+      if (!response.body) throw new Error('NO STREAM BODY');
+      var reader = response.body.getReader();
+      var decoder = new TextDecoder();
+      var buffer = '';
+
+      function handle(line) {
+        line = line.trim();
+        if (!line) return false;
+        var json;
+        try { json = JSON.parse(line); } catch (error) { return false; }
+        if (json.error) throw new Error(json.error);
+        var delta = json.message && json.message.content;
+        if (delta) post({ type: 'chunk', id: id, text: delta });
+        return !!json.done;
+      }
+
+      function pump() {
+        return reader.read().then(function (result) {
+          if (result.done) { handle(buffer); return; }
+          buffer += decoder.decode(result.value, { stream: true });
+          var end;
+          while ((end = buffer.indexOf('\n')) !== -1) {
+            var line = buffer.slice(0, end);
+            buffer = buffer.slice(end + 1);
+            if (handle(line)) return;
+          }
+          return pump();
+        });
+      }
+
+      return pump();
+    }).then(function () {
+      post({ type: 'done', id: id });
+      setState('READY', 'ok');
+    }).catch(function (error) {
+      if (error && error.name === 'AbortError') {
+        post({ type: 'done', id: id, aborted: true });
+        setState('READY', 'ok');
+        return;
+      }
+      post({ type: 'error', id: id, message: (error && error.message) || String(error) });
+      setState('ERROR', 'err');
+    }).then(function () {
+      delete running[id];
+    });
+  }
+
+  window.addEventListener('message', function (event) {
+    if (!allowed) return;
+    if (event.source !== openerWin) return;
+    var data = event.data;
+    if (!data || data.hb !== 1 || data.token !== token) return;
+    if (data.type === 'chat') startChat(data);
+    else if (data.type === 'abort' && running[data.id]) running[data.id].abort();
+  });
+
+  setInterval(function () {
+    if (openerWin && openerWin.closed) {
+      setState('HUMMINGBIRD CLOSED', 'err');
+      noteEl.textContent = 'You can close this window.';
+      allowBtn.disabled = true;
+    }
+  }, 1500);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,3420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>HUMMINGBIRD // EPHEMERAL IDE</title>
+<meta name="description" content="Ephemeral browser IDE and AI agent harness in one HTML file. Files live in RAM. No server, no storage.">
+<meta name="theme-color" content="#050807">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2216%22%20fill%3D%22%2304100a%22%2F%3E%3Csvg%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2272%22%20height%3D%2272%22%20viewBox%3D%220%200%20379.777%20379.777%22%3E%3Cpath%20fill%3D%22%2346ff85%22%20d%3D%22M366.314%2C97.749c-0.129-1.144-1.544-1.144-2.389-1.144c-6.758%2C0-37.499%2C4.942-62.82%2C13.081%20c-1.638%2C0.527-2.923%2C0.783-3.928%2C0.783c-1.961%2C0-2.722-0.928-4.254-3.029c-1.848-2.533-4.379-6.001-11.174-8.914%20c-2.804-1.202-6.057-1.812-9.667-1.812c-14.221%2C0-32.199%2C9.312-42.749%2C22.142c-0.066%2C0.08-0.103%2C0.096-0.107%2C0.096%20c-0.913%2C0-4.089-3.564-9.577-17.062c-4.013-9.87-8.136-22.368-10.504-31.842c-3.553-14.212-13.878-34.195-20.71-47.417%20c-2.915-5.642-5.218-10.098-5.797-11.836c-0.447-1.339-1.15-2.019-2.091-2.019c-0.604%2C0-1.184%2C0.3-1.773%2C0.917%20c-6.658%2C6.983-20.269%2C65.253-19.417%2C83.132c0.699%2C14.682%2C12.291%2C24.61%2C17.861%2C29.381c0.659%2C0.564%2C1.363%2C1.167%2C1.911%2C1.67%20c-2.964-1.06-9.171-6.137-17.406-12.873c-11.881-9.718-29.836-24.403-54.152-40.453c-34.064-22.484-55.885-44.77-68.922-58.084%20C29.964%2C3.599%2C26.338%2C0%2C23.791%2C0c-0.605%2C0-1.707%2C0.227-2.278%2C1.75c-2.924%2C7.798%2C0.754%2C88.419%2C37.074%2C132.002%20c20.279%2C24.335%2C46.136%2C36.829%2C63.246%2C45.097c9.859%2C4.764%2C17.647%2C8.527%2C18.851%2C12.058c0.273%2C0.803%2C0.203%2C1.573-0.223%2C2.425%20c-1.619%2C3.238-4.439%2C7.193-8.011%2C12.202c-9.829%2C13.783-24.682%2C34.613-35.555%2C69.335c-4.886%2C15.601-55.963%2C70.253-69.247%2C83.537%20c-0.648%2C0.648-15.847%2C15.917-14.06%2C20.229c0.142%2C0.344%2C0.613%2C1.143%2C1.908%2C1.143c3.176%2C0%2C11.554-5.442%2C24.902-16.195%20c17.47-14.073%2C29.399-25.848%2C38.11-34.452c8.477-8.374%2C13.784-13.596%2C17.427-14.161c-0.333%2C1.784-1.385%2C6.367-4.576%2C17.926%20c-0.077%2C0.279-0.238%2C0.938%2C0.127%2C1.418l0.355%2C0.576h0.495c0.001%2C0%2C0.002%2C0%2C0.003%2C0c0.773%2C0%2C1.172-0.618%2C4.53-4.786%20c10.244-12.714%2C41.417-51.561%2C84.722-60.067c25.376-4.985%2C56.886-28.519%2C68.008-63.854c16.822-53.439%2C30.902-87.056%2C105.176-104.081%20C366.502%2C99.413%2C366.428%2C98.751%2C366.314%2C97.749z%22%2F%3E%3C%2Fsvg%3E%3C%2Fsvg%3E">
+<style>
+:root {
+  --bg: #050807;
+  --bg2: #0a1a12;
+  --panel: #08150f;
+  --panel2: #0d2118;
+  --line: #2a7048;
+  --line2: #3ea86b;
+  --fg: #ffffff;
+  --green: #3dff8a;
+  --dim: #bfffd4;
+  --dimmer: #86e8a8;
+  --amber: #ffd84d;
+  --red: #ff8080;
+  --mono: "Cascadia Mono", Consolas, "Courier New", ui-monospace, monospace;
+  --px: 14px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: var(--px)/1.5 var(--mono);
+  letter-spacing: .02em;
+  overflow: hidden;
+}
+::selection { background: var(--green); color: #001607; }
+:focus-visible { outline: 1px solid var(--amber); outline-offset: 2px; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:disabled { opacity: .3; cursor: not-allowed; }
+pre, textarea, input { font-family: var(--mono); }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dim { color: var(--dim); }
+.kbd { border: 1px solid var(--line2); padding: 0 4px; color: var(--amber); font-size: .92em; }
+.kbd { white-space: nowrap; }
+
+.btn {
+  border: 1px solid var(--line2);
+  background: #07130c;
+  color: #dcffe9;
+  padding: 6px 10px;
+  font-size: 10.5px;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  transition: background .1s, color .1s, border-color .1s;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--green); color: #02140a; border-color: var(--green); }
+.btn.primary { border-color: var(--green); color: var(--green); }
+.btn.primary:hover:not(:disabled) { color: #02140a; }
+.btn.danger { border-color: var(--red); color: var(--red); }
+.btn.danger:hover:not(:disabled) { background: var(--red); color: #190303; }
+.btn.tiny { padding: 3px 7px; font-size: 9px; letter-spacing: .1em; }
+.btn.ghost { background: transparent; }
+.icon { width: 30px; text-align: center; }
+kbd { font-family: var(--mono); }
+
+/* ---------- splash ---------- */
+#boot-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 3vh 4vw;
+  overflow: auto;
+  background: var(--bg);
+}
+.boot-inner { width: min(1160px, 100%); margin-top: auto; margin-bottom: auto; }
+.boot-top {
+  font-size: 9px;
+  letter-spacing: .22em;
+  color: var(--dimmer);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+  margin-bottom: 22px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.boot-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  gap: clamp(20px, 4vw, 64px);
+  align-items: center;
+}
+.ascii {
+  margin: 0;
+  color: var(--green);
+  font-size: clamp(4.5px, .92vw, 10.5px);
+  line-height: 1.04;
+  white-space: pre;
+  user-select: none;
+}
+.boot-eyebrow { margin: 0 0 6px; font-size: 9.5px; letter-spacing: .24em; color: var(--dim); }
+.boot-title {
+  margin: 0;
+  font-size: clamp(30px, 4.6vw, 52px);
+  line-height: .96;
+  letter-spacing: .06em;
+  color: #ffffff;
+  font-weight: 700;
+}
+.boot-title span { color: var(--green); }
+.boot-tag { margin: 8px 0 20px; font-size: 10px; letter-spacing: .3em; color: var(--dim); }
+.boot-specs {
+  margin: 0 0 20px;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--line2);
+  color: var(--dim);
+  font-size: 10.5px;
+  line-height: 1.75;
+}
+.boot-menu { display: flex; flex-direction: column; align-items: stretch; gap: 10px; max-width: 360px; }
+.boot-key {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--green);
+  background: rgba(53, 255, 121, .07);
+  color: #d8ffe4;
+  padding: 12px 14px;
+  font-size: 12px;
+  letter-spacing: .16em;
+  text-align: left;
+  transition: background .1s, color .1s;
+}
+.boot-key:hover { background: var(--green); color: #02140a; }
+.keycap { border: 1px solid currentColor; padding: 2px 7px; font-size: 9px; letter-spacing: .1em; }
+.boot-link { color: var(--dim); font-size: 10px; letter-spacing: .14em; text-align: left; padding: 2px 0; text-decoration: underline dotted; }
+.boot-link:hover { color: var(--green); }
+.boot-log {
+  margin: 8px 0 0;
+  min-height: 156px;
+  font-size: 11.5px;
+  line-height: 1.8;
+  color: var(--amber);
+  white-space: pre-wrap;
+}
+.boot-note { margin: 18px 0 0; font-size: 9px; line-height: 1.6; letter-spacing: .1em; color: var(--dimmer); max-width: 380px; }
+.boot-foot { margin: 26px 0 0; text-align: center; font-size: 9px; letter-spacing: .2em; color: var(--dimmer); }
+.cursor { color: var(--green); animation: blink 1.05s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ---------- app shell ---------- */
+#app {
+  height: 100vh;
+  height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--bg);
+}
+.topbar {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line2);
+  background: linear-gradient(180deg, #0b1f13, #08150f);
+}
+.brand { display: flex; align-items: center; }
+.brand .mark { color: var(--green); fill: currentColor; display: block; align-self: center; flex: 0 0 auto; }
+.top-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr) 380px;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* sidebar */
+.sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line2);
+  background: var(--panel);
+}
+.pane-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel2);
+  font-size: 9.5px;
+  letter-spacing: .18em;
+  color: var(--dim);
+}
+.pane-head .grow { flex: 1; min-width: 0; }
+.tree-tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px 7px 6px; border-bottom: 1px solid var(--line); }
+.tree-tools .btn { padding: 4px 6px; font-size: 9px; letter-spacing: .08em; }
+.file-tree { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 5px 0 26px; }
+.tree-empty { color: var(--dim); font-size: 10px; padding: 10px 12px; line-height: 1.7; }
+.tree-folder, .tree-file {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  height: 23px;
+  padding: 0 8px;
+  text-align: left;
+  font-size: 11px;
+  color: #a9e8bd;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tree-folder { color: var(--dim); font-size: 10.5px; }
+.tree-file:hover, .tree-folder:hover { background: rgba(53, 255, 121, .08); color: var(--green); }
+.tree-file.active { background: rgba(53, 255, 121, .14); color: var(--green); box-shadow: inset 2px 0 0 var(--green); }
+.tree-file .glyph, .tree-folder .glyph { flex: 0 0 auto; width: 10px; color: var(--dimmer); }
+.tree-file .fname { overflow: hidden; text-overflow: ellipsis; }
+.tree-file .dirty { margin-left: auto; color: var(--amber); }
+.pane-foot {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 9px;
+  border-top: 1px solid var(--line);
+  font-size: 8.5px;
+  letter-spacing: .08em;
+  color: var(--dim);
+  background: var(--panel2);
+}
+.drop-hint {
+  display: none;
+  position: absolute;
+  inset: 6px;
+  z-index: 3;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--green);
+  background: rgba(3, 18, 10, .94);
+  color: var(--green);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-align: center;
+  padding: 10px;
+  pointer-events: none;
+}
+.sidebar.dropping .drop-hint { display: flex; }
+.sidebar.dropping { outline: 1px solid var(--green); outline-offset: -1px; }
+
+/* editor */
+.editor-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #030805; }
+.tabbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line2);
+  background: var(--panel2);
+}
+.tab {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  max-width: 60%;
+  padding: 0 10px;
+  border-right: 1px solid var(--line);
+  color: var(--green);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab.dirty { color: var(--amber); }
+.tab-meta { margin-left: auto; font-size: 9px; letter-spacing: .14em; color: var(--dim); white-space: nowrap; }
+.tab-meta.ok { color: var(--green); }
+.tab-meta.warn { color: var(--amber); }
+.editor-wrap { position: relative; display: flex; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.theme-row { display: flex; gap: 10px; align-items: flex-end; }
+.theme-row .field { flex: 1; }
+.theme-row input[type="color"] {
+  width: 100%;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--line2);
+  background: var(--panel2);
+  cursor: pointer;
+}
+.preview-pane {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel2);
+  font-size: 10px;
+  letter-spacing: .1em;
+  color: var(--green);
+  white-space: nowrap;
+}
+.preview-bar .grow { flex: 1; min-width: 0; }
+.preview-frame { flex: 1 1 auto; width: 100%; border: 0; background: #fff; }
+.gutter {
+  flex: 0 0 auto;
+  width: calc(3ch + 22px);
+  margin: 0;
+  padding: 10px 9px 80px 6px;
+  overflow: hidden;
+  border-right: 1px solid var(--line);
+  background: #04100a;
+  color: #3d7754;
+  font: 13px/20px var(--mono);
+  text-align: right;
+  white-space: pre;
+  user-select: none;
+}
+#editor {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 10px 16px 80px 12px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: #e8fff2;
+  caret-color: var(--green);
+  font: var(--px)/21px var(--mono);
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+  overflow-wrap: normal;
+}
+#editor::placeholder { color: #2f6547; }
+.editor-status {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 24px;
+  padding: 0 10px;
+  border-top: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 9px;
+  letter-spacing: .1em;
+  white-space: nowrap;
+  overflow: hidden;
+  background: #05110a;
+}
+#status-state { margin-left: auto; color: var(--green); }
+#status-state.warn { color: var(--amber); }
+#status-state.off { color: var(--dim); }
+
+/* chat */
+.chat-pane { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line2); background: #050e08; }
+.chat-log { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.chat-empty { color: var(--dim); font-size: 10.5px; line-height: 1.7; border: 1px dashed var(--line); padding: 12px; background: #050d07; }
+.chat-empty p { margin: 0 0 8px; }
+.chat-empty p:last-child { margin-bottom: 0; }
+.chat-empty .term-line { color: var(--green); letter-spacing: .1em; }
+.chat-note { border: 1px dashed #64551c; background: #141104; color: var(--amber); font-size: 9.5px; line-height: 1.6; padding: 7px 9px; letter-spacing: .04em; }
+.msg { flex: 0 0 auto; border: 1px solid var(--line); background: #06120b; padding: 8px 10px; }
+.msg-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 8.5px; letter-spacing: .16em; color: var(--dim); }
+.msg-user { border-left: 2px solid var(--amber); }
+.msg-user .msg-head .who { color: var(--amber); }
+.msg-agent { border-left: 2px solid var(--green); }
+.msg-agent .msg-head .who { color: var(--green); }
+.msg-body { white-space: pre-wrap; overflow-wrap: anywhere; font: 11.5px/1.6 var(--mono); color: #e4ffe9; max-height: 430px; overflow: auto; }
+.msg-files { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); color: var(--green); font-size: 9px; letter-spacing: .05em; overflow-wrap: anywhere; }
+.msg-error { border-left: 2px solid var(--red); background: #150808; }
+.msg-error .msg-body { color: #ffc6c6; }
+.msg-system { border-left: 2px solid var(--line2); color: var(--dim); font-size: 9.5px; padding: 6px 8px; background: transparent; border-top: 0; border-right: 0; border-bottom: 0; }
+
+.composer-wrap { position: relative; flex: 0 0 auto; padding: 8px; border-top: 1px solid var(--line2); background: var(--panel2); }
+.composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 66px;
+  max-height: 190px;
+  resize: vertical;
+  padding: 8px;
+  border: 1px solid var(--line2);
+  outline: none;
+  background: #030a06;
+  color: var(--fg);
+  font: 11.5px/1.55 var(--mono);
+}
+.composer textarea:focus { border-color: var(--green); }
+.composer textarea::placeholder { color: #376b50; }
+.composer-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.composer-bar .hint { margin-right: auto; color: var(--dimmer); font-size: 8.5px; letter-spacing: .06em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chat-state { font-size: 8.5px; letter-spacing: .12em; color: var(--dim); white-space: nowrap; }
+.chat-state.live { color: var(--amber); animation: blink 1.1s steps(1) infinite; }
+.mention-menu {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% - 3px);
+  z-index: 8;
+  max-height: 190px;
+  overflow: auto;
+  border: 1px solid var(--green);
+  background: #0d2118;
+  box-shadow: 0 0 30px rgba(0, 0, 0, .8), 0 0 16px rgba(53, 255, 121, .12);
+}
+.mention-item { display: block; width: 100%; padding: 6px 9px; text-align: left; font-size: 10.5px; border-bottom: 1px solid #1d452e; color: #cdffdc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mention-item:last-child { border-bottom: 0; }
+.mention-item.active, .mention-item:hover { background: var(--green); color: #02140a; }
+.mention-empty { padding: 7px 9px; color: var(--dim); font-size: 10px; }
+
+/* status */
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 25px;
+  padding: 3px 10px;
+  border-top: 1px solid var(--line2);
+  background: var(--panel2);
+  color: var(--dim);
+  font-size: 8.5px;
+  letter-spacing: .1em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.status-msg { color: var(--green); overflow: hidden; text-overflow: ellipsis; }
+.status-msg.warn { color: var(--amber); }
+.status-msg.err { color: var(--red); }
+.update-line {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--amber);
+  font: inherit;
+  font-size: 9.5px;
+  letter-spacing: .1em;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.update-line:hover { color: var(--green); }
+.status-right { display: flex; gap: 7px; margin-left: auto; }
+.sep { color: var(--dimmer); }
+
+/* modals */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 6, 2, .82);
+}
+.modal {
+  width: min(560px, 100%);
+  max-height: min(88vh, 820px);
+  overflow: auto;
+  border: 1px solid var(--line2);
+  background: #08150f;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .85), 0 0 0 1px #020604;
+}
+.modal.small { width: min(450px, 100%); }
+.modal.wide { width: min(700px, 100%); }
+.modal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line2);
+  background: #0a1c11;
+  color: var(--green);
+  font-size: 9.5px;
+  letter-spacing: .17em;
+}
+.modal-close { color: var(--dim); font-size: 11px; padding: 0 4px; }
+.modal-close:hover { color: var(--red); }
+.modal-body { padding: 15px; }
+.modal-body h3 { margin: 18px 0 6px; color: var(--green); font-size: 10px; letter-spacing: .16em; }
+.modal-body h3:first-child { margin-top: 0; }
+.modal-body p, .modal-body li { color: #a4e1b7; font-size: 10.5px; line-height: 1.7; }
+.modal-body p { margin: 0 0 9px; }
+.modal-body ul { margin: 0 0 10px; padding-left: 18px; }
+.modal-body li { margin: 2px 0; }
+.modal-body .note { color: var(--dim); font-size: 9.5px; line-height: 1.65; }
+.dialog-msg { margin: 0 0 10px; }
+.field { display: block; margin-top: 12px; color: var(--dim); font-size: 9px; letter-spacing: .12em; }
+.field input {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 8px;
+  border: 1px solid var(--line2);
+  outline: none;
+  background: #030a06;
+  color: var(--fg);
+  font-size: 11.5px;
+  letter-spacing: .02em;
+}
+.field input:focus { border-color: var(--green); }
+.field input::placeholder { color: #326a4d; }
+.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.seg { display: flex; border: 1px solid var(--line2); margin-bottom: 4px; }
+.seg button { flex: 1 1 0; padding: 8px 6px; font-size: 9.5px; letter-spacing: .12em; color: var(--dim); }
+.seg button.active { background: var(--green); color: #02140a; }
+.provider-fields[hidden] { display: none; }
+.warn-line { color: var(--amber) !important; border-left: 2px solid #6b5a1d; padding-left: 8px; }
+
+/* toast */
+.toast {
+  position: fixed;
+  right: 16px;
+  top: 56px;
+  z-index: 200;
+  max-width: min(430px, 82vw);
+  padding: 9px 11px;
+  border: 1px solid var(--amber);
+  background: #141104;
+  color: var(--amber);
+  font-size: 10.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .7);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .14s, transform .14s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: none; }
+.toast.ok { border-color: var(--green); background: #04150b; color: var(--green); }
+.toast.err { border-color: var(--red); background: #170707; color: #ffc6c6; }
+#files-backdrop { display: none; }
+
+@media (max-width: 1180px) {
+  .workspace { grid-template-columns: 200px minmax(0, 1fr) 330px; }
+}
+@media (max-width: 980px) {
+  .boot-cols { grid-template-columns: minmax(0, 1fr); gap: 18px; text-align: center; }
+  .ascii { margin: 0 auto; }
+  .boot-info { display: flex; flex-direction: column; align-items: center; }
+  .boot-menu { width: 100%; }
+  .boot-key { justify-content: center; }
+  .boot-link { text-align: center; }
+  .boot-note { text-align: left; }
+  .boot-specs { text-align: left; }
+}
+@media (max-width: 860px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(180px, 36vh); }
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    width: min(84vw, 310px);
+    transform: translateX(-104%);
+    transition: transform .16s ease-out;
+    box-shadow: 0 0 50px rgba(0, 0, 0, .8);
+  }
+  body.files-open .sidebar { transform: none; }
+  body.files-open #files-backdrop { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .6); }
+  .chat-pane { border-left: 0; border-top: 1px solid var(--line2); }
+  .boot-screen, #boot-screen { align-items: flex-start; }
+  .boot-cols { padding-top: 12px; }
+  .boot-title { font-size: clamp(26px, 8vw, 40px); }
+  .ascii { font-size: clamp(4.5px, 1.55vw, 9px); }
+  .toast { bottom: 32px; right: 10px; }
+}
+@media (min-width: 861px) {
+  #btn-files { display: none; }
+}
+@media (max-width: 620px) {
+  .topbar { padding: 5px 8px; }
+  .top-actions { gap: 4px; }
+  .top-actions .btn { padding: 5px 6px; font-size: 9px; }
+  .status-right .hide-sm { display: none; }
+  .boot-specs { display: none; }
+  .boot-top { display: none; }
+  .boot-screen { padding: 14px 12px; }
+  .boot-foot { margin-top: 14px; }
+  .boot-note { margin-top: 12px; }
+  .editor-status { gap: 10px; }
+  .msg-body { max-height: 300px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor, .chat-state.live { animation: none; }
+  .sidebar { transition: none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;left:-9999px" aria-hidden="true" focusable="false">
+  <symbol id="hb-bird" viewBox="0 0 379.777 379.777"><path d="M366.314,97.749c-0.129-1.144-1.544-1.144-2.389-1.144c-6.758,0-37.499,4.942-62.82,13.081 c-1.638,0.527-2.923,0.783-3.928,0.783c-1.961,0-2.722-0.928-4.254-3.029c-1.848-2.533-4.379-6.001-11.174-8.914 c-2.804-1.202-6.057-1.812-9.667-1.812c-14.221,0-32.199,9.312-42.749,22.142c-0.066,0.08-0.103,0.096-0.107,0.096 c-0.913,0-4.089-3.564-9.577-17.062c-4.013-9.87-8.136-22.368-10.504-31.842c-3.553-14.212-13.878-34.195-20.71-47.417 c-2.915-5.642-5.218-10.098-5.797-11.836c-0.447-1.339-1.15-2.019-2.091-2.019c-0.604,0-1.184,0.3-1.773,0.917 c-6.658,6.983-20.269,65.253-19.417,83.132c0.699,14.682,12.291,24.61,17.861,29.381c0.659,0.564,1.363,1.167,1.911,1.67 c-2.964-1.06-9.171-6.137-17.406-12.873c-11.881-9.718-29.836-24.403-54.152-40.453c-34.064-22.484-55.885-44.77-68.922-58.084 C29.964,3.599,26.338,0,23.791,0c-0.605,0-1.707,0.227-2.278,1.75c-2.924,7.798,0.754,88.419,37.074,132.002 c20.279,24.335,46.136,36.829,63.246,45.097c9.859,4.764,17.647,8.527,18.851,12.058c0.273,0.803,0.203,1.573-0.223,2.425 c-1.619,3.238-4.439,7.193-8.011,12.202c-9.829,13.783-24.682,34.613-35.555,69.335c-4.886,15.601-55.963,70.253-69.247,83.537 c-0.648,0.648-15.847,15.917-14.06,20.229c0.142,0.344,0.613,1.143,1.908,1.143c3.176,0,11.554-5.442,24.902-16.195 c17.47-14.073,29.399-25.848,38.11-34.452c8.477-8.374,13.784-13.596,17.427-14.161c-0.333,1.784-1.385,6.367-4.576,17.926 c-0.077,0.279-0.238,0.938,0.127,1.418l0.355,0.576h0.495c0.001,0,0.002,0,0.003,0c0.773,0,1.172-0.618,4.53-4.786 c10.244-12.714,41.417-51.561,84.722-60.067c25.376-4.985,56.886-28.519,68.008-63.854c16.822-53.439,30.902-87.056,105.176-104.081 C366.502,99.413,366.428,98.751,366.314,97.749z"/></symbol>
+</svg>
+
+<section id="boot-screen" aria-label="Hummingbird start screen">
+  <div class="boot-inner">
+    <div class="boot-top">
+      <span>HUMMINGBIRD SYSTEMS // BOOT ROM 1.0</span>
+      <span>SINGLE FILE · ZERO INFRA · NO TRACE</span>
+    </div>
+    <div class="boot-cols">
+      <pre id="ascii-logo" class="ascii" aria-label="ASCII art of a hummingbird in flight"></pre>
+      <div class="boot-info">
+        <p class="boot-eyebrow">A VERY SMALL, VERY FAST IDE</p>
+        <h1 class="boot-title">HUMMING<span>BIRD</span></h1>
+        <p class="boot-tag">EPHEMERAL AI WORKSPACE</p>
+        <pre class="boot-specs">  CPU ........ 1 x YOU
+  RAM ........ 640K (PLENTY)
+  DISK ....... NONE
+  TRACE ...... NONE</pre>
+        <div class="boot-menu" id="boot-menu" hidden>
+          <button class="boot-key" id="boot-enter" type="button"><span class="keycap">ENTER</span> BOOT SESSION</button>
+          <button class="boot-link" id="boot-about" type="button">? WHAT IS THIS PLACE</button>
+        </div>
+        <pre class="boot-log" id="boot-log" hidden aria-live="polite"></pre>
+        <p class="boot-note" id="boot-note">FILES LIVE IN RAM. CLOSE THE TAB AND THE WORKSPACE CEASES TO EXIST. EXPORT A CLONE TO KEEP IT.</p>
+      </div>
+    </div>
+    <p class="boot-foot" id="boot-foot">BOOTING · PRESS <kbd>ENTER</kbd> TO SKIP <span class="cursor">█</span></p>
+
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="brand" title="HUMMINGBIRD"><svg class="mark" width="19" height="19" aria-hidden="true" focusable="false"><use href="#hb-bird"/></svg></div>
+    <div class="top-actions">
+      <button class="btn ghost" id="btn-files" type="button" title="Show files">FILES</button>
+      <button class="btn ghost" id="btn-config" type="button" title="Configure the model provider">CONFIG</button>
+      <button class="btn ghost" id="btn-preview" type="button" title="Run this project in a panel">PREVIEW</button>
+      <button class="btn ghost" id="btn-github" type="button" title="Connect to GitHub and push this project">GITHUB</button>
+      <button class="btn ghost" id="btn-bundle" type="button" title="Inline CSS and JS into one downloadable HTML file">BUNDLE</button>
+      <button class="btn ghost" id="btn-clone" type="button" title="Download a self-restoring copy of this workspace">CLONE</button>
+      <button class="btn ghost icon" id="btn-help" type="button" aria-label="Help">?</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div id="files-backdrop" aria-hidden="true"></div>
+    <aside class="sidebar" id="sidebar" aria-label="Virtual file system">
+      <div class="pane-head"><span>VFS</span><span class="grow dim ellipsis">./workspace</span></div>
+      <div class="tree-tools">
+        <button class="btn" id="btn-new" type="button" title="New file">+ FILE</button>
+        <button class="btn" id="btn-upload" type="button" title="Upload a folder">↑ DIR</button>
+        <button class="btn" id="btn-rename" type="button" title="Rename the open file" disabled>REN</button>
+        <button class="btn" id="btn-delete" type="button" title="Delete the open file" disabled>DEL</button>
+      </div>
+      <div class="file-tree" id="file-tree"></div>
+      <div class="pane-foot"><span id="vfs-meta">0 FILES · 0 B</span><span class="dim">RAM ONLY</span></div>
+      <div class="drop-hint">DROP A FOLDER OR FILES<br>TO IMPORT INTO THE VFS</div>
+      <input type="file" id="file-input" webkitdirectory multiple hidden>
+    </aside>
+
+    <section class="editor-pane" aria-label="Code editor">
+      <div class="tabbar">
+        <div class="tab" id="active-tab">NO FILE</div>
+        <span class="tab-meta" id="tab-state">—</span>
+        <button class="btn tiny ghost" id="btn-save" type="button" disabled title="Save to the virtual file system">SAVE ^S</button>
+      </div>
+      <div class="editor-wrap">
+        <pre class="gutter" id="gutter" aria-hidden="true">1</pre>
+        <textarea id="editor" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off" placeholder="NO FILE OPEN — CREATE OR SELECT A FILE" disabled></textarea>
+        <div class="preview-pane" id="preview-pane" hidden>
+          <div class="preview-bar">
+            <span>PREVIEW · index.html</span>
+            <span class="grow dim ellipsis" id="preview-note"></span>
+            <button class="btn tiny" id="preview-reload" type="button" title="Render it again">RELOAD</button>
+            <button class="btn tiny" id="preview-open" type="button" title="Open the bundle in a new tab">TAB</button>
+            <button class="btn tiny" id="preview-close" type="button" title="Close the preview">X</button>
+          </div>
+          <iframe id="preview-frame" class="preview-frame" title="Project preview" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
+        </div>
+      </div>
+      <div class="editor-status">
+        <span id="status-pos">LN 1, COL 1</span>
+        <span id="status-lines">0 LINES</span>
+        <span id="status-state" class="off">NO FILE</span>
+      </div>
+    </section>
+
+    <section class="chat-pane" aria-label="AI agent">
+      <div class="pane-head">
+        <span>AGENT</span>
+        <span class="grow dim ellipsis" id="provider-label">OFFLINE / CONFIG REQUIRED</span>
+        <button class="btn tiny ghost" id="btn-clear-chat" type="button" title="Clear the conversation">CLR</button>
+      </div>
+      <div class="chat-log" id="chat-log">
+        <div class="chat-empty" id="chat-empty">
+          <p class="term-line">HUMMINGBIRD AGENT v1.1</p>
+          <p>1. Open <span class="kbd">CONFIG</span>. Pick OpenRouter (cloud) or Ollama (local).</p>
+          <p>2. Ask for a change. Type <span class="kbd">@</span> to attach a file.</p>
+          <p>3. The agent writes files with <span class="kbd">write:</span> blocks.</p>
+          <p class="dim">THE API KEY LIVES IN MEMORY ONLY. NOTHING IS SAVED.</p>
+        </div>
+      </div>
+      <div class="composer-wrap" id="composer-wrap">
+        <div class="mention-menu" id="mention-menu" hidden></div>
+        <div class="composer">
+          <textarea id="chat-input" rows="3" spellcheck="false" placeholder="Describe a change. Use @ to add a file. Ctrl+Enter sends."></textarea>
+          <div class="composer-bar">
+            <span class="hint" id="composer-hint">@ FILE · CTRL+ENTER SEND</span>
+            <span class="chat-state" id="chat-state">IDLE</span>
+            <button class="btn primary" id="btn-send" type="button">SEND &gt;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span class="status-msg" id="status-msg">READY</span>
+    <span class="status-right">
+      <span id="status-mem">0 FILES / 0 B</span>
+      <span class="sep">|</span>
+      <span class="hide-sm">NO PERSISTENCE</span>
+      <span class="sep hide-sm">|</span>
+      <span id="foot-ver">v1.1</span>
+      <span class="sep" id="update-sep" hidden>|</span>
+      <button class="update-line" id="update-line" type="button" hidden></button>
+    </span>
+  </footer>
+</div>
+
+<div class="overlay" id="dialog" hidden>
+  <div class="modal small" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="modal-bar"><span id="dialog-title">CONFIRM</span></div>
+    <div class="modal-body">
+      <p class="dialog-msg" id="dialog-msg"></p>
+      <label class="field" id="dialog-label">PATH<input id="dialog-input" spellcheck="false" autocomplete="off"></label>
+      <div class="modal-actions">
+        <button class="btn" id="dialog-cancel" type="button">CANCEL</button>
+        <button class="btn primary" id="dialog-ok" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="config-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="config-title">
+    <div class="modal-bar"><span id="config-title">CONFIG // INFERENCE ROUTER</span><button class="modal-close" id="config-close" type="button" aria-label="Close">X</button></div>
+    <div class="modal-body">
+      <div class="seg" role="tablist">
+        <button type="button" data-provider="openrouter" class="active" role="tab">OPENROUTER</button>
+        <button type="button" data-provider="ollama" role="tab">OLLAMA</button>
+        <button type="button" data-provider="anthropic" role="tab">ANTHROPIC</button>
+        <button type="button" data-provider="openai" role="tab">OPENAI</button>
+        <button type="button" data-provider="google" role="tab">GOOGLE</button>
+      </div>
+      <div class="provider-fields" id="or-fields">
+        <label class="field">API KEY<input id="cfg-or-key" type="password" spellcheck="false" autocomplete="off" placeholder="sk-or-..."></label>
+        <label class="field">MODEL<input id="cfg-or-model" list="or-models" spellcheck="false" autocomplete="off" placeholder="openrouter/auto"></label>
+        <datalist id="or-models">
+          <option value="openrouter/free"></option>
+          <option value="openrouter/auto"></option>
+          <option value="openai/gpt-4o-mini"></option>
+          <option value="anthropic/claude-sonnet-4"></option>
+          <option value="google/gemini-2.5-flash"></option>
+          <option value="meta-llama/llama-3.3-70b-instruct"></option>
+        </datalist>
+        <p class="note">The key is held in JavaScript memory only. It never touches disk and is never included in a clone. Requests go only to openrouter.ai.</p>
+        <p class="note">No credits? Use <span class="kbd">openrouter/free</span>. <span class="kbd">openrouter/auto</span> can pick a model that needs credits.</p>
+      </div>
+      <div class="provider-fields" id="ol-fields" hidden>
+        <label class="field">ENDPOINT<input id="cfg-ol-endpoint" spellcheck="false" autocomplete="off" placeholder="http://localhost:11434"></label>
+        <label class="field">MODEL<input id="cfg-ol-model" list="ol-models" spellcheck="false" autocomplete="off" placeholder="llama3.2"></label>
+        <datalist id="ol-models">
+          <option value="llama3.2"></option>
+          <option value="qwen2.5-coder"></option>
+          <option value="codellama"></option>
+          <option value="mistral"></option>
+        </datalist>
+        <p class="note">Start Ollama with <span class="kbd">OLLAMA_ORIGINS="*"</span> so a browser may call it. The model runs on your machine. Nothing leaves it.</p>
+        <label class="check"><input type="checkbox" id="cfg-ol-helper"> USE A HELPER WINDOW FOR LOCAL OLLAMA</label>
+        <button class="btn" id="ol-helper" type="button">OPEN OLLAMA HELPER</button>
+        <p class="note">Chrome blocks a page from calling localhost. The helper is a small page on the Hummingbird site: it asks for that access once, then passes the model stream back to this tab. Keep it open while you use it.</p>
+      </div>
+      <div class="provider-fields" id="an-fields" hidden>
+        <label class="field">API KEY<input id="cfg-an-key" type="password" spellcheck="false" autocomplete="off" placeholder="sk-ant-..."></label>
+        <label class="field">MODEL<input id="cfg-an-model" list="an-models" spellcheck="false" autocomplete="off" placeholder="claude-sonnet-5-5"></label>
+        <datalist id="an-models">
+          <option value="claude-sonnet-5-5"></option>
+          <option value="claude-haiku-5-5"></option>
+          <option value="claude-opus-5-5"></option>
+          <option value="claude-sonnet-4-6"></option>
+        </datalist>
+        <p class="note">Calls go straight to api.anthropic.com and send <span class="kbd">anthropic-dangerous-direct-browser-access</span>, which is what lets a browser call the API. The key stays in memory.</p>
+      </div>
+      <div class="provider-fields" id="oa-fields" hidden>
+        <label class="field">API KEY<input id="cfg-oa-key" type="password" spellcheck="false" autocomplete="off" placeholder="sk-..."></label>
+        <label class="field">MODEL<input id="cfg-oa-model" list="oa-models" spellcheck="false" autocomplete="off" placeholder="gpt-5.4-mini"></label>
+        <datalist id="oa-models">
+          <option value="gpt-5.4-mini"></option>
+          <option value="gpt-5.5"></option>
+          <option value="gpt-6.2-sol"></option>
+          <option value="gpt-6.1-terra"></option>
+        </datalist>
+        <p class="note">Calls go straight to api.openai.com. The key stays in memory. <span class="kbd">gpt-5</span> and <span class="kbd">gpt-5-mini</span> stopped on 11 Dec 2026, so use a newer name.</p>
+      </div>
+      <div class="provider-fields" id="go-fields" hidden>
+        <label class="field">API KEY<input id="cfg-go-key" type="password" spellcheck="false" autocomplete="off" placeholder="AIza... or AQ...."></label>
+        <label class="field">MODEL<input id="cfg-go-model" list="go-models" spellcheck="false" autocomplete="off" placeholder="gemini-flash-latest"></label>
+        <datalist id="go-models">
+          <option value="gemini-flash-latest"></option>
+          <option value="gemini-flash-lite-latest"></option>
+          <option value="gemini-pro-latest"></option>
+          <option value="gemini-3.1-pro-preview"></option>
+        </datalist>
+        <p class="note">Calls go straight to generativelanguage.googleapis.com and send the key in the <span class="kbd">x-goog-api-key</span> header, so the key never appears in a URL. Gemini has a free tier with rate limits. The key stays in memory.</p>
+      </div>
+      <div class="theme-row">
+        <label class="field">ACCENT<input id="cfg-accent" type="color" value="#3dff8a" aria-label="Accent colour"></label>
+        <label class="field">HEX<input id="cfg-accent-hex" spellcheck="false" autocomplete="off" value="#3dff8a" placeholder="#3dff8a"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="cfg-bg-on"> CUSTOM BACKGROUND</label>
+      <div class="theme-row" id="cfg-bg-row" hidden>
+        <label class="field">BACKGROUND<input id="cfg-bg" type="color" value="#050807" aria-label="Background colour"></label>
+        <label class="field">HEX<input id="cfg-bg-hex" spellcheck="false" autocomplete="off" value="#050807" placeholder="#050807"></label>
+      </div>
+      <p class="note" id="cfg-theme-note">The accent sets text, panels, and lines. Background stays near black unless you pick one. Warnings stay amber and errors stay red, so they keep their meaning.</p>
+      <label class="check"><input type="checkbox" id="cfg-updates"> CHECK FOR A NEW VERSION ON START</label>
+      <p class="note">On: one request to the repository for <span class="kbd">version.json</span> after the app boots. Nothing about you or your files is sent. Off: no request at all.</p>
+      <label class="check"><input type="checkbox" id="cfg-auto-ollama"> LOOK FOR OLLAMA ON LOCALHOST AT BOOT</label>
+      <p class="note">On: when no other provider is set, Hummingbird asks <span class="kbd">127.0.0.1:11434</span> and <span class="kbd">localhost:11434</span> for the model list, then uses the first one that answers. Local only.</p>
+      <label class="check"><input type="checkbox" id="cfg-web"> WEB FETCH THROUGH R.JINA.AI</label>
+      <p class="note">Off: the agent cannot read the web. On: a <span class="kbd">fetch:URL</span> line in a reply makes
+      Hummingbird read that page as plain text through r.jina.ai and send it back to the model. The URL goes to r.jina.ai.</p>
+      <p class="note warn-line">No storage. Reloading or closing the tab loses this configuration and the key.</p>
+      <div class="modal-actions">
+        <button class="btn" id="cfg-clear" type="button">CLEAR KEY</button>
+        <button class="btn" id="cfg-cancel" type="button">CANCEL</button>
+        <button class="btn primary" id="cfg-save" type="button">SAVE</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="overlay" id="github-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="github-title">
+    <div class="modal-bar"><span id="github-title">GITHUB // PUSH THIS PROJECT</span><button class="modal-close" id="github-close" type="button" aria-label="Close">X</button></div>
+    <div class="modal-body">
+      <div id="gh-signed-out">
+        <label class="field">PERSONAL ACCESS TOKEN<input id="gh-token" type="password" spellcheck="false" autocomplete="off" placeholder="ghp_... or github_pat_..."></label>
+        <p class="note">A fine-grained token needs <span class="kbd">Contents: Read and write</span> on the repository. A classic token needs the <span class="kbd">repo</span> box. <button class="btn tiny" id="gh-make-token" type="button">MAKE A TOKEN</button></p>
+        <p class="note warn-line">The token lives in memory only, like an API key. It is never saved, never logged, and never included in a clone.</p>
+        <div class="modal-actions">
+          <button class="btn" id="gh-close" type="button">CLOSE</button>
+          <button class="btn primary" id="gh-connect" type="button">CONNECT</button>
+        </div>
+      </div>
+      <div id="gh-signed-in" hidden>
+        <p class="note" id="gh-user">SIGNED IN</p>
+        <label class="field">REPOSITORY<input id="gh-repo" spellcheck="false" autocomplete="off" placeholder="owner/repo"></label>
+        <label class="field">PATH IN REPO<input id="gh-path" spellcheck="false" autocomplete="off" placeholder="index.html"></label>
+        <label class="field">COMMIT MESSAGE<input id="gh-message" spellcheck="false" autocomplete="off" placeholder="Hummingbird: push the bundle"></label>
+        <p class="note">PUSH BUNDLE sends the project as one HTML file: relative CSS and JS inlined, so it opens with no network.</p>
+        <div class="modal-actions">
+          <button class="btn" id="gh-signout" type="button">DISCONNECT</button>
+          <button class="btn" id="gh-cancel" type="button">CLOSE</button>
+          <button class="btn primary" id="gh-push" type="button">PUSH BUNDLE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="help-modal" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-bar"><span id="help-title">HELP // HUMMINGBIRD v1.1</span><button class="modal-close" id="help-close" type="button" aria-label="Close">X</button></div>
+    <div class="modal-body">
+      <h3>WHAT IS THIS</h3>
+      <p>A serverless, single-file browser IDE and AI coding agent. The whole program is one HTML file. It runs in a <code>data:</code> iframe with a <code>null</code> origin, so the host page cannot see it. There is no server, no account, and no persistence.</p>
+      <h3>FILES</h3>
+      <p>Use <span class="kbd">+ FILE</span> to create a path. Folders appear as you type slashes. <span class="kbd">↑ DIR</span> imports a folder; you can also drag one onto the sidebar. Binary and very large files are skipped.</p>
+      <h3>EDITOR</h3>
+      <ul>
+        <li><span class="kbd">TAB</span> inserts 4 spaces. <span class="kbd">SHIFT+TAB</span> dedents.</li>
+        <li><span class="kbd">CTRL+S</span> saves the open file to the VFS. Switching files auto-saves.</li>
+        <li>The status line shows line and column, line count, and saved state.</li>
+      </ul>
+      <h3>AGENT</h3>
+      <ul>
+        <li>Open <span class="kbd">CONFIG</span> and pick OpenRouter, Anthropic, OpenAI, Google, or a local Ollama.</li>
+        <li>With no key set, the app looks for Ollama on <span class="kbd">localhost:11434</span> at boot and uses it when it answers.</li>
+        <li>Type <span class="kbd">@</span> in the prompt to attach a file. Its contents are inlined for that request.</li>
+        <li>Ask for a change. The agent replies with fenced <code>write:path</code> blocks. The app writes those files into the VFS automatically.</li>
+        <li><span class="kbd">CTRL+ENTER</span> sends. <span class="kbd">STOP</span> aborts a stream.</li>
+        <li><span class="kbd">PREVIEW</span> runs the project in a panel, with the same inline bundle that BUNDLE downloads. <span class="kbd">TAB</span> opens it in a new tab.</li>
+      </ul>
+      <h3>EXPORT</h3>
+      <ul>
+        <li><span class="kbd">BUNDLE</span> finds <code>index.html</code> in the VFS and inlines its relative stylesheets and scripts into one downloadable file.</li>
+        <li><span class="kbd">CLONE</span> downloads a copy of this IDE with your files and chat embedded. Open it later to resume. The API key is never included.</li>
+      </ul>
+      <h3>LIMITS</h3>
+      <ul>
+        <li>VFS is memory only. Closing or reloading the tab destroys it. Download a clone to keep work.</li>
+        <li>No binary files, no shell, no package installs, no server code.</li>
+        <li>The bundle engine handles relative CSS and script tags. It does not rewrite ES module imports or images.</li>
+        <li>Local Ollama needs the daemon running and CORS enabled. In Chrome, open the helper window from CONFIG.</li>
+      </ul>
+      <h3>PRIVACY</h3>
+      <p>No cookies, no browser storage, no analytics, no external assets. Your prompt goes only to the provider you chose. A clone contains files and chat; inspect it before you share it.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script type="application/json" id="hb-boot"></script>
+<script>
+/* HUMMINGBIRD v1.0 — one file, no dependencies, no persistence. */
+(function () {
+  'use strict';
+
+  var VERSION = '1.1.0';
+  var FILE_LIMIT = 512 * 1024;
+  var IMPORT_LIMIT = 300;
+  var SKIP_DIRS = /(^|\/)(\.git|node_modules|dist|build|\.next|\.nuxt|target|vendor)(\/|$)/i;
+  var SKIP_EXT = /\.(png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|eot|pdf|zip|gz|tar|7z|rar|exe|dll|so|dylib|mp3|mp4|wav|ogg|webm|mov|wasm|class|jar|pyc)$/i;
+
+  var LOGO = [
+    "#@%+-.",
+    " +@@@@%*-.",
+    " +@@@@@@@@#+:",
+    " .*@@@@@@@@@@%*-.",
+    "   +@@@@@@@@@@@@@#=.",
+    "   :%@@@@@@@@@@@@@@@#+:",
+    "     -@@@@@@@@@@@@@@@@@%+.",
+    "      *@@@@@@@@@@@@@@@@@@@#:",
+    "       :*@@@@@@@@@@@@@@@@@@@+         -*%%%#*-",
+    "         #@@@@@@@@@@@@@@@@@@@%:     .%@@@@@@@@%+..",
+    "          .#@@@@@@@@@@@@@@@@@@@+    %@@@@@@@@@@@@%#***+++===--:.",
+    "            =%@@@@@@@@@@@@@@@@@@%:.*@@@@@@@@@@%=.          ....",
+    "              +@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+",
+    "               .*@@@@@@@@@@@@@@@@@@@@@@@@@@@+",
+    "                 .*@@@@@@@@@@@@@@@@@@@@@@@@%",
+    "                   .*@@@@@@@@@@@@@@@@@@@@@@=",
+    "                     .+%@@@@@@@@@@@@@@@@@@%",
+    "                       -@@@@@@@@@@@@@@@@@%.",
+    "                      :@@@@@@@@@@@@@@@@@*",
+    "                     :@@@@@@@@@@@@@@@@#:",
+    "                    -@@@@@@@@@@@@@@%+:",
+    "                   =@@@@@@@@@@@@%=:",
+    "                 .*@@@@@@%+:.:+#-",
+    "                +@@@@#+-.",
+    "              =%@@@@=",
+    "            -%@@@@*.",
+    "          :#@@@@%-",
+    "        .*%@@%%+",
+    "        +=+#-.."
+  ];
+
+  var TEMPLATES = {
+    'index.html': `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MY PROJECT // BOOT</title>
+<link rel="stylesheet" href="styles/global.css">
+</head>
+<body>
+  <main class="term">
+    <p class="eyebrow">HUMMINGBIRD SAMPLE PROJECT</p>
+    <h1>SIGNAL OK<span class="cursor">_</span></h1>
+    <p>This page lives in the in-memory VFS. Edit it, ask the agent for changes, then press BUNDLE to get one self-contained HTML file.</p>
+    <pre id="out">booting...</pre>
+    <p class="tip">TIP: type <b>@styles/global.css</b> in the agent prompt and ask for a different color.</p>
+  </main>
+  <script src="app.js"><\/script>
+</body>
+</html>
+`,
+    'styles/global.css': `:root {
+  color-scheme: dark;
+  --ink: #9dffb8;
+  --accent: #3dff8a;
+  --paper: #041009;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    repeating-linear-gradient(0deg, rgba(53,255,121,.04) 0 1px, transparent 1px 3px),
+    var(--paper);
+  color: var(--ink);
+  font: 15px/1.65 "Courier New", monospace;
+}
+.term {
+  width: min(640px, 100%);
+  border: 1px solid #1d5c35;
+  padding: 28px;
+  background: #06140c;
+  box-shadow: 0 0 40px rgba(53,255,121,.08);
+}
+.eyebrow { margin: 0; color: #3d8a57; font-size: 10px; letter-spacing: .22em; }
+h1 { margin: 8px 0 16px; font-size: clamp(28px, 8vw, 52px); letter-spacing: .08em; color: var(--accent); }
+.cursor { animation: blink 1s steps(1) infinite; }
+p { margin: 0 0 14px; }
+pre { margin: 18px 0; padding: 12px; border-left: 2px solid #1d5c35; background: #030c06; color: #7ef2a0; min-height: 90px; }
+.tip { color: #4b9263; font-size: 12px; }
+@keyframes blink { 50% { opacity: 0; } }
+`,
+    'app.js': `// HUM-1 sample boot script. No network, no storage.
+(function () {
+  'use strict';
+  var out = document.getElementById('out');
+  var lines = [
+    'RAM CHECK ..... 640K OK',
+    'NET LINK ...... NONE',
+    'DISK .......... NONE',
+    'PERSISTENCE ... NONE',
+    'STATUS ........ EPHEMERAL'
+  ];
+  out.textContent = '';
+  lines.forEach(function (line, index) {
+    setTimeout(function () {
+      out.textContent += line + '\\n';
+    }, 140 * (index + 1));
+  });
+})();
+`,
+    'README.md': `# MY WORKSPACE
+
+This is a starter project in the Hummingbird VFS.
+
+- \`index.html\` — demo page.
+- \`styles/global.css\` — page styles.
+- \`app.js\` — boot log script.
+
+## NEXT
+
+1. Edit a file.
+2. Open CONFIG and connect a model.
+3. Ask the agent for a change.
+4. Press BUNDLE for one HTML file.
+5. Press CLONE to save the whole workspace.
+
+Everything is in RAM. Nothing survives the tab.
+`
+  };
+
+  var vfs = {};
+  var activeFile = null;
+  var dirty = false;
+  var chat = [];
+  var streaming = false;
+  var streamAbort = null;
+  var booting = false;
+  var autoBootTimer = null;
+  var restoredSession = false;
+  var collapsed = new Set();
+  var toastTimer = null;
+  var mentionState = { open: false, items: [], index: 0, start: 0 };
+  var fetchedThisTurn = {};
+  var dialogResolve = null;
+  var configDraftProvider = 'openrouter';
+
+  var config = {
+    provider: 'openrouter',
+    apiKey: '',
+    orModel: 'openrouter/auto',
+    anthropicKey: '',
+    anthropicModel: 'claude-sonnet-5-5',
+    openaiKey: '',
+    openaiModel: 'gpt-5.4-mini',
+    googleKey: '',
+    googleModel: 'gemini-flash-latest',
+    ollamaEndpoint: 'http://localhost:11434',
+    ollamaModel: 'llama3.2',
+    ollamaHelper: false,
+    webFetch: false,
+    autoOllama: true,
+    updateCheck: true,
+    accent: '',
+    background: ''
+  };
+  var DEFAULT_ACCENT = '#3dff8a';
+  var DEFAULT_BG = '#050807';
+  var PROVIDER_FIELDS = { openrouter: 'or-fields', ollama: 'ol-fields', anthropic: 'an-fields', openai: 'oa-fields', google: 'go-fields' };
+
+  function byId(id) { return document.getElementById(id); }
+  function has(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
+  function fmtBytes(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(2) + ' MB';
+  }
+  function fmtTime() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function escapeRe(text) { return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  function normalizePath(path) {
+    return String(path == null ? '' : path)
+      .replace(/\\/g, '/')
+      .replace(/^\.\/+/, '')
+      .replace(/^\/+/, '')
+      .trim();
+  }
+  function isValidPath(path) {
+    if (!path || path.length > 300 || path.endsWith('/')) return false;
+    if (/[\u0000-\u001f\u007f]/.test(path)) return false;
+    var parts = path.split('/');
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i] || parts[i] === '.' || parts[i] === '..') return false;
+    }
+    return true;
+  }
+  function languageFor(path) {
+    var ext = String(path).split('.').pop().toLowerCase();
+    var map = { html: 'html', htm: 'html', css: 'css', js: 'js', mjs: 'js', json: 'json', md: 'md', txt: 'txt', py: 'python', sh: 'bash', ts: 'ts', jsx: 'jsx', tsx: 'tsx', svg: 'xml', xml: 'xml', yml: 'yaml', yaml: 'yaml' };
+    return map[ext] || 'txt';
+  }
+
+  function setStatus(text, kind) {
+    var node = byId('status-msg');
+    node.textContent = text;
+    node.className = 'status-msg' + (kind ? ' ' + kind : '');
+  }
+  function toast(text, kind) {
+    var node = byId('toast');
+    node.textContent = text;
+    node.className = 'toast show' + (kind ? ' ' + kind : '');
+    node.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      node.classList.remove('show');
+      setTimeout(function () { node.hidden = true; }, 170);
+    }, 2800);
+  }
+
+  /* ---------- starter VFS ---------- */
+  function seedVFS() {
+    Object.keys(TEMPLATES).forEach(function (path) { vfs[path] = TEMPLATES[path]; });
+  }
+  function starterFor(path) {
+    if (/\.html?$/i.test(path)) {
+      return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>NEW PAGE</title>\n</head>\n<body>\n  <h1>NEW PAGE</h1>\n</body>\n</html>\n';
+    }
+    if (/\.css$/i.test(path)) return '/* ' + path + ' */\n';
+    if (/\.js$/i.test(path)) return '// ' + path + '\n';
+    if (/\.md$/i.test(path)) return '# ' + path.split('/').pop().replace(/\.md$/i, '') + '\n\n';
+    if (/\.json$/i.test(path)) return '{\n  "name": "' + path.split('/').pop().replace(/\.json$/i, '') + '"\n}\n';
+    return '';
+  }
+
+  /* ---------- tree ---------- */
+  function renderTree() {
+    var host = byId('file-tree');
+    host.textContent = '';
+    var paths = Object.keys(vfs).sort();
+    if (!paths.length) {
+      var empty = document.createElement('p');
+      empty.className = 'tree-empty';
+      empty.textContent = 'NO FILES. PRESS + FILE.';
+      host.appendChild(empty);
+      return;
+    }
+    var root = { dirs: new Map(), files: [] };
+    paths.forEach(function (path) {
+      var parts = path.split('/');
+      var node = root;
+      for (var i = 0; i < parts.length - 1; i++) {
+        if (!node.dirs.has(parts[i])) node.dirs.set(parts[i], { dirs: new Map(), files: [] });
+        node = node.dirs.get(parts[i]);
+      }
+      node.files.push({ name: parts[parts.length - 1], path: path });
+    });
+    renderNode(root, host, '', 0);
+    var active = host.querySelector('.tree-file.active');
+    if (active && typeof active.scrollIntoView === 'function') active.scrollIntoView({ block: 'nearest' });
+  }
+  function renderNode(node, host, prefix, depth) {
+    var dirs = Array.from(node.dirs.entries()).sort(function (a, b) { return a[0].localeCompare(b[0]); });
+    var files = node.files.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    dirs.forEach(function (entry) {
+      var name = entry[0];
+      var full = prefix ? prefix + '/' + name : name;
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'tree-folder';
+      row.dataset.dir = full;
+      row.style.paddingLeft = (8 + depth * 12) + 'px';
+      var glyph = document.createElement('span');
+      glyph.className = 'glyph';
+      glyph.textContent = collapsed.has(full) ? '>' : '-';
+      var label = document.createElement('span');
+      label.textContent = name + '/';
+      row.appendChild(glyph);
+      row.appendChild(label);
+      host.appendChild(row);
+      if (!collapsed.has(full)) renderNode(entry[1], host, full, depth + 1);
+    });
+    files.forEach(function (file) {
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'tree-file' + (file.path === activeFile ? ' active' : '');
+      row.dataset.file = file.path;
+      row.title = file.path;
+      row.style.paddingLeft = (8 + depth * 12) + 'px';
+      var glyph = document.createElement('span');
+      glyph.className = 'glyph';
+      glyph.textContent = '·';
+      var label = document.createElement('span');
+      label.className = 'fname';
+      label.textContent = file.name;
+      row.appendChild(glyph);
+      row.appendChild(label);
+      if (dirty && file.path === activeFile) {
+        var mark = document.createElement('span');
+        mark.className = 'dirty';
+        mark.textContent = '*';
+        row.appendChild(mark);
+      }
+      host.appendChild(row);
+    });
+  }
+
+  function updateMeta() {
+    var paths = Object.keys(vfs);
+    var bytes = new Blob(paths.map(function (p) { return vfs[p]; })).size;
+    byId('vfs-meta').textContent = paths.length + ' FILES · ' + fmtBytes(bytes);
+    byId('status-mem').textContent = paths.length + ' FILES / ' + fmtBytes(bytes);
+  }
+
+  /* ---------- editor ---------- */
+  function openFile(path) {
+    if (path == null) {
+      activeFile = null;
+      dirty = false;
+      byId('editor').value = '';
+      byId('editor').disabled = true;
+      byId('active-tab').textContent = 'NO FILE';
+      updateGutter();
+      updatePos();
+      updateTab();
+      renderTree();
+      return;
+    }
+    if (!has(vfs, path)) return;
+    if (path === activeFile) { updateTab(); return; }
+    if (dirty && activeFile !== null) {
+      vfs[activeFile] = byId('editor').value;
+      setStatus('AUTO-SAVED ' + activeFile, 'ok');
+    }
+    activeFile = path;
+    dirty = false;
+    collapsed.forEach(function (dir) {
+      if (path.indexOf(dir + '/') === 0) collapsed.delete(dir);
+    });
+    var editor = byId('editor');
+    editor.disabled = false;
+    editor.value = vfs[path];
+    editor.scrollTop = 0;
+    editor.scrollLeft = 0;
+    var gutter = byId('gutter');
+    gutter.scrollTop = 0;
+    // A browser can restore the old caret and scroll on reload. Put the file back at line 1.
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(function () {
+        if (activeFile !== path) return;
+        editor.scrollTop = 0;
+        gutter.scrollTop = 0;
+      });
+    }
+    updateGutter();
+    updatePos();
+    updateTab();
+    renderTree();
+    updateMeta();
+    editor.focus();
+  }
+
+  function commitActive(silent) {
+    if (activeFile === null) return false;
+    var editor = byId('editor');
+    if (!dirty) {
+      if (!silent) setStatus('NO CHANGES');
+      return false;
+    }
+    vfs[activeFile] = editor.value;
+    dirty = false;
+    updateGutter();
+    updateTab();
+    renderTree();
+    updateMeta();
+    if (!silent) {
+      setStatus('SAVED ' + activeFile, 'ok');
+      toast('SAVED ' + activeFile, 'ok');
+    }
+    return true;
+  }
+
+  function updateTab() {
+    var tab = byId('active-tab');
+    var state = byId('tab-state');
+    var save = byId('btn-save');
+    var hasFile = activeFile !== null;
+    tab.textContent = hasFile ? activeFile : 'NO FILE';
+    tab.classList.toggle('dirty', hasFile && dirty);
+    save.disabled = !hasFile || !dirty;
+    byId('btn-rename').disabled = !hasFile;
+    byId('btn-delete').disabled = !hasFile;
+    if (!hasFile) {
+      state.textContent = '—';
+      state.className = 'tab-meta';
+    } else if (dirty) {
+      state.textContent = 'UNSAVED';
+      state.className = 'tab-meta warn';
+    } else {
+      state.textContent = 'SYNCED';
+      state.className = 'tab-meta ok';
+    }
+    var statusState = byId('status-state');
+    if (!hasFile) {
+      statusState.textContent = 'NO FILE';
+      statusState.className = 'off';
+    } else if (dirty) {
+      statusState.textContent = 'UNSAVED';
+      statusState.className = 'warn';
+    } else {
+      statusState.textContent = 'SYNCED';
+      statusState.className = '';
+    }
+  }
+
+  function updateGutter() {
+    var count = Math.max(1, byId('editor').value.split('\n').length);
+    var digits = String(count).length;
+    var rows = [];
+    for (var i = 1; i <= count; i++) rows.push(String(i).padStart(digits, ' '));
+    var gutter = byId('gutter');
+    gutter.textContent = rows.join('\n');
+    gutter.style.width = 'calc(' + digits + 'ch + 22px)';
+    gutter.scrollTop = byId('editor').scrollTop;
+    byId('status-lines').textContent = count + (count === 1 ? ' LINE' : ' LINES');
+  }
+
+  function updatePos() {
+    var editor = byId('editor');
+    var value = editor.value;
+    var pos = editor.selectionStart || 0;
+    var before = value.slice(0, pos);
+    var line = before.split('\n').length;
+    var col = pos - before.lastIndexOf('\n');
+    byId('status-pos').textContent = 'LN ' + line + ', COL ' + col;
+  }
+
+  function onEditorInput() {
+    if (activeFile === null) return;
+    var wasDirty = dirty;
+    dirty = byId('editor').value !== vfs[activeFile];
+    updateGutter();
+    updatePos();
+    updateTab();
+    if (wasDirty !== dirty) renderTree();
+  }
+
+  function insertAtCursor(text) {
+    var editor = byId('editor');
+    var start = editor.selectionStart;
+    var end = editor.selectionEnd;
+    editor.setRangeText(text, start, end, 'end');
+    onEditorInput();
+  }
+
+  function transformLines(dedent) {
+    var editor = byId('editor');
+    var value = editor.value;
+    var start = editor.selectionStart;
+    var end = editor.selectionEnd;
+    var lineStart = value.lastIndexOf('\n', start - 1) + 1;
+    var lineEnd = value.indexOf('\n', end);
+    if (lineEnd === -1) lineEnd = value.length;
+    var block = value.slice(lineStart, lineEnd);
+    var lines = block.split('\n');
+    var next = lines.map(function (line) {
+      if (dedent) return line.replace(/^ {1,4}/, '');
+      return '    ' + line;
+    }).join('\n');
+    if (next === block) return;
+    editor.setRangeText(next, lineStart, lineEnd, 'select');
+    onEditorInput();
+  }
+
+  function onEditorKey(event) {
+    var editor = byId('editor');
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      if (event.shiftKey) {
+        transformLines(true);
+        return;
+      }
+      var start = editor.selectionStart;
+      var end = editor.selectionEnd;
+      if (start !== end && editor.value.slice(start, end).indexOf('\n') !== -1) {
+        transformLines(false);
+        return;
+      }
+      insertAtCursor('    ');
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === 's') {
+      event.preventDefault();
+      commitActive(false);
+    }
+  }
+
+  /* ---------- dialog ---------- */
+  function openDialog(options) {
+    return new Promise(function (resolve) {
+      dialogResolve = resolve;
+      document.getElementById('dialog-title').textContent = options.title || 'CONFIRM';
+      document.getElementById('dialog-msg').textContent = options.message || '';
+      var label = document.getElementById('dialog-label');
+      var input = document.getElementById('dialog-input');
+      var ok = document.getElementById('dialog-ok');
+      if (options.showInput) {
+        label.hidden = false;
+        document.getElementById('dialog-msg').style.display = options.message ? '' : 'none';
+        input.value = options.value || '';
+        input.placeholder = options.placeholder || '';
+      } else {
+        label.hidden = true;
+        document.getElementById('dialog-msg').style.display = '';
+      }
+      ok.textContent = options.okText || 'OK';
+      ok.classList.toggle('danger', !!options.danger);
+      document.getElementById('dialog').hidden = false;
+      setTimeout(function () {
+        if (options.showInput) { input.focus(); input.select(); }
+        else ok.focus();
+      }, 0);
+    });
+  }
+  function finishDialog(value) {
+    document.getElementById('dialog').hidden = true;
+    var resolve = dialogResolve;
+    dialogResolve = null;
+    if (resolve) resolve(value);
+  }
+
+  /* ---------- file actions ---------- */
+  function uniquePath(base) {
+    if (!has(vfs, base)) return base;
+    var dot = base.lastIndexOf('.');
+    var stem = dot > 0 ? base.slice(0, dot) : base;
+    var ext = dot > 0 ? base.slice(dot) : '';
+    var n = 2;
+    while (has(vfs, stem + '-' + n + ext)) n++;
+    return stem + '-' + n + ext;
+  }
+
+  function createFile() {
+    commitActive(true);
+    var initial = uniquePath('untitled.js');
+    openDialog({
+      title: 'NEW FILE',
+      message: 'Relative path. Folders appear as you add slashes.',
+      value: initial,
+      showInput: true,
+      okText: 'CREATE',
+      placeholder: 'src/app.js'
+    }).then(function (value) {
+      if (value === null) return;
+      var path = normalizePath(value);
+      if (!isValidPath(path)) { toast('INVALID PATH', 'err'); return; }
+      if (has(vfs, path)) { toast('FILE EXISTS: ' + path, 'err'); return; }
+      vfs[path] = starterFor(path);
+      openFile(path);
+      updateMeta();
+      setStatus('CREATED ' + path, 'ok');
+    });
+  }
+
+  function renameFile() {
+    if (activeFile === null) { toast('NO FILE SELECTED', 'warn'); return; }
+    commitActive(true);
+    var from = activeFile;
+    openDialog({
+      title: 'RENAME FILE',
+      message: 'Relative path. Folders appear as you add slashes.',
+      value: from,
+      showInput: true,
+      okText: 'RENAME'
+    }).then(function (value) {
+      if (value === null) return;
+      var path = normalizePath(value);
+      if (!isValidPath(path)) { toast('INVALID PATH', 'err'); return; }
+      if (path === from) return;
+      if (has(vfs, path)) { toast('FILE EXISTS: ' + path, 'err'); return; }
+      vfs[path] = vfs[from];
+      delete vfs[from];
+      activeFile = path;
+      dirty = false;
+      renderTree();
+      updateTab();
+      updateMeta();
+      setStatus('RENAMED ' + from + ' -> ' + path, 'ok');
+    });
+  }
+
+  function deleteFile() {
+    if (activeFile === null) { toast('NO FILE SELECTED', 'warn'); return; }
+    var target = activeFile;
+    openDialog({
+      title: 'DELETE FILE',
+      message: 'Delete "' + target + '"? This cannot be undone. A clone is the only backup.',
+      okText: 'DELETE',
+      danger: true
+    }).then(function (ok) {
+      if (!ok) return;
+      delete vfs[target];
+      activeFile = null;
+      dirty = false;
+      byId('editor').value = '';
+      updateGutter();
+      updatePos();
+      updateTab();
+      renderTree();
+      updateMeta();
+      var next = Object.keys(vfs).sort()[0];
+      if (next) openFile(next);
+      else openFile(null);
+      setStatus('DELETED ' + target, 'warn');
+    });
+  }
+
+  function shouldSkipPath(path) {
+    if (SKIP_DIRS.test(path) || SKIP_EXT.test(path)) return true;
+    return false;
+  }
+
+  function importTextFiles(entries, note) {
+    if (!entries.length) { toast(note || 'NOTHING TO IMPORT', 'warn'); return; }
+    commitActive(true);
+    var added = 0;
+    var skipped = 0;
+    var paths = [];
+    entries.forEach(function (entry) {
+      if (added >= IMPORT_LIMIT) { skipped++; return; }
+      var path = normalizePath(entry.path);
+      if (!isValidPath(path) || shouldSkipPath(path)) { skipped++; return; }
+      var text = entry.text;
+      if (text.indexOf('\u0000') !== -1) { skipped++; return; }
+      vfs[path] = text;
+      paths.push(path);
+      added++;
+    });
+    if (added) {
+      paths.sort();
+      var open = has(vfs, 'index.html') ? 'index.html' : paths[0];
+      if (activeFile === open) {
+        byId('editor').value = vfs[open];
+        dirty = false;
+        updateGutter();
+        updatePos();
+        updateTab();
+      } else {
+        openFile(open);
+      }
+      renderTree();
+      updateMeta();
+      setStatus('IMPORTED ' + added + ' FILE' + (added === 1 ? '' : 'S') + (skipped ? ' · SKIPPED ' + skipped : ''), 'ok');
+      toast('IMPORTED ' + added + ' FILE' + (added === 1 ? '' : 'S') + (skipped ? '\nSKIPPED ' + skipped + ' (binary, large, or ignored)' : ''), 'ok');
+    } else {
+      toast('NO TEXT FILES IMPORTED' + (skipped ? ' · SKIPPED ' + skipped : ''), 'warn');
+    }
+  }
+
+  function stripRoot(paths, root) {
+    if (!root) return paths;
+    return paths.map(function (path) {
+      return path.indexOf(root + '/') === 0 ? path.slice(root.length + 1) : path;
+    });
+  }
+
+  function handleFolderInput(fileList) {
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+    var entries = [];
+    var chain = Promise.resolve();
+    files.forEach(function (file) {
+      chain = chain.then(function () {
+        if (file.size > FILE_LIMIT) return;
+        var relative = (file.webkitRelativePath || file.name).replace(/\\/g, '/');
+        var root = relative.indexOf('/') > 0 ? relative.split('/')[0] : '';
+        var path = root ? relative.slice(root.length + 1) : relative;
+        if (!path || shouldSkipPath(path)) return;
+        return file.text().then(function (text) {
+          entries.push({ path: path, text: text });
+        });
+      });
+    });
+    chain.then(function () {
+      importTextFiles(entries, 'NO FILES FOUND');
+      byId('file-input').value = '';
+    }).catch(function () {
+      toast('IMPORT FAILED', 'err');
+      byId('file-input').value = '';
+    });
+  }
+
+  function walkEntry(entry, prefix, output) {
+    return new Promise(function (resolve) {
+      if (!entry) return resolve();
+      if (entry.isFile) {
+        entry.file(function (file) {
+          if (file.size > FILE_LIMIT) return resolve();
+          var path = normalizePath(prefix + entry.name);
+          if (!isValidPath(path) || shouldSkipPath(path)) return resolve();
+          file.text().then(function (text) {
+            output.push({ path: path, text: text });
+            resolve();
+          }).catch(function () { resolve(); });
+        }, function () { resolve(); });
+        return;
+      }
+      if (entry.isDirectory) {
+        if (SKIP_DIRS.test(entry.name + '/')) return resolve();
+        var reader = entry.createReader();
+        var all = [];
+        function readBatch() {
+          reader.readEntries(function (batch) {
+            if (!batch.length) {
+              var chain = Promise.resolve();
+              all.forEach(function (child) {
+                chain = chain.then(function () { return walkEntry(child, prefix + entry.name + '/', output); });
+              });
+              chain.then(resolve).catch(function () { resolve(); });
+              return;
+            }
+            all = all.concat(Array.prototype.slice.call(batch));
+            readBatch();
+          }, function () { resolve(); });
+        }
+        readBatch();
+        return;
+      }
+      resolve();
+    });
+  }
+
+  function handleDrop(event) {
+    var transfer = event.dataTransfer;
+    if (!transfer) return;
+    var items = Array.prototype.slice.call(transfer.items || []);
+    var entries = [];
+    var roots = [];
+    items.forEach(function (item) {
+      if (item.kind !== 'file') return;
+      var entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+      if (entry) {
+        entries.push(entry);
+        if (entry.isDirectory) roots.push(entry.name);
+      } else {
+        var file = item.getAsFile();
+        if (file) entries.push({ isFile: true, name: file.name, file: function (cb) { cb(file); } });
+      }
+    });
+    if (!entries.length) return;
+    var output = [];
+    var chain = Promise.resolve();
+    entries.forEach(function (entry) {
+      chain = chain.then(function () { return walkEntry(entry, '', output); });
+    });
+    chain.then(function () {
+      var root = roots.length === 1 ? roots[0] : '';
+      if (root) output.forEach(function (file) { file.path = stripRoot([file.path], root)[0]; });
+      importTextFiles(output.filter(function (file) { return isValidPath(file.path); }), 'NO TEXT FILES DROPPED');
+    }).catch(function () { toast('IMPORT FAILED', 'err'); });
+  }
+
+
+  /* ---------- theme ---------- */
+  // One accent hex drives the whole palette. Background stays black unless the user picks one.
+  // Amber and red stay put: they mean warning and error, and should not follow a colour choice.
+  function hexToRgb(hex) {
+    var value = String(hex || '').trim().replace(/^#/, '');
+    if (value.length === 3) value = value.charAt(0) + value.charAt(0) + value.charAt(1) + value.charAt(1) + value.charAt(2) + value.charAt(2);
+    if (!/^[0-9a-f]{6}$/i.test(value)) return null;
+    return [parseInt(value.slice(0, 2), 16), parseInt(value.slice(2, 4), 16), parseInt(value.slice(4, 6), 16)];
+  }
+  function rgbToHex(rgb) {
+    return '#' + rgb.map(function (value) {
+      var part = Math.max(0, Math.min(255, Math.round(value))).toString(16);
+      return part.length === 1 ? '0' + part : part;
+    }).join('');
+  }
+  function rgbToHsl(rgb) {
+    var r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b);
+    var h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (max === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    return { h: h * 360, s: s * 100, l: l * 100 };
+  }
+  function hslToRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360 / 360;
+    s = Math.max(0, Math.min(100, s)) / 100;
+    l = Math.max(0, Math.min(100, l)) / 100;
+    if (!s) {
+      var grey = l * 255;
+      return [grey, grey, grey];
+    }
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    var p = 2 * l - q;
+    function channel(t) {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    }
+    return [channel(h + 1 / 3) * 255, channel(h) * 255, channel(h - 1 / 3) * 255];
+  }
+  function mixHex(from, to, amount) {
+    var a = hexToRgb(from), b = hexToRgb(to);
+    if (!a || !b) return from;
+    return rgbToHex([a[0] + (b[0] - a[0]) * amount, a[1] + (b[1] - a[1]) * amount, a[2] + (b[2] - a[2]) * amount]);
+  }
+  function luminance(hex) {
+    var rgb = hexToRgb(hex);
+    if (!rgb) return 0;
+    var parts = rgb.map(function (value) {
+      var c = value / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2];
+  }
+  function contrastRatio(a, b) {
+    var one = luminance(a), two = luminance(b);
+    var light = Math.max(one, two), dark = Math.min(one, two);
+    return (light + 0.05) / (dark + 0.05);
+  }
+  function themePalette(accent, background) {
+    var a = rgbToHsl(hexToRgb(accent) || hexToRgb(DEFAULT_ACCENT));
+    var bg = background || DEFAULT_BG;
+    var lightBg = rgbToHsl(hexToRgb(bg)).l > 55;
+    var direction = lightBg ? -1 : 1;
+    var fg = rgbToHex(hslToRgb(a.h, Math.min(a.s, 30), lightBg ? 8 : 98));
+    var steps = 0;
+    while (contrastRatio(fg, bg) < 10 && steps < 12) {
+      var hsl = rgbToHsl(hexToRgb(fg));
+      fg = rgbToHex(hslToRgb(a.h, Math.min(a.s, 45), hsl.l + direction * 4));
+      steps += 1;
+    }
+    return {
+      bg: bg,
+      bg2: mixHex(bg, accent, 0.06),
+      panel: mixHex(bg, accent, 0.04),
+      panel2: mixHex(bg, accent, 0.08),
+      line: mixHex(bg, accent, 0.3),
+      line2: mixHex(bg, accent, 0.45),
+      green: accent,
+      fg: fg,
+      dim: rgbToHex(hslToRgb(a.h, Math.min(a.s, 35), lightBg ? 24 : 86)),
+      dimmer: rgbToHex(hslToRgb(a.h, Math.min(a.s, 35), lightBg ? 34 : 72))
+    };
+  }
+  function applyTheme() {
+    var root = document.documentElement.style;
+    var names = ['bg', 'bg2', 'panel', 'panel2', 'line', 'line2', 'green', 'fg', 'dim', 'dimmer'];
+    if (!config.accent && !config.background) {
+      names.forEach(function (name) { root.removeProperty('--' + name); });
+      updateThemeNote(DEFAULT_ACCENT, DEFAULT_BG);
+      return;
+    }
+    var palette = themePalette(config.accent || DEFAULT_ACCENT, config.background);
+    names.forEach(function (name) { root.setProperty('--' + name, palette[name]); });
+    updateThemeNote(palette.green, palette.bg);
+  }
+  function updateThemeNote(accent, background) {
+    var note = byId('cfg-theme-note');
+    if (!note) return;
+    var ratio = contrastRatio(accent, background);
+    note.textContent = ratio >= 4.5
+      ? 'The accent sets text, panels, and lines. Background stays near black unless you pick one. Warnings stay amber and errors stay red.'
+      : 'This accent is hard to read on this background (' + ratio.toFixed(1) + ':1). Pick a brighter accent or a darker background.';
+    note.style.color = ratio >= 4.5 ? '' : 'var(--amber)';
+  }
+  function themeDraft() {
+    var accentText = byId('cfg-accent-hex').value.trim();
+    var accent = hexToRgb(accentText) ? rgbToHex(hexToRgb(accentText)) : byId('cfg-accent').value;
+    var background = byId('cfg-bg-on').checked
+      ? (hexToRgb(byId('cfg-bg-hex').value.trim()) ? rgbToHex(hexToRgb(byId('cfg-bg-hex').value.trim())) : byId('cfg-bg').value)
+      : '';
+    return { accent: accent, background: background };
+  }
+
+
+  /* ---------- version check ---------- */
+  // One request after boot, to the repository, for a small JSON file. No cookies, no referrer,
+  // nothing about the session. A newer version only ever shows a quiet line in the footer.
+  var VERSION_URL = 'https://raw.githubusercontent.com/Spuds0588/Hummingbird/main/version.json';
+  var LIVE_URL = 'https://spuds0588.github.io/Hummingbird/';
+
+  function isNewer(remote, local) {
+    var a = String(remote).split('.').map(function (part) { return parseInt(part, 10) || 0; });
+    var b = String(local).split('.').map(function (part) { return parseInt(part, 10) || 0; });
+    for (var i = 0; i < 3; i += 1) {
+      var one = a[i] || 0, two = b[i] || 0;
+      if (one !== two) return one > two;
+    }
+    return false;
+  }
+  function shortVersion() {
+    return VERSION.split('.').slice(0, 2).join('.');
+  }
+  function checkForUpdate() {
+    if (!config.updateCheck || typeof fetch !== 'function') return;
+    byId('foot-ver').textContent = 'v' + shortVersion();
+    fetch(VERSION_URL, { cache: 'no-store', referrerPolicy: 'no-referrer' })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (data) {
+        if (!data || !data.version || !isNewer(data.version, VERSION)) return;
+        var line = byId('update-line');
+        line.textContent = 'v' + data.version + ' IS OUT · GET IT';
+        line.title = 'A newer Hummingbird is on the site: ' + LIVE_URL;
+        line.hidden = false;
+        byId('update-sep').hidden = false;
+        line.addEventListener('click', function () { window.open(LIVE_URL, '_blank', 'noopener'); });
+        addChatNote('NEW VERSION v' + data.version + ' IS ON THE SITE · YOU HAVE v' + VERSION + ' · ' + LIVE_URL);
+      })
+      .catch(function () {});
+  }
+
+  /* ---------- provider config ---------- */
+  function configured() {
+    if (config.provider === 'openrouter') return !!(config.apiKey && config.orModel);
+    if (config.provider === 'anthropic') return !!(config.anthropicKey && config.anthropicModel);
+    if (config.provider === 'openai') return !!(config.openaiKey && config.openaiModel);
+    if (config.provider === 'google') return !!(config.googleKey && config.googleModel);
+    return !!(config.ollamaEndpoint && config.ollamaModel);
+  }
+  // The bookmarklet can find a local Ollama by itself. It only asks loopback addresses, and only
+  // when no other provider is set, so nothing leaves the machine during the check.
+  function probeOllama() {
+    if (!config.autoOllama) return;
+    if (config.provider !== 'openrouter' || config.apiKey) return;
+    var found = false;
+    ['http://127.0.0.1:11434', 'http://localhost:11434'].forEach(function (base) {
+      var controller = new AbortController();
+      var timer = setTimeout(function () { controller.abort(); }, 1800);
+      fetch(base + '/api/tags', { signal: controller.signal })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (data) {
+          clearTimeout(timer);
+          if (found || !data || !data.models || !data.models.length) return;
+          found = true;
+          var names = data.models.map(function (model) { return model.name; }).filter(Boolean);
+          if (!names.length) return;
+          var pick = names.filter(function (name) { return /coder|code|qwen|deepseek|llama|mistral/i.test(name); })[0] || names[0];
+          config.provider = 'ollama';
+          config.ollamaEndpoint = base;
+          config.ollamaModel = pick;
+          updateProviderLabel();
+          addChatNote('OLLAMA FOUND AT ' + base + ' · USING ' + pick + ' · CHANGE IT IN CONFIG');
+          setStatus('OLLAMA READY · ' + pick, 'ok');
+          toast('OLLAMA FOUND\nUsing ' + pick, 'ok');
+        })
+        .catch(function () { clearTimeout(timer); });
+    });
+  }
+
+  function updateProviderLabel() {
+    var label = byId('provider-label');
+    if (config.provider === 'openrouter') {
+      label.textContent = 'OPENROUTER / ' + (config.orModel || 'NO MODEL') + (config.apiKey ? '' : ' / NO KEY');
+    } else if (config.provider === 'anthropic') {
+      label.textContent = 'ANTHROPIC / ' + (config.anthropicModel || 'NO MODEL') + (config.anthropicKey ? '' : ' / NO KEY');
+    } else if (config.provider === 'openai') {
+      label.textContent = 'OPENAI / ' + (config.openaiModel || 'NO MODEL') + (config.openaiKey ? '' : ' / NO KEY');
+    } else if (config.provider === 'google') {
+      label.textContent = 'GOOGLE / ' + (config.googleModel || 'NO MODEL') + (config.googleKey ? '' : ' / NO KEY');
+    } else {
+      label.textContent = 'OLLAMA / ' + (config.ollamaModel || 'NO MODEL') + (config.ollamaHelper ? ' / HELPER' : '');
+    }
+    label.title = configured() ? 'Provider ready' : 'Open CONFIG to finish setup';
+    label.style.color = configured() ? 'var(--green)' : '';
+  }
+  function setDraftProvider(provider) {
+    configDraftProvider = provider;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-provider]'), function (button) {
+      button.classList.toggle('active', button.dataset.provider === provider);
+    });
+    Object.keys(PROVIDER_FIELDS).forEach(function (key) {
+      byId(PROVIDER_FIELDS[key]).hidden = key !== provider;
+    });
+  }
+  function openConfig() {
+    byId('cfg-or-key').value = config.apiKey;
+    byId('cfg-or-model').value = config.orModel;
+    byId('cfg-ol-endpoint').value = config.ollamaEndpoint;
+    byId('cfg-ol-model').value = config.ollamaModel;
+    byId('cfg-an-key').value = config.anthropicKey;
+    byId('cfg-an-model').value = config.anthropicModel;
+    byId('cfg-oa-key').value = config.openaiKey;
+    byId('cfg-oa-model').value = config.openaiModel;
+    byId('cfg-go-key').value = config.googleKey;
+    byId('cfg-go-model').value = config.googleModel;
+    byId('cfg-accent').value = config.accent || DEFAULT_ACCENT;
+    byId('cfg-accent-hex').value = config.accent || DEFAULT_ACCENT;
+    byId('cfg-bg-on').checked = !!config.background;
+    byId('cfg-bg-row').hidden = !config.background;
+    byId('cfg-bg').value = config.background || DEFAULT_BG;
+    byId('cfg-bg-hex').value = config.background || DEFAULT_BG;
+    byId('cfg-auto-ollama').checked = !!config.autoOllama;
+    byId('cfg-ol-helper').checked = !!config.ollamaHelper;
+    byId('cfg-updates').checked = !!config.updateCheck;
+    byId('cfg-web').checked = !!config.webFetch;
+    setDraftProvider(config.provider);
+    byId('config-modal').hidden = false;
+    setTimeout(function () {
+      var first = {
+        openrouter: config.apiKey ? 'cfg-or-model' : 'cfg-or-key',
+        anthropic: config.anthropicKey ? 'cfg-an-model' : 'cfg-an-key',
+        openai: config.openaiKey ? 'cfg-oa-model' : 'cfg-oa-key',
+        google: config.googleKey ? 'cfg-go-model' : 'cfg-go-key',
+        ollama: 'cfg-ol-model'
+      }[config.provider];
+      if (first && byId(first)) byId(first).focus();
+    }, 0);
+  }
+  function saveConfig() {
+    var endpoint = byId('cfg-ol-endpoint').value.trim() || 'http://localhost:11434';
+    if (!/^https?:\/\//i.test(endpoint)) endpoint = 'http://' + endpoint;
+    endpoint = endpoint.replace(/\/+$/, '');
+    config.provider = configDraftProvider;
+    config.apiKey = byId('cfg-or-key').value.trim();
+    config.orModel = byId('cfg-or-model').value.trim() || 'openrouter/auto';
+    config.ollamaEndpoint = endpoint;
+    config.ollamaModel = byId('cfg-ol-model').value.trim() || 'llama3.2';
+    config.anthropicKey = byId('cfg-an-key').value.trim();
+    config.anthropicModel = byId('cfg-an-model').value.trim() || 'claude-sonnet-5-5';
+    config.openaiKey = byId('cfg-oa-key').value.trim();
+    config.openaiModel = byId('cfg-oa-model').value.trim() || 'gpt-5.4-mini';
+    config.googleKey = byId('cfg-go-key').value.trim();
+    config.googleModel = byId('cfg-go-model').value.trim() || 'gemini-flash-latest';
+    config.autoOllama = byId('cfg-auto-ollama').checked;
+    config.ollamaHelper = byId('cfg-ol-helper').checked;
+    config.updateCheck = byId('cfg-updates').checked;
+    config.webFetch = byId('cfg-web').checked;
+    var theme = themeDraft();
+    config.accent = theme.accent === DEFAULT_ACCENT ? '' : theme.accent;
+    config.background = theme.background;
+    applyTheme();
+    byId('config-modal').hidden = true;
+    updateProviderLabel();
+    setStatus('CONFIG UPDATED · MEMORY ONLY', 'ok');
+    toast('CONFIG SAVED\nKeys live in RAM only.', 'ok');
+  }
+
+  function closeConfig() {
+    byId('config-modal').hidden = true;
+  }
+
+
+
+  function wireTheme() {
+    function applyThemePreview(draft) {
+      var keepAccent = config.accent, keepBg = config.background;
+      config.accent = draft.accent === DEFAULT_ACCENT ? '' : draft.accent;
+      config.background = draft.background;
+      applyTheme();
+      config.accent = keepAccent;
+      config.background = keepBg;
+    }
+    byId('cfg-accent').addEventListener('input', function () {
+      byId('cfg-accent-hex').value = byId('cfg-accent').value;
+      applyThemePreview(themeDraft());
+    });
+    byId('cfg-accent-hex').addEventListener('input', function () {
+      if (hexToRgb(byId('cfg-accent-hex').value.trim())) {
+        byId('cfg-accent').value = rgbToHex(hexToRgb(byId('cfg-accent-hex').value.trim()));
+      }
+      applyThemePreview(themeDraft());
+    });
+    byId('cfg-bg-on').addEventListener('change', function () {
+      byId('cfg-bg-row').hidden = !byId('cfg-bg-on').checked;
+      applyThemePreview(themeDraft());
+    });
+    byId('cfg-bg').addEventListener('input', function () {
+      byId('cfg-bg-hex').value = byId('cfg-bg').value;
+      applyThemePreview(themeDraft());
+    });
+    byId('cfg-bg-hex').addEventListener('input', function () {
+      if (hexToRgb(byId('cfg-bg-hex').value.trim())) {
+        byId('cfg-bg').value = rgbToHex(hexToRgb(byId('cfg-bg-hex').value.trim()));
+      }
+      applyThemePreview(themeDraft());
+    });
+  }
+
+  /* ---------- preview ---------- */
+  // The preview runs the same bundle that BUNDLE downloads, in a sandboxed frame with an opaque
+  // origin. It cannot touch the IDE, and it sends no request unless the project asks for one.
+  function previewProject() {
+    var note = byId('preview-note');
+    var frame = byId('preview-frame');
+    var bundle;
+    try {
+      bundle = bundleProject();
+    } catch (error) {
+      byId('preview-pane').hidden = false;
+      frame.srcdoc = '';
+      note.textContent = 'CANNOT RUN · ' + error.message;
+      setStatus('PREVIEW NEEDS AN index.html', 'warn');
+      return;
+    }
+    byId('preview-pane').hidden = false;
+    note.textContent = bundle.inlined.length
+      ? bundle.inlined.length + ' FILE' + (bundle.inlined.length === 1 ? '' : 'S') + ' INLINED' + (bundle.skipped.length ? ' · ' + bundle.skipped.length + ' MISSING' : '')
+      : 'NOTHING TO INLINE';
+    frame.srcdoc = bundle.html;
+    setStatus('PREVIEW · index.html', 'ok');
+  }
+  function closePreview() {
+    byId('preview-pane').hidden = true;
+    byId('preview-frame').srcdoc = '';
+  }
+  function previewInTab() {
+    var bundle;
+    try {
+      bundle = bundleProject();
+    } catch (error) {
+      toast('PREVIEW ERROR\n' + error.message, 'err');
+      return;
+    }
+    var url = URL.createObjectURL(new Blob([bundle.html], { type: 'text/html' }));
+    window.open(url, '_blank', 'noopener');
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+  function wirePreview() {
+    byId('btn-preview').addEventListener('click', previewProject);
+    byId('preview-reload').addEventListener('click', previewProject);
+    byId('preview-open').addEventListener('click', previewInTab);
+    byId('preview-close').addEventListener('click', closePreview);
+  }
+
+  /* ---------- github ---------- */
+  // A personal access token from the user, in memory only. api.github.com sends the CORS header,
+  // so the browser calls it direct: no proxy, no worker, no sign-in round trip.
+  var github = { token: '', login: '', repo: '', path: 'index.html', message: 'Hummingbird: push the bundle' };
+
+  function ghModal() { return byId('github-modal'); }
+  function ghSetSignedIn(on) {
+    byId('gh-signed-out').hidden = on;
+    byId('gh-signed-in').hidden = !on;
+  }
+  function openGithub() {
+    byId('gh-token').value = '';
+    byId('gh-repo').value = github.repo;
+    byId('gh-path').value = github.path;
+    byId('gh-message').value = github.message;
+    byId('gh-user').textContent = github.login ? 'SIGNED IN AS ' + github.login : 'SIGNED IN';
+    ghSetSignedIn(!!github.token);
+    ghModal().hidden = false;
+  }
+  function ghClose() {
+    byId('gh-token').value = '';
+    ghModal().hidden = true;
+  }
+  function ghConnect() {
+    var token = byId('gh-token').value.trim();
+    if (!token) { toast('PASTE A TOKEN FIRST\nGitHub settings, then Developer settings, then Personal access tokens.', 'warn'); byId('gh-token').focus(); return; }
+    github.token = token;
+    setStatus('CHECKING THE TOKEN...', 'warn');
+    ghLoadUser().then(function () {
+      byId('gh-token').value = '';
+      addChatNote('GITHUB CONNECTED · TOKEN IN MEMORY ONLY');
+    }).catch(function (error) {
+      github.token = '';
+      github.login = '';
+      setStatus('TOKEN REJECTED', 'err');
+      toast('TOKEN REJECTED\n' + readError(error) + '\nCheck the scope: Contents read and write.', 'err');
+    });
+  }
+  function ghApi(path, options) {
+    options = options || {};
+    options.headers = Object.assign({ 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + github.token }, options.headers || {});
+    return fetch('https://api.github.com' + path, options).then(function (response) {
+      return response.text().then(function (raw) {
+        var data = null;
+        try { data = JSON.parse(raw); } catch (error) { data = null; }
+        if (!response.ok) throw new Error((data && data.message) || ('HTTP ' + response.status));
+        return data;
+      });
+    });
+  }
+  function ghLoadUser() {
+    return ghApi('/user').then(function (user) {
+      github.login = (user && user.login) || 'unknown';
+      byId('gh-user').textContent = 'SIGNED IN AS ' + github.login;
+      ghSetSignedIn(true);
+      setStatus('GITHUB READY · ' + github.login, 'ok');
+    });
+  }
+  function ghSignOut() {
+    github.token = '';
+    github.login = '';
+    byId('gh-token').value = '';
+    ghSetSignedIn(false);
+    setStatus('GITHUB DISCONNECTED', 'warn');
+    toast('DISCONNECTED\nThe token is gone from memory.', 'warn');
+  }
+  function ghBase64(text) {
+    var bytes = new TextEncoder().encode(text);
+    var binary = '';
+    for (var i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+  function ghPush() {
+    if (!github.token) { toast('CONNECT TO GITHUB FIRST\nPaste a personal access token.', 'warn'); return; }
+    var repo = byId('gh-repo').value.trim();
+    var target = byId('gh-path').value.trim() || 'index.html';
+    var message = byId('gh-message').value.trim() || 'Hummingbird: push the bundle';
+    if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(repo)) { toast('REPOSITORY\nUse owner/repo', 'warn'); byId('gh-repo').focus(); return; }
+    github.repo = repo;
+    github.path = target;
+    github.message = message;
+    var bundle = bundleProject();
+    if (!bundle || !bundle.html) { toast('BUNDLE FAILED', 'err'); return; }
+    setStatus('PUSHING TO GITHUB...', 'warn');
+    var endpoint = '/repos/' + repo + '/contents/' + target.split('/').map(encodeURIComponent).join('/');
+    ghApi(endpoint).then(function (existing) {
+      return existing && existing.sha ? existing.sha : null;
+    }).catch(function () {
+      return null;
+    }).then(function (sha) {
+      var body = { message: message, content: ghBase64(bundle.html) };
+      if (sha) body.sha = sha;
+      return ghApi(endpoint, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    }).then(function (result) {
+      var sha = (result && result.commit && result.commit.sha) || '';
+      setStatus('PUSHED TO ' + repo, 'ok');
+      toast('PUSHED\n' + repo + '/' + target + '\n' + sha.slice(0, 7), 'ok');
+      addChatNote('GITHUB PUSH · ' + repo + '/' + target + ' · ' + sha.slice(0, 7) + ' · ' + bundle.html.length + ' BYTES');
+    }).catch(function (error) {
+      setStatus('PUSH FAILED', 'err');
+      toast('PUSH FAILED\n' + readError(error), 'err');
+    });
+  }
+  function wireGithub() {
+    byId('btn-github').addEventListener('click', openGithub);
+    byId('github-close').addEventListener('click', ghClose);
+    byId('gh-close').addEventListener('click', ghClose);
+    byId('gh-cancel').addEventListener('click', ghClose);
+    ghModal().addEventListener('click', function (event) { if (event.target === ghModal()) ghClose(); });
+    byId('gh-connect').addEventListener('click', ghConnect);
+    byId('gh-token').addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') { event.preventDefault(); ghConnect(); }
+    });
+    byId('gh-make-token').addEventListener('click', function () {
+      window.open('https://github.com/settings/personal-access-tokens/new', '_blank', 'noopener');
+    });
+    byId('gh-signout').addEventListener('click', ghSignOut);
+    byId('gh-push').addEventListener('click', ghPush);
+  }
+
+  /* ---------- chat rendering ---------- */
+  // Small local models often write the path on its own line and then a plain fence:
+  //   write:index.html
+  //   ```html
+  //   ...
+  //   ```
+  // That is the same intent, so fold it into the real block before parsing.
+  function normalizeAgentFences(raw) {
+    return String(raw || '').replace(/(^|\n)[ \t]*write:([^\n`]+)\r?\n```[^\n`]*\n([\s\S]*?)```/g, function (match, lead, path, body) {
+      return lead + '```write:' + path.trim() + '\n' + body + '```';
+    });
+  }
+
+  function displayAgentText(raw, done) {
+    var text = normalizeAgentFences(raw);
+    text = text.replace(/```write:([^\n`]+)\n[\s\S]*?```/g, function (match, path) {
+      return '\n[ ' + (done ? 'WROTE ' : 'WRITE ') + path.trim() + ' ]\n';
+    });
+    text = text.replace(/```write:([^\n`]*)\n[\s\S]*$/g, function (match, path) {
+      return '\n[ WRITING ' + path.trim() + ' ... ]\n';
+    });
+    text = text.replace(/^[ \t]*fetch:(https?:\/\/[^\s`]+)[ \t]*$/gm, '[ FETCH $1 ]');
+    return text.trim();
+  }
+
+  function scrollChat() {
+    var log = byId('chat-log');
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function addMessageNode(role, text) {
+    var wrap = document.createElement('div');
+    wrap.className = 'msg ' + (role === 'user' ? 'msg-user' : 'msg-agent');
+    var head = document.createElement('div');
+    head.className = 'msg-head';
+    var who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = role === 'user' ? 'YOU' : 'HUMMINGBIRD';
+    var when = document.createElement('span');
+    when.textContent = fmtTime();
+    head.appendChild(who);
+    head.appendChild(when);
+    var body = document.createElement('div');
+    body.className = 'msg-body';
+    body.textContent = role === 'assistant' ? displayAgentText(text, true) : text;
+    wrap.appendChild(head);
+    wrap.appendChild(body);
+    byId('chat-log').appendChild(wrap);
+    byId('chat-empty').hidden = true;
+    scrollChat();
+    return { wrap: wrap, body: body };
+  }
+
+  function addChatNote(text) {
+    var note = document.createElement('div');
+    note.className = 'chat-note';
+    note.textContent = text;
+    byId('chat-log').appendChild(note);
+    byId('chat-empty').hidden = true;
+    scrollChat();
+  }
+
+  function addChatError(text) {
+    var wrap = document.createElement('div');
+    wrap.className = 'msg msg-error';
+    var head = document.createElement('div');
+    head.className = 'msg-head';
+    var who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = 'SYSTEM';
+    head.appendChild(who);
+    var body = document.createElement('div');
+    body.className = 'msg-body';
+    body.textContent = text;
+    wrap.appendChild(head);
+    wrap.appendChild(body);
+    byId('chat-log').appendChild(wrap);
+    byId('chat-empty').hidden = true;
+    scrollChat();
+  }
+
+  function renderChat() {
+    var log = byId('chat-log');
+    var empty = byId('chat-empty');
+    log.replaceChildren(empty);
+    empty.hidden = chat.length > 0;
+    chat.forEach(function (message) {
+      addMessageNode(message.role, message.content);
+    });
+    scrollChat();
+  }
+
+  /* ---------- agent writes ---------- */
+  function applyAgentWrites(text) {
+    var regex = /```write:([^\n`]+)\n([\s\S]*?)```/g;
+    var source = normalizeAgentFences(text);
+    var applied = [];
+    var match;
+    while ((match = regex.exec(String(source))) !== null) {
+      var path = normalizePath(match[1]);
+      if (!isValidPath(path)) continue;
+      vfs[path] = match[2];
+      if (applied.indexOf(path) === -1) applied.push(path);
+    }
+    if (applied.length) {
+      updateMeta();
+      renderTree();
+      if (activeFile !== null && applied.indexOf(activeFile) !== -1) {
+        byId('editor').value = vfs[activeFile];
+        dirty = false;
+        updateGutter();
+        updatePos();
+        updateTab();
+      }
+    }
+    return applied;
+  }
+
+  /* ---------- mentions ---------- */
+  function closeMentions() {
+    mentionState.open = false;
+    mentionState.items = [];
+    mentionState.index = 0;
+    byId('mention-menu').hidden = true;
+  }
+
+  function renderMentions() {
+    var menu = byId('mention-menu');
+    menu.textContent = '';
+    if (!mentionState.items.length) {
+      closeMentions();
+      return;
+    }
+    mentionState.items.forEach(function (path, index) {
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'mention-item' + (index === mentionState.index ? ' active' : '');
+      item.dataset.path = path;
+      item.textContent = '@' + path;
+      menu.appendChild(item);
+    });
+    menu.hidden = false;
+    mentionState.open = true;
+    var active = menu.querySelector('.mention-item.active');
+    if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+  }
+
+  function updateMentions() {
+    var input = byId('chat-input');
+    var caret = input.selectionStart;
+    var before = input.value.slice(0, caret);
+    var match = before.match(/(^|\s)@([A-Za-z0-9_./-]*)$/);
+    if (!match) { closeMentions(); return; }
+    var query = match[2].toLowerCase();
+    var items = Object.keys(vfs).sort().filter(function (path) {
+      return path.toLowerCase().indexOf(query) !== -1;
+    }).slice(0, 8);
+    if (!items.length) { closeMentions(); return; }
+    mentionState.items = items;
+    mentionState.index = Math.min(mentionState.index, items.length - 1);
+    mentionState.start = caret - match[2].length - 1;
+    renderMentions();
+  }
+
+  function chooseMention(path) {
+    var input = byId('chat-input');
+    var caret = input.selectionStart;
+    var token = '@' + path + ' ';
+    input.setRangeText(token, mentionState.start, caret, 'end');
+    closeMentions();
+    input.focus();
+    updateMentions();
+  }
+
+  function expandMentions(text) {
+    var paths = Object.keys(vfs).sort(function (a, b) { return b.length - a.length; });
+    if (!paths.length) return text;
+    var regex = new RegExp('@(' + paths.map(escapeRe).join('|') + ')', 'g');
+    return text.replace(regex, function (match, path) {
+      var content = vfs[path];
+      var fence = content.indexOf('```') !== -1 ? '````' : '```';
+      return '[FILE: ' + path + ']\n' + fence + languageFor(path) + '\n' + content + '\n' + fence + '\n[END FILE: ' + path + ']';
+    });
+  }
+
+  /* ---------- inference ---------- */
+  function systemPrompt() {
+    var paths = Object.keys(vfs).sort();
+    return 'You are HUMMINGBIRD, a coding agent inside a single-file, ephemeral browser IDE.\n' +
+      'The project lives in an in-memory virtual file system (VFS). There is no disk, shell, server, or network for the code. The user can bundle static HTML/CSS/JS.\n\n' +
+      'CURRENT FILES (' + paths.length + '):\n' +
+      paths.slice(0, 300).map(function (path) { return '- ' + path; }).join('\n') +
+      (paths.length > 300 ? '\n- ...' : '') + '\n\n' +
+      'RULES:\n' +
+      '1. Every file you create or change goes in one block that starts with three backticks, then write:, then the path. Nothing else is applied:\n' +
+      '```write:index.html\n' +
+      '[the complete file contents]\n' +
+      '```\n' +
+      '2. Never answer with ```html, ```css, or ```js fences, and never use "### file" headings instead of a write block. Three files means three write blocks. A reply without write blocks changes no files.\n' +
+      '3. One block per file. Put the real file name in the block. Paths are relative POSIX paths: never paste a placeholder path such as relative/path.ext, and never use absolute paths or "..".\n' +
+      '4. Write complete, runnable files. No placeholders such as TODO, and no partial snippets inside write blocks.\n' +
+      '5. Explain briefly outside the blocks. Do not wrap the whole answer in a code fence.\n' +
+      '6. Never include API keys or secrets in files or in the answer.\n' +
+      '7. The bundler only inlines relative CSS and JS linked from index.html. Keep projects buildless and browser-only.\n\n' +
+      'The user may attach files with @path tokens; their contents appear in the user message.\n' +
+      (config.webFetch
+        ? 'TOOL: WEB FETCH IS ON. To read a web page, put one line in your reply: fetch:https://example.com\n' +
+          'You get the page text back in the next message. Use at most 2 fetches per request. Never invent page contents.\n'
+        : '') +
+      'Open file: ' + (activeFile || '(none)');
+  }
+
+  function extractFetches(text) {
+    var found = [];
+    String(text || '').replace(/^[ \t]*fetch:(https?:\/\/[^\s`]+)[ \t]*$/gm, function (match, url) {
+      if (found.indexOf(url) === -1 && found.length < 2) found.push(url);
+      return match;
+    });
+    return found;
+  }
+
+  function fetchPages(urls) {
+    return Promise.all(urls.map(function (url) {
+      return fetch('https://r.jina.ai/' + url, { headers: { 'Accept': 'text/plain' } })
+        .then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.text();
+        })
+        .then(function (body) {
+          var text = String(body || '').trim();
+          if (!text) throw new Error('empty page');
+          return { url: url, text: text.slice(0, 12000) };
+        })
+        .catch(function (error) {
+          return { url: url, text: '', error: readError(error) };
+        });
+    }));
+  }
+
+  function buildApiMessages() {
+    var messages = [{ role: 'system', content: systemPrompt() }];
+    chat.slice(-24).forEach(function (message) {
+      if (message.role !== 'user' && message.role !== 'assistant') return;
+      if (message.role === 'assistant' && !String(message.content || '').trim()) return;
+      messages.push({ role: message.role, content: message.content });
+    });
+    return messages;
+  }
+
+  function apiError(status, body) {
+    var detail = String(body || '').replace(/\s+/g, ' ').slice(0, 240);
+    var parsed = null;
+    try { parsed = JSON.parse(String(body || '')); } catch (error) { parsed = null; }
+    var said = parsed && parsed.error ? (parsed.error.message || parsed.error) : null;
+    if (said && typeof said === 'string') detail = said.slice(0, 240);
+    if (status === 401) return 'AUTH 401: the API key was rejected. Open CONFIG and check it.';
+    if (status === 402) return 'PAYMENT 402: this model needs credits. Use a free model such as openrouter/free, or add credits to the account.';
+    if (status === 404) return 'MODEL 404: that model name is not available. Open CONFIG and pick a current model.';
+    // OpenAI reports an empty balance as 429 insufficient_quota, and Anthropic as 400. Waiting will
+    // not fix either, so say what it is. Google's 429 says quota too, but means the free rate limit.
+    if (/insufficient_quota|credit_balance_exhausted|credit balance|no credits remaining/i.test(detail)) {
+      return 'NO CREDITS: the account has no balance for this model. Add credits, or use another provider.';
+    }
+    if (status === 429) return 'RATE LIMIT 429: the model is busy. Wait a minute, then send again.';
+    return 'HTTP ' + status + (detail ? ': ' + detail : '');
+  }
+
+  function streamLines(response, onLine) {
+    if (!response.body) throw new Error('NO STREAM BODY. A proxy may have blocked streaming.');
+    var reader = response.body.getReader();
+    var decoder = new TextDecoder();
+    var buffer = '';
+    function pump() {
+      return reader.read().then(function (result) {
+        if (result.done) return;
+        buffer += decoder.decode(result.value, { stream: true });
+        var lineEnd;
+        while ((lineEnd = buffer.indexOf('\n')) !== -1) {
+          var line = buffer.slice(0, lineEnd).replace(/\r$/, '');
+          buffer = buffer.slice(lineEnd + 1);
+          onLine(line);
+        }
+        return pump();
+      });
+    }
+    return pump();
+  }
+
+  // OpenAI and OpenRouter speak the same chat-completions stream.
+  function streamChatCompletions(url, headers, body, onDelta, signal) {
+    return fetch(url, {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify(body),
+      signal: signal
+    }).then(function (response) {
+      if (!response.ok) {
+        return response.text().then(function (detail) { throw new Error(apiError(response.status, detail)); });
+      }
+      return streamLines(response, function (line) {
+        line = line.trim();
+        if (!line || line.charAt(0) === ':' || line.indexOf('data:') !== 0) return;
+        var data = line.slice(5).trim();
+        if (data === '[DONE]') return;
+        var json;
+        try { json = JSON.parse(data); } catch (error) { return; }
+        if (json.error) throw new Error(json.error.message || 'Provider stream error.');
+        var delta = json.choices && json.choices[0] && json.choices[0].delta && json.choices[0].delta.content;
+        if (delta) onDelta(delta);
+      });
+    });
+  }
+
+  function streamOpenRouter(messages, onDelta, signal) {
+    return streamChatCompletions(
+      'https://openrouter.ai/api/v1/chat/completions',
+      { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + config.apiKey },
+      { model: config.orModel, messages: messages, stream: true },
+      onDelta,
+      signal
+    );
+  }
+
+  function streamOpenAI(messages, onDelta, signal) {
+    return streamChatCompletions(
+      'https://api.openai.com/v1/chat/completions',
+      { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + config.openaiKey },
+      { model: config.openaiModel, messages: messages, stream: true },
+      onDelta,
+      signal
+    ).catch(function (error) {
+      // OpenAI sends no CORS header on an error answer, so a rejected key looks like a dead
+      // network to the browser. Say what it really is instead of blaming CORS.
+      if (error && /Failed to fetch|NetworkError|Load failed|Network request failed/i.test(error.message || '')) {
+        error.message = 'OPENAI REFUSED THE CALL to ' + config.openaiModel + ' and the browser cannot read why (OpenAI hides error answers from other origins). Check the key and the model in CONFIG, then send again.';
+      }
+      throw error;
+    });
+  }
+
+  function streamGoogle(messages, onDelta, signal) {
+    var system = '';
+    var turns = [];
+    messages.forEach(function (message) {
+      if (message.role === 'system') {
+        system += (system ? '\n\n' : '') + message.content;
+        return;
+      }
+      turns.push({ role: message.role === 'assistant' ? 'model' : 'user', text: String(message.content == null ? '' : message.content) });
+    });
+    // Gemini wants turns in order and never two from the same side, so merge and trim like the
+    // Anthropic path. A failed send leaves two user prompts in chat.
+    var merged = [];
+    turns.forEach(function (turn) {
+      var last = merged[merged.length - 1];
+      if (last && last.role === turn.role) last.text += '\n\n' + turn.text;
+      else merged.push({ role: turn.role, text: turn.text });
+    });
+    turns = merged;
+    while (turns.length && turns[0].role !== 'user') turns.shift();
+    while (turns.length && turns[turns.length - 1].role === 'model') turns.pop();
+    if (!turns.length) turns.push({ role: 'user', text: '(empty)' });
+    var body = {
+      contents: turns.map(function (turn) { return { role: turn.role, parts: [{ text: turn.text }] }; })
+    };
+    if (system) body.systemInstruction = { parts: [{ text: system }] };
+    var model = String(config.googleModel || '').replace(/^models\//, '');
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) +
+      ':streamGenerateContent?alt=sse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.googleKey },
+      body: JSON.stringify(body),
+      signal: signal
+    }).then(function (response) {
+      if (!response.ok) {
+        return response.text().then(function (detail) { throw new Error(apiError(response.status, detail)); });
+      }
+      return streamLines(response, function (line) {
+        line = line.trim();
+        if (!line || line.indexOf('data:') !== 0) return;
+        var json;
+        try { json = JSON.parse(line.slice(5).trim()); } catch (error) { return; }
+        if (json.error) throw new Error(json.error.message || 'Google stream error.');
+        var parts = json.candidates && json.candidates[0] && json.candidates[0].content &&
+          json.candidates[0].content.parts;
+        if (!parts) return;
+        parts.forEach(function (part) {
+          // A thinking model sends its reasoning as extra parts. Show the answer only.
+          if (part && part.text && !part.thought) onDelta(part.text);
+        });
+      });
+    });
+  }
+
+  function streamAnthropic(messages, onDelta, signal) {
+    var system = '';
+    var turns = [];
+    messages.forEach(function (message) {
+      if (message.role === 'system') {
+        system += (system ? '\n\n' : '') + message.content;
+        return;
+      }
+      turns.push({ role: message.role, content: String(message.content == null ? '' : message.content) });
+    });
+    // Anthropic refuses a request that holds two turns from the same role, and a failed send leaves
+    // two user prompts in chat. Merge them so a retry after an error still goes out.
+    var merged = [];
+    turns.forEach(function (turn) {
+      var last = merged[merged.length - 1];
+      if (last && last.role === turn.role) last.content += '\n\n' + turn.content;
+      else merged.push({ role: turn.role, content: turn.content });
+    });
+    turns = merged;
+    while (turns.length && turns[0].role !== 'user') turns.shift();
+    while (turns.length && turns[turns.length - 1].role === 'assistant') turns.pop();
+    if (!turns.length) turns.push({ role: 'user', content: '(empty)' });
+    return fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': config.anthropicKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: config.anthropicModel,
+        max_tokens: 8000,
+        system: system,
+        messages: turns,
+        stream: true
+      }),
+      signal: signal
+    }).then(function (response) {
+      if (!response.ok) {
+        return response.text().then(function (detail) { throw new Error(apiError(response.status, detail)); });
+      }
+      return streamLines(response, function (line) {
+        line = line.trim();
+        if (!line || line.indexOf('data:') !== 0) return;
+        var data = line.slice(5).trim();
+        var json;
+        try { json = JSON.parse(data); } catch (error) { return; }
+        if (json.type === 'error') throw new Error((json.error && json.error.message) || 'Anthropic stream error.');
+        if (json.type === 'content_block_delta' && json.delta && json.delta.text) onDelta(json.delta.text);
+      });
+    });
+  }
+
+  var ollamaHelper = { win: null, token: '', seq: 0, ready: false, waiting: {} };
+
+  // Chrome refuses a call from this data: iframe to localhost, and no setting changes that. The
+  // helper is a normal page on the site: it can ask for local network access once, then pass the
+  // stream back here with postMessage. The app stays on data: and the helper is not a proxy for
+  // anything but loopback.
+  function openOllamaHelper() {
+    // A second press must not mint a token the open window does not know.
+    if (ollamaHelper.win && !ollamaHelper.win.closed) {
+      try { ollamaHelper.win.focus(); } catch (error) {}
+      addChatNote('THE OLLAMA HELPER WINDOW IS ALREADY OPEN · CLICK ALLOW THERE');
+      return;
+    }
+    var token = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    var win = window.open(LIVE_URL + 'ollama.html#t=' + token + '&e=' + encodeURIComponent(config.ollamaEndpoint || ''),
+      'hb-ollama-helper', 'width=460,height=640');
+    if (!win) {
+      toast('POPUP BLOCKED\nAllow popups for this page, then press OPEN OLLAMA HELPER again.', 'warn');
+      return;
+    }
+    ollamaHelper.win = win;
+    ollamaHelper.token = token;
+    ollamaHelper.ready = false;
+    config.ollamaHelper = true;
+    config.provider = 'ollama';
+    byId('cfg-ol-helper').checked = true;
+    updateProviderLabel();
+    addChatNote('OLLAMA HELPER OPENED · CLICK ALLOW IN THAT WINDOW');
+    setStatus('OLLAMA HELPER · WAITING FOR ALLOW', 'warn');
+  }
+
+  function streamOllamaViaHelper(messages, onDelta, signal) {
+    return new Promise(function (resolve, reject) {
+      var win = ollamaHelper.win;
+      if (!win || win.closed) {
+        reject(new Error('THE OLLAMA HELPER WINDOW IS CLOSED. Open CONFIG, press OPEN OLLAMA HELPER, then click ALLOW in that window.'));
+        return;
+      }
+      if (!ollamaHelper.ready) {
+        reject(new Error('THE OLLAMA HELPER IS NOT READY. Click ALLOW in its window, then send again.'));
+        return;
+      }
+      var id = 'r' + (++ollamaHelper.seq);
+      var settled = false;
+      var watch = setInterval(function () {
+        if (win.closed) finish(reject, new Error('THE OLLAMA HELPER WINDOW CLOSED.'));
+      }, 1000);
+      function finish(fn, value) {
+        if (settled) return;
+        settled = true;
+        clearInterval(watch);
+        delete ollamaHelper.waiting[id];
+        fn(value);
+      }
+      ollamaHelper.waiting[id] = {
+        onDelta: onDelta,
+        resolve: function () { finish(resolve); },
+        reject: function (error) { finish(reject, error); }
+      };
+      function abort() {
+        if (settled) return;
+        try { win.postMessage({ hb: 1, token: ollamaHelper.token, type: 'abort', id: id }, '*'); } catch (error) {}
+        var error = new Error('Aborted');
+        error.name = 'AbortError';
+        finish(reject, error);
+      }
+      if (signal) {
+        if (signal.aborted) { abort(); return; }
+        signal.addEventListener('abort', abort);
+      }
+      win.postMessage({
+        hb: 1, token: ollamaHelper.token, type: 'chat', id: id,
+        endpoint: config.ollamaEndpoint, model: config.ollamaModel, messages: messages
+      }, '*');
+    });
+  }
+
+  function streamOllama(messages, onDelta, signal) {
+    if (config.ollamaHelper) return streamOllamaViaHelper(messages, onDelta, signal);
+    return fetch(config.ollamaEndpoint + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: config.ollamaModel, messages: messages, stream: true }),
+      signal: signal
+    }).then(function (response) {
+      if (!response.ok) {
+        return response.text().then(function (body) { throw new Error(apiError(response.status, body)); });
+      }
+      if (!response.body) throw new Error('NO STREAM BODY. A proxy may have blocked streaming.');
+      var reader = response.body.getReader();
+      var decoder = new TextDecoder();
+      var buffer = '';
+      function handleLine(line) {
+        line = line.trim();
+        if (!line) return false;
+        var json;
+        try { json = JSON.parse(line); } catch (error) { return false; }
+        if (json.error) throw new Error(json.error);
+        var delta = json.message && json.message.content;
+        if (delta) onDelta(delta);
+        return !!json.done;
+      }
+      function pump() {
+        return reader.read().then(function (result) {
+          if (result.done) {
+            // A proxy can drop the trailing newline. Read the last line before giving up,
+            // or the whole reply is lost and the message shows as empty.
+            handleLine(buffer);
+            return;
+          }
+          buffer += decoder.decode(result.value, { stream: true });
+          var lineEnd;
+          while ((lineEnd = buffer.indexOf('\n')) !== -1) {
+            var line = buffer.slice(0, lineEnd);
+            buffer = buffer.slice(lineEnd + 1);
+            if (handleLine(line)) return;
+          }
+          return pump();
+        });
+      }
+      return pump();
+    });
+  }
+
+  function readError(error) {
+    if (!error) return 'UNKNOWN ERROR';
+    var message = error.message || String(error);
+    if (/Failed to fetch|NetworkError|Load failed|Network request failed/i.test(message)) {
+      var hint = 'Cannot reach the endpoint. Check the connection and CORS.';
+      if (config.provider === 'ollama') {
+        hint += ' For Ollama, start it with OLLAMA_ORIGINS="*". In Chrome, turn on USE A HELPER WINDOW FOR LOCAL OLLAMA in CONFIG and click ALLOW.';
+      }
+      return message + '\n' + hint;
+    }
+    return message;
+  }
+
+  function updateChatState() {
+    var state = byId('chat-state');
+    state.textContent = streaming ? 'STREAMING' : 'IDLE';
+    state.className = 'chat-state' + (streaming ? ' live' : '');
+    var send = byId('btn-send');
+    if (streaming) {
+      send.textContent = 'STOP';
+      send.classList.add('danger');
+    } else {
+      send.textContent = 'SEND >';
+      send.classList.remove('danger');
+    }
+  }
+
+  function sendMessage() {
+    if (streaming) {
+      if (streamAbort) streamAbort.abort();
+      return;
+    }
+    var input = byId('chat-input');
+    var text = input.value.trim();
+    if (!text) { toast('TYPE A MESSAGE FIRST', 'warn'); return; }
+    if (!configured()) {
+              toast('CONFIG REQUIRED\nAdd a provider key, or choose Ollama.', 'warn');
+      openConfig();
+      return;
+    }
+    commitActive(true);
+    fetchedThisTurn = {};
+    chat.push({ role: 'user', content: text });
+    addMessageNode('user', text);
+    input.value = '';
+    closeMentions();
+    sendRound(text, 0);
+  }
+
+  function sendRound(text, round) {
+    var chainBusy = false;
+    var assistant = { role: 'assistant', content: '' };
+    chat.push(assistant);
+    var node = addMessageNode('assistant', '');
+    var apiMessages = buildApiMessages();
+    if (text && apiMessages.length > 1) {
+      apiMessages[apiMessages.length - 1].content = expandMentions(text);
+    }
+    streaming = true;
+    streamAbort = new AbortController();
+    updateChatState();
+    setStatus('STREAMING RESPONSE...', 'warn');
+    var pumpQueued = false;
+    function pumpUi() {
+      if (pumpQueued) return;
+      pumpQueued = true;
+      requestAnimationFrame(function () {
+        pumpQueued = false;
+        node.body.textContent = displayAgentText(assistant.content, false);
+        scrollChat();
+      });
+    }
+    var streams = { ollama: streamOllama, anthropic: streamAnthropic, openai: streamOpenAI, google: streamGoogle };
+    var streamFn = streams[config.provider] || streamOpenRouter;
+    var request = streamFn(apiMessages, function (delta) { assistant.content += delta; pumpUi(); }, streamAbort.signal);
+
+    request.then(function () {
+      var finalText = assistant.content;
+      var fetches = (config.webFetch && round < 2) ? extractFetches(finalText).filter(function (url) { return !fetchedThisTurn[url]; }) : [];
+      if (fetches.length) {
+        node.body.textContent = displayAgentText(finalText, true);
+        setStatus('FETCHING ' + fetches.length + ' PAGE' + (fetches.length === 1 ? '' : 'S') + '...', 'warn');
+        chainBusy = true;
+        addChatNote('FETCH ' + fetches.join('  ·  '));
+        fetchPages(fetches).then(function (pages) {
+          pages.forEach(function (page) {
+            if (page.error) {
+              addChatNote('FETCH FAILED · ' + page.url + ' · ' + page.error);
+              chat.push({ role: 'user', content: 'FETCH FAILED for ' + page.url + ': ' + page.error + '\nTell the user the page could not be read.' });
+            } else {
+              fetchedThisTurn[page.url] = true;
+              addChatNote('FETCHED ' + page.url + ' · ' + page.text.length + ' CHARS');
+              chat.push({
+                role: 'user',
+                content: 'PAGE TEXT FROM ' + page.url + '\n\n' + page.text +
+                  '\n\n---\nNow finish the task. Put every file in a write:path block. Do not fetch this page again.'
+              });
+            }
+          });
+          setTimeout(function () { sendRound(null, round + 1); }, 0);
+        });
+        return;
+      }
+      var applied = finalText.trim() ? applyAgentWrites(finalText) : [];
+      node.body.textContent = displayAgentText(finalText, true) || '[EMPTY RESPONSE]';
+      if (!finalText.trim()) assistant.content = '[EMPTY RESPONSE]';
+      if (applied.length) {
+        var files = document.createElement('div');
+        files.className = 'msg-files';
+        files.textContent = '» WROTE ' + applied.join('  ·  ');
+        node.wrap.appendChild(files);
+        setStatus('AGENT WROTE ' + applied.length + ' FILE' + (applied.length === 1 ? '' : 'S'), 'ok');
+        toast('AGENT WROTE\n' + applied.join('\n'), 'ok');
+      } else {
+        if (((finalText.match(/```/g) || []).length % 2) === 1 && /```write:/.test(finalText)) {
+          addChatNote('REPLY CUT OFF · the last write block never closed, so nothing was written. A limit or a dropped stream stops a long file. Ask again and keep the file small, or split the work.');
+        } else if (/```/.test(finalText)) {
+          addChatNote('NO FILES CHANGED · that reply used code fences, not write:path blocks. Ask again and say: use write:path blocks.');
+        }
+        setStatus('RESPONSE COMPLETE', 'ok');
+      }
+      scrollChat();
+    }).catch(function (error) {
+      if (error && error.name === 'AbortError') {
+        if (assistant.content) {
+          assistant.content += '\n\n[STREAM STOPPED]';
+          node.body.textContent = displayAgentText(assistant.content, true);
+        } else {
+          chat.pop();
+          node.wrap.remove();
+        }
+        setStatus('STREAM STOPPED', 'warn');
+        toast('STREAM STOPPED', 'warn');
+        return;
+      }
+      if (assistant.content.trim()) {
+        // Keep what arrived on screen. A mid-stream failure (the Ollama runner can stop) used
+        // to hide the partial reply while it stayed in the chat history.
+        assistant.content += '\n\n[STREAM FAILED]';
+        node.body.textContent = displayAgentText(assistant.content, true);
+      } else {
+        chat.pop();
+        node.wrap.remove();
+      }
+      // Put the prompt back so a failed send is one click away from a retry.
+      if (text && !byId('chat-input').value.trim()) byId('chat-input').value = text;
+      addChatError('AGENT ERROR\n' + readError(error));
+      setStatus('AGENT ERROR', 'err');
+      toast('AGENT ERROR\n' + readError(error), 'err');
+      scrollChat();
+    }).finally(function () {
+      if (chainBusy) { updateChatState(); return; }
+      streaming = false;
+      streamAbort = null;
+      updateChatState();
+    });
+  }
+
+  /* ---------- exports ---------- */
+  function downloadFile(name, content, type) {
+    var blob = new Blob([content], { type: type || 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    return blob.size;
+  }
+
+  function resolveRelative(reference) {
+    if (!reference || /^(?:[a-z]+:)?\/\//i.test(reference) || /^(?:data|blob|mailto|tel):/i.test(reference) || reference.charAt(0) === '#') return null;
+    var clean = reference.split('#')[0].split('?')[0];
+    if (!clean) return null;
+    var parts = [];
+    clean.replace(/^\/+/, '').split('/').forEach(function (part) {
+      if (!part || part === '.') return;
+      if (part === '..') parts.pop();
+      else parts.push(part);
+    });
+    return parts.join('/');
+  }
+
+  function getAttr(tag, name) {
+    var regex = new RegExp('\\b' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i');
+    var match = tag.match(regex);
+    if (!match) return '';
+    return match[1] !== undefined ? match[1] : match[2] !== undefined ? match[2] : match[3];
+  }
+
+  function bundleProject() {
+    if (!has(vfs, 'index.html')) throw new Error('No index.html in the VFS root. Add one first.');
+    var html = vfs['index.html'];
+    var inlined = [];
+    var skipped = [];
+    html = html.replace(/<link\b[^>]*>/gi, function (tag) {
+      var rel = getAttr(tag, 'rel').toLowerCase();
+      if (rel.indexOf('stylesheet') === -1) return tag;
+      var href = getAttr(tag, 'href');
+      var path = resolveRelative(href);
+      if (!path) return tag;
+      if (!has(vfs, path)) { skipped.push(path); return tag; }
+      inlined.push(path);
+      var media = getAttr(tag, 'media');
+      var open = media ? '<style media="' + media + '">' : '<style>';
+      return open + '\n' + String(vfs[path]).replace(/<\/style/gi, '<\\/style') + '\n</style>';
+    });
+    html = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, function (tag, attrs) {
+      var src = getAttr(tag, 'src');
+      if (!src) return tag;
+      var path = resolveRelative(src);
+      if (!path) return tag;
+      if (!has(vfs, path)) { skipped.push(path); return tag; }
+      inlined.push(path);
+      var clean = attrs
+        .replace(/\s+src\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, '')
+        .replace(/\s+integrity\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, '')
+        .replace(/\s+crossorigin(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/i, '');
+      return '<script' + clean + '>\n' + String(vfs[path]).replace(/<\/script/gi, '<\\/script') + '\n<\/script>';
+    });
+    return { html: html, inlined: inlined, skipped: skipped };
+  }
+
+  function doBundle() {
+    commitActive(true);
+    try {
+      var result = bundleProject();
+      var size = downloadFile('bundle.html', result.html, 'text/html;charset=utf-8');
+      setStatus('BUNDLED ' + fmtBytes(size) + ' · ' + result.inlined.length + ' INLINED', 'ok');
+      toast('BUNDLE READY · ' + fmtBytes(size) + '\n' + result.inlined.length + ' file(s) inlined' + (result.skipped.length ? '\nSkipped: ' + result.skipped.join(', ') : ''), 'ok');
+    } catch (error) {
+      setStatus('BUNDLE FAILED', 'err');
+      toast(error.message, 'err');
+    }
+  }
+
+  function buildCloneHtml() {
+    commitActive(true);
+    var payload = {
+      format: 'hummingbird.v1',
+      createdAt: new Date().toISOString(),
+      vfs: JSON.parse(JSON.stringify(vfs)),
+      chat: chat.map(function (message) { return { role: message.role, content: message.content }; }),
+      config: {
+        provider: config.provider,
+        orModel: config.orModel,
+        ollamaEndpoint: config.ollamaEndpoint,
+        ollamaModel: config.ollamaModel,
+        googleModel: config.googleModel
+      },
+      activeFile: activeFile
+    };
+    var json = JSON.stringify(payload).replace(/</g, '\\u003c');
+    // Work on a DOM copy. Never regex-delete from the serialized string: the app's own
+    // script text contains tag-like strings, and a match can eat the live script.
+    var clone = document.documentElement.cloneNode(true);
+    var oldBoot = clone.querySelector('#hb-boot');
+    if (oldBoot) oldBoot.remove();
+    // Keep the clone offline: drop host or extension scripts and remote styles.
+    Array.prototype.forEach.call(clone.querySelectorAll('script[src]'), function (node) { node.remove(); });
+    Array.prototype.forEach.call(clone.querySelectorAll('link[href]'), function (node) {
+      var href = node.getAttribute('href') || '';
+      if (/^(?:https?:)?\/\//i.test(href)) node.remove();
+    });
+    var bootTag = '<script type="application/json" id="hb-boot">' + json + '<\/script>';
+    var html = '<!DOCTYPE html>\n' + clone.outerHTML;
+    // Use the last body close: the app source itself contains the text '</body>'.
+    var close = html.lastIndexOf('</body>');
+    if (close !== -1) html = html.slice(0, close) + bootTag + '\n' + html.slice(close);
+    else html = html + bootTag;
+    return html;
+  }
+
+  function doClone() {
+    try {
+      var html = buildCloneHtml();
+      var size = downloadFile('hummingbird-clone.html', html, 'text/html;charset=utf-8');
+      setStatus('CLONE SAVED · ' + fmtBytes(size), 'ok');
+      toast('CLONE SAVED · ' + fmtBytes(size) + '\nOpen the file to restore files and chat.\nThe API key is not included.', 'ok');
+    } catch (error) {
+      setStatus('CLONE FAILED', 'err');
+      toast(error.message, 'err');
+    }
+  }
+
+  /* ---------- restore ---------- */
+  function restoreFromPayload(payload) {
+    if (!payload || payload.format !== 'hummingbird.v1' || !payload.vfs || typeof payload.vfs !== 'object') return false;
+    var restored = {};
+    Object.keys(payload.vfs).forEach(function (key) {
+      var path = normalizePath(key);
+      if (isValidPath(path) && typeof payload.vfs[key] === 'string') restored[path] = payload.vfs[key];
+    });
+    if (!Object.keys(restored).length) return false;
+    vfs = restored;
+    chat = Array.isArray(payload.chat) ? payload.chat.filter(function (message) {
+      return message && (message.role === 'user' || message.role === 'assistant') && typeof message.content === 'string';
+    }).slice(-200) : [];
+    var incoming = payload.config || {};
+    if (['ollama', 'openrouter', 'anthropic', 'openai', 'google'].indexOf(incoming.provider) !== -1) config.provider = incoming.provider;
+    if (typeof incoming.orModel === 'string') config.orModel = incoming.orModel;
+    if (typeof incoming.ollamaModel === 'string') config.ollamaModel = incoming.ollamaModel;
+    if (typeof incoming.ollamaEndpoint === 'string') config.ollamaEndpoint = incoming.ollamaEndpoint;
+    if (typeof incoming.googleModel === 'string') config.googleModel = incoming.googleModel;
+    config.apiKey = '';
+    activeFile = typeof payload.activeFile === 'string' && has(restored, payload.activeFile)
+      ? payload.activeFile
+      : (has(restored, 'index.html') ? 'index.html' : Object.keys(restored).sort()[0]);
+    restoredSession = true;
+    return true;
+  }
+
+  function readRestorePayload() {
+    var tag = byId('hb-boot');
+    if (!tag || !tag.textContent.trim()) return null;
+    try { return JSON.parse(tag.textContent); } catch (error) { return null; }
+  }
+
+  /* ---------- boot ---------- */
+  function startApp() {
+    byId('boot-screen').hidden = true;
+    byId('app').hidden = false;
+    document.body.classList.add('running');
+    var target = activeFile;
+    if (!target) {
+      target = has(vfs, 'index.html') ? 'index.html' : (Object.keys(vfs).sort()[0] || null);
+    }
+    activeFile = null;
+    openFile(target);
+    if (!activeFile) {
+      byId('editor').disabled = true;
+      byId('editor').value = '';
+      updateGutter();
+      updateTab();
+    }
+    renderChat();
+    updateProviderLabel();
+    updateChatState();
+    updateMeta();
+  }
+
+  function boot() {
+    if (booting) return;
+    booting = true;
+    if (autoBootTimer) { clearTimeout(autoBootTimer); autoBootTimer = null; }
+    var screen = byId('boot-screen');
+    byId('boot-menu').hidden = true;
+    byId('boot-foot').hidden = true;
+    byId('boot-note').hidden = true;
+    var logNode = byId('boot-log');
+    logNode.hidden = false;
+    logNode.textContent = '';
+    var lines = [
+      'HUMMINGBIRD BIOS v1.1 .......... OK',
+      'CMOS CLOCK ..................... ' + new Date().toISOString().slice(0, 10),
+      'MOUNTING VFS ................... ' + Object.keys(vfs).length + ' FILES',
+      'PERSISTENCE LAYER .............. NONE',
+      'TRACE LAYER .................... NONE',
+      'INFERENCE ROUTER ............... ' + (configured() ? 'READY' : 'STANDBY'),
+      'CSP SANDBOX .................... NULL ORIGIN',
+      'STARTING WORKSPACE ............. OK'
+    ];
+    var lean = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var index = 0;
+    var timer = setInterval(function () {
+      if (index >= lines.length) {
+        clearInterval(timer);
+        setTimeout(function () {
+          startApp();
+          screen.hidden = true;
+          setStatus('READY · ' + Object.keys(vfs).length + ' FILES IN RAM');
+        }, lean ? 0 : 140);
+        return;
+      }
+      logNode.textContent += lines[index] + '\n';
+      index++;
+    }, lean ? 0 : 45);
+    screen.addEventListener('click', function skipBoot(event) {
+      if (event.target.closest('button, a')) return;
+      screen.hidden = true;
+      clearInterval(timer);
+      startApp();
+      screen.removeEventListener('click', skipBoot);
+    });
+  }
+
+  /* ---------- events ---------- */
+  function wireEvents() {
+    byId('boot-enter').addEventListener('click', function (event) { event.stopPropagation(); boot(); });
+    byId('boot-about').addEventListener('click', function (event) {
+      event.stopPropagation();
+      byId('help-modal').hidden = false;
+    });
+    byId('boot-screen').addEventListener('click', function (event) {
+      if (event.target.closest('button, a')) return;
+      boot();
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (!byId('boot-screen').hidden && !booting && event.key === 'Enter') {
+        boot();
+        return;
+      }
+      if (event.key === 'Escape') {
+        if (!byId('mention-menu').hidden) { closeMentions(); return; }
+        if (!byId('preview-pane').hidden) { closePreview(); return; }
+        if (!byId('config-modal').hidden) { closeConfig(); return; }
+        if (!byId('github-modal').hidden) { ghClose(); return; }
+        if (!byId('help-modal').hidden) { byId('help-modal').hidden = true; return; }
+        if (!byId('dialog').hidden) { finishDialog(null); return; }
+        document.body.classList.remove('files-open');
+      }
+    });
+
+    wireTheme();
+    wirePreview();
+    wireGithub();
+    byId('btn-help').addEventListener('click', function () { byId('help-modal').hidden = false; });
+    byId('help-close').addEventListener('click', function () { byId('help-modal').hidden = true; });
+    byId('help-modal').addEventListener('click', function (event) {
+      if (event.target === byId('help-modal')) byId('help-modal').hidden = true;
+    });
+
+    byId('btn-config').addEventListener('click', openConfig);
+    byId('config-close').addEventListener('click', closeConfig);
+    byId('cfg-cancel').addEventListener('click', closeConfig);
+    byId('config-modal').addEventListener('click', function (event) {
+      if (event.target === byId('config-modal')) closeConfig();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-provider]'), function (button) {
+      button.addEventListener('click', function () { setDraftProvider(button.dataset.provider); });
+    });
+    byId('cfg-save').addEventListener('click', saveConfig);
+    byId('ol-helper').addEventListener('click', openOllamaHelper);
+    window.addEventListener('message', function (event) {
+      var data = event.data;
+      if (!data || data.hb !== 1 || data.token !== ollamaHelper.token) return;
+      if (event.source !== ollamaHelper.win) return;
+      if (data.type === 'ready') {
+        ollamaHelper.ready = true;
+        if (data.endpoint) config.ollamaEndpoint = data.endpoint;
+        if (data.models && data.models.length && data.models.indexOf(config.ollamaModel) === -1) {
+          config.ollamaModel = data.models[0];
+        }
+        updateProviderLabel();
+        addChatNote('OLLAMA HELPER READY · ' + (data.models || []).length + ' MODELS AT ' + config.ollamaEndpoint);
+        setStatus('OLLAMA READY VIA HELPER', 'ok');
+        toast('OLLAMA HELPER READY\nUsing ' + config.ollamaModel, 'ok');
+        return;
+      }
+      var pending = ollamaHelper.waiting[data.id];
+      if (!pending) return;
+      if (data.type === 'chunk') pending.onDelta(data.text);
+      else if (data.type === 'done') pending.resolve();
+      else if (data.type === 'error') pending.reject(new Error(data.message || 'The helper reported an error.'));
+    });
+    byId('cfg-clear').addEventListener('click', function () {
+      byId('cfg-or-key').value = '';
+      config.apiKey = '';
+      updateProviderLabel();
+      toast('KEY CLEARED', 'warn');
+    });
+
+    byId('btn-new').addEventListener('click', createFile);
+    byId('btn-rename').addEventListener('click', renameFile);
+    byId('btn-delete').addEventListener('click', deleteFile);
+    byId('btn-upload').addEventListener('click', function () { byId('file-input').click(); });
+    byId('file-input').addEventListener('change', function (event) { handleFolderInput(event.target.files); });
+    byId('btn-save').addEventListener('click', function () { commitActive(false); });
+    byId('btn-bundle').addEventListener('click', doBundle);
+    byId('btn-clone').addEventListener('click', doClone);
+    byId('btn-files').addEventListener('click', function () { document.body.classList.toggle('files-open'); });
+    byId('files-backdrop').addEventListener('click', function () { document.body.classList.remove('files-open'); });
+
+    byId('file-tree').addEventListener('click', function (event) {
+      var file = event.target.closest('[data-file]');
+      if (file) { openFile(file.dataset.file); document.body.classList.remove('files-open'); return; }
+      var dir = event.target.closest('[data-dir]');
+      if (dir) {
+        if (collapsed.has(dir.dataset.dir)) collapsed.delete(dir.dataset.dir);
+        else collapsed.add(dir.dataset.dir);
+        renderTree();
+      }
+    });
+
+    var sidebar = byId('sidebar');
+    var dragDepth = 0;
+    sidebar.addEventListener('dragenter', function (event) {
+      event.preventDefault();
+      dragDepth++;
+      sidebar.classList.add('dropping');
+    });
+    sidebar.addEventListener('dragover', function (event) {
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    });
+    sidebar.addEventListener('dragleave', function () {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) sidebar.classList.remove('dropping');
+    });
+    sidebar.addEventListener('drop', function (event) {
+      event.preventDefault();
+      dragDepth = 0;
+      sidebar.classList.remove('dropping');
+      handleDrop(event);
+    });
+
+    var editor = byId('editor');
+    editor.addEventListener('input', onEditorInput);
+    editor.addEventListener('keydown', onEditorKey);
+    editor.addEventListener('scroll', function () { byId('gutter').scrollTop = editor.scrollTop; });
+    editor.addEventListener('click', updatePos);
+    editor.addEventListener('keyup', updatePos);
+
+    var dialogInput = byId('dialog-input');
+    dialogInput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        finishDialog(dialogInput.value.trim());
+      }
+    });
+    byId('dialog-ok').addEventListener('click', function () {
+      var input = byId('dialog-input');
+      finishDialog(byId('dialog-label').hidden ? true : input.value.trim());
+    });
+    byId('dialog-cancel').addEventListener('click', function () { finishDialog(null); });
+    byId('dialog').addEventListener('click', function (event) {
+      if (event.target === byId('dialog')) finishDialog(null);
+    });
+
+    var chatInput = byId('chat-input');
+    chatInput.addEventListener('input', updateMentions);
+    chatInput.addEventListener('click', updateMentions);
+    chatInput.addEventListener('keydown', function (event) {
+      if (mentionState.open) {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          mentionState.index = (mentionState.index + 1) % mentionState.items.length;
+          renderMentions();
+          return;
+        }
+        if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          mentionState.index = (mentionState.index - 1 + mentionState.items.length) % mentionState.items.length;
+          renderMentions();
+          return;
+        }
+        if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) {
+          event.preventDefault();
+          chooseMention(mentionState.items[mentionState.index]);
+          return;
+        }
+        if (event.key === 'Tab') {
+          event.preventDefault();
+          chooseMention(mentionState.items[mentionState.index]);
+          return;
+        }
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closeMentions();
+          return;
+        }
+      }
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        sendMessage();
+      }
+    });
+    chatInput.addEventListener('blur', function () { setTimeout(closeMentions, 120); });
+
+    byId('mention-menu').addEventListener('mousedown', function (event) {
+      var item = event.target.closest('[data-path]');
+      if (!item) return;
+      event.preventDefault();
+      chooseMention(item.dataset.path);
+    });
+    byId('btn-send').addEventListener('click', sendMessage);
+    byId('btn-clear-chat').addEventListener('click', function () {
+      if (streaming) { toast('STOP THE STREAM FIRST', 'warn'); return; }
+      if (!chat.length) { toast('CHAT IS EMPTY'); return; }
+      chat = [];
+      renderChat();
+      setStatus('CHAT CLEARED');
+    });
+  }
+
+  /* ---------- init ---------- */
+  function init() {
+    byId('ascii-logo').textContent = LOGO.join('\n');
+    var payload = readRestorePayload();
+    if (payload) restoreFromPayload(payload);
+    if (!Object.keys(vfs).length) seedVFS();
+    wireEvents();
+    updateMeta();
+    renderTree();
+    updateTab();
+    updatePos();
+    updateGutter();
+    if (restoredSession) {
+      startApp();
+      addChatNote('SNAPSHOT RESTORED · FILES AND CHAT ARE BACK · THE API KEY IS NOT INCLUDED');
+      setStatus('RESTORED ' + Object.keys(vfs).length + ' FILES', 'warn');
+      setTimeout(function () { toast('WORKSPACE RESTORED\nRe-enter your API key in CONFIG.', 'ok'); }, 240);
+    } else {
+      byId('boot-screen').hidden = false;
+      byId('app').hidden = true;
+      autoBootTimer = setTimeout(boot, 220);
+      setTimeout(probeOllama, 900);
+      setTimeout(checkForUpdate, 1800);
+    }
+    byId('editor').disabled = activeFile === null;
+  }
+
+  window.HB = {
+    version: VERSION,
+    getVfs: function () { return JSON.parse(JSON.stringify(vfs)); },
+    getConfig: function () {
+      return {
+        provider: config.provider,
+        orModel: config.orModel,
+        ollamaModel: config.ollamaModel,
+        ollamaEndpoint: config.ollamaEndpoint,
+        ollamaHelper: !!config.ollamaHelper,
+        googleModel: config.googleModel,
+        hasKey: !!config.apiKey
+      };
+    },
+    checkForUpdate: checkForUpdate,
+    applyAgentWrites: applyAgentWrites,
+    bundleProject: bundleProject,
+    buildCloneHtml: buildCloneHtml,
+    expandMentions: expandMentions,
+    openFile: openFile
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

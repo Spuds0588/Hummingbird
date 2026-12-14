@@ -1,8 +1,10 @@
 # Hummingbird v1 — task list
 
-Status: v1.0.0 shipped on 2026-12-14. Repo-only.
+Status: v1.0.0 shipped on 2026-12-14. Repo plus GitHub Pages.
 All Phase 1-5 features live in `index.html` (one file, no runtime dependencies).
 The Freebuff Sites deployment was taken down at the owner's request.
+GitHub Pages serves `index.html` from `main` as the home, install, and sales page.
+The public page does not run the app. The bookmarklet is the only way to start the app, and the app source is `src/app.txt`.
 
 ## Phase 0 — Setup
 - [x] Read `Master Dev Doc.md`, `README.md`, `LICENSE`.
@@ -56,6 +58,94 @@ The Freebuff Sites deployment was taken down at the owner's request.
 - [ ] 6.6 Push to GitHub. Blocked: this workspace has no GitHub credentials.
       Add a repo-scoped token, then run `git push origin main`.
 
+## Phase 7 — Public home page (GitHub Pages)
+- [x] 7.1 Vector logo: one triangle SVG mark in `assets/logo.svg`, clear at 16-512 px. Replaces the broken small ASCII versions.
+- [x] 7.2 Inline SVG favicon data URI in the app, so the file stays external-asset free.
+- [x] 7.3 `assets/social-card.png` (1200x630) for link previews.
+- [x] 7.4 Installer page: the block-letter banner is gone; it shows the triangle logo and links the live page.
+- [x] 7.5 SEO head: title, description, keywords, author, robots, theme colour, canonical, Open Graph, Twitter card.
+- [x] 7.6 AEO: JSON-LD graph with `WebSite`, `Organization`, `SoftwareApplication`, `HowTo`, `FAQPage`.
+- [x] 7.7 Static copy on the start screen: what it is, what it does, install steps, six FAQ answers.
+      No JavaScript is needed to read it. Clicking the copy or a link does not boot the session.
+- [x] 7.8 Smoke test covers the metadata, the structured data, the logo assets, and the installer.
+- [x] 7.9 README: logo image, live page link, asset map.
+
+## Phase 8 — Sales page, no hosted app
+- [x] 8.1 Split the app from the page: the IDE is `src/app.html`; `home.html` is the page source; `build.js` makes `index.html`.
+- [x] 8.2 Took the boot session out of the hero. The page installs the app and never starts one.
+      The build fails if the page ever holds app markup.
+- [x] 8.3 Hero sells the product: one-line value claim, then INSTALL (primary), COPY SCRIPT, and LEARN MORE (secondary).
+- [x] 8.4 Page sections: why ephemeral, install steps, screenshots, feature list, FAQ.
+- [x] 8.5 Screenshots captured from a real Chromium session of the app (`assets/shots/`), not mockups.
+- [x] 8.6 Contrast: page body 16:1, headings 19:1, small labels 11:1. App text also lifted
+      (`--fg`, `--dim`, `--dimmer`). The smoke test computes the WCAG ratio.
+- [x] 8.7 Smoke suite rewritten for the split: app rules on `src/app.html`, page and metadata on `index.html`.
+- [x] 8.8 Docs updated: README, AGENTS.md (contrast and no-app-page rules), history.
+- [x] 8.9 Bookmarklet only. The app source moved to `src/app.html`; `_config.yml` keeps `src/` off the
+      published site; `dist/` no longer holds an app copy. No download, no offline app, no second path.
+- [x] 8.10 Hero tagline: "A whole IDE in one bookmark. Leave no trace when you are done."
+      Support line: there when you need it, gone when you don't; no bloat, no tracking, no permission fights.
+- [x] 8.11 Hero action is TRY IT NOW, which jumps to the install section. INSTALL and COPY SCRIPT
+      live in that section, not in the hero.
+- [x] 8.12 Style rule: no eyebrow, chips, stats, captions, or small labels around the hero.
+      The smoke test fails if any return.
+- [x] 8.14 The bookmarklet is named for what it does: the button reads `🐦 HUMMINGBIRD IDE`, and the
+      browser copies that name into the bookmarks bar. No "Install" label, no bare glyph.
+- [x] 8.15 Two inline SVG drawings in the install section: drag the button onto the bookmarks bar,
+      then click the bookmark to open the IDE in a new tab. Styled in the page palette, labelled for
+      screen readers, stacked on mobile.
+- [x] 8.34 GitHub takes a personal access token. Device flow and the relay are gone; nothing deploys.
+- [x] 8.33 Drop the scanlines, vignette, text glows and backdrop blur from the IDE. Page keeps them.
+- [x] 8.32 Header is the mark alone. Version chip dropped from the header; the footer keeps it.
+- [x] 8.31 Version check: reads version.json after boot and shows one quiet footer line. Version 1.1.0.
+- [x] 8.30 Relay URL baked at build time, so no user pastes it. One deploy, then sign in with a code.
+- [x] 8.29 Contrast pass on the IDE: white text, neon accents, lighter panels, weaker scanlines,
+      bigger base font. Theme engine targets 10:1.
+- [x] 8.36 Ollama helper page (`ollama.html`). Chrome blocks a page from calling localhost, so the
+      app opens this static page on the site in a popup. It asks for local network access once,
+      then passes the model stream back with `postMessage`. Loopback only, opener only, token
+      checked, and nothing runs until the ALLOW click. The app sends its endpoint, a send before
+      ALLOW fails at once, and a second OPEN reuses the live window. Tested in headless Chrome with
+      the helper served from loopback: 42k `@file`, Unicode, wrong-port fallback, a foreign tab,
+      a closed window, and stop then resend. The real https prompt is untested until the page is
+      deployed.
+- [x] 8.35 Google (Gemini) provider. Key in the `x-goog-api-key` header, SSE from
+      `:streamGenerateContent?alt=sse`, thinking parts skipped. Tested live with a real key: reply,
+      file write, second turn, and a rejected key. Google echoes the origin, so the turn order is
+      merged the same way as Anthropic.
+- [x] 8.28 Header mark is the inline logo, not the `▚` character that shows as a box on Windows.
+      The app is now limited to glyphs every monospace font carries.
+- [x] 8.27 Checked the size claim: two single-file IDEs are smaller, so the hero says "very small
+      agentic IDE" and the README carries the measured numbers.
+- [x] 8.26 Theme picker in CONFIG: accent hex input, optional background, derived palette, contrast guard.
+- [x] 8.25 PREVIEW panel: runs the bundle in a sandboxed frame, with RELOAD and TAB.
+- [x] 8.24 GitHub push through a stateless relay and the device flow. Tested end to end with a
+      stub, in the real bookmarklet frame. Netlify and Vercel are still open.
+- [x] 8.23 Anthropic and OpenAI providers (browser calls, no proxy), and Ollama auto-detect on
+      loopback at boot. Tested in the bookmarklet frame.
+- [x] 8.22 Bookmarklet fires again. The payload is base64 and the build rejects a backslash or a
+      URL that will not parse. Verified in Chrome from the browser's own `href`.
+- [x] 8.21 The app source is `src/app.txt`. The old `.html` name invited tests on a page that is not
+      the product. The dev server now 404s `/src/app.html` and serves the payload as text/plain.
+- [x] 8.20 Ollama tested in a throwaway sandbox with `qwen2.5-coder:3b`. Small models write
+      `write:path` on a bare line, so the parser folds that in, the prompt bans plain fences, and a
+      reply with fences but no blocks says NO FILES CHANGED. See `history.md`.
+- [x] 8.19 Test drive in Chromium. Fixed: 402/429 error copy, free-model hint in CONFIG, prompt lost
+      after a failed send, orphan editor after deleting the last file, restored caret scroll. See
+      `history.md` for the full pass and the gaps (live model stream, Ollama, folder picker).
+- [x] 8.18 Screenshots refreshed: `boot.png` shows the self-booting splash, and `todo-app.png` shows a
+      live session where the agent writes a todo app (three files, streamed reply, status bar).
+      `todo-app.png` leads the gallery at full width.
+- [x] 8.17 The app auto-boots: 220 ms splash, 45 ms per log line, 140 ms settle, IDE in ~0.8 s.
+      ENTER or a click skips. No gate before the workspace.
+- [x] 8.16 Install drawings rebuilt as a real browser: neutral grey chrome, traffic lights, tab,
+      omnibox, bookmarks bar with normal bookmarks, a drop caret, and a mouse cursor. The click
+      drawing embeds the real app screenshot in the window it opens. Site palette is broken here
+      on purpose.
+- [x] 8.13 New logo mark: hummingbird silhouette from SVG Repo (icon 3466, Birds Silhouette,
+      SVG Repo License). Used in the header, the favicon, `assets/logo.svg`, the README, and the
+      social card. Credit in `CREDITS.md`, in the page footer, and in the smoke test.
+
 ## Verification notes
 
 - Desktop checked at 1440×900; mobile layout checked at 390×844 (splash, app, file drawer).
@@ -64,5 +154,10 @@ The Freebuff Sites deployment was taken down at the owner's request.
   The native OS folder picker itself cannot be automated here.
 - Drag-and-drop shares the same walker as folder import, but an OS drag was not automated.
 - Blob contents for BUNDLE and CLONE were captured and checked. The OS save dialog was not.
-- Hosting: none. The Freebuff Sites preview and production environments were unpublished on 2026-12-14. The repo is the only target.
+- Hosting: GitHub Pages serves `index.html` from `main` as the home page. The Freebuff Sites preview and production environments were unpublished on 2026-12-14.
+- New page work: the logo was checked as a raster at 16, 24, 32, 48, 96, 192, and 300 px, and on a light background.
+  The SEO/AEO head and the FAQ were checked in the source and by the smoke test, not with a search-engine tool.
+- Page checked in Chromium at 1440 px and in the preview panel: hero, install row, cards, steps, gallery, features, FAQ.
+  The INSTALL drag itself was not tested, because a real drag to a bookmarks bar cannot be automated here.
+  The bookmarklet payload was decoded in the test and matches the app source.
 - Not tested: a real OpenRouter account, a real local Ollama model, Safari/Firefox.

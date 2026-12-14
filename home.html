@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Hummingbird — ephemeral browser IDE and AI agent, installed as a bookmarklet</title>
+<meta name="description" content="An ephemeral browser IDE and AI agent in one HTML file. Drag the bookmarklet to your bookmarks bar and open a workspace in a fresh tab. No server, no storage.">
+<meta name="keywords" content="ephemeral IDE, serverless IDE, browser IDE, AI coding agent, bookmarklet IDE, single HTML file IDE, OpenRouter, Anthropic, OpenAI, Gemini, Ollama, no install, no storage, zero infrastructure">
+<meta name="author" content="Spuds0588">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta name="theme-color" content="#050a07">
+<link rel="canonical" href="https://spuds0588.github.io/Hummingbird/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hummingbird">
+<meta property="og:title" content="Hummingbird — ephemeral browser IDE and AI agent">
+<meta property="og:description" content="One HTML file, started from a bookmarklet. Files live in RAM. Close the tab and the workspace is gone.">
+<meta property="og:url" content="https://spuds0588.github.io/Hummingbird/">
+<meta property="og:image" content="https://spuds0588.github.io/Hummingbird/assets/social-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Hummingbird logo: three green triangles that form a bird with a long beak">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hummingbird — ephemeral browser IDE and AI agent">
+<meta name="twitter:description" content="One HTML file, started from a bookmarklet. Files live in RAM. Close the tab and the workspace is gone.">
+<meta name="twitter:image" content="https://spuds0588.github.io/Hummingbird/assets/social-card.png">
+<meta name="twitter:image:alt" content="The Hummingbird logo beside its name and three key features">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2216%22%20fill%3D%22%2304100a%22%2F%3E%3Csvg%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2272%22%20height%3D%2272%22%20viewBox%3D%220%200%20379.777%20379.777%22%3E%3Cpath%20fill%3D%22%2346ff85%22%20d%3D%22M366.314%2C97.749c-0.129-1.144-1.544-1.144-2.389-1.144c-6.758%2C0-37.499%2C4.942-62.82%2C13.081%20c-1.638%2C0.527-2.923%2C0.783-3.928%2C0.783c-1.961%2C0-2.722-0.928-4.254-3.029c-1.848-2.533-4.379-6.001-11.174-8.914%20c-2.804-1.202-6.057-1.812-9.667-1.812c-14.221%2C0-32.199%2C9.312-42.749%2C22.142c-0.066%2C0.08-0.103%2C0.096-0.107%2C0.096%20c-0.913%2C0-4.089-3.564-9.577-17.062c-4.013-9.87-8.136-22.368-10.504-31.842c-3.553-14.212-13.878-34.195-20.71-47.417%20c-2.915-5.642-5.218-10.098-5.797-11.836c-0.447-1.339-1.15-2.019-2.091-2.019c-0.604%2C0-1.184%2C0.3-1.773%2C0.917%20c-6.658%2C6.983-20.269%2C65.253-19.417%2C83.132c0.699%2C14.682%2C12.291%2C24.61%2C17.861%2C29.381c0.659%2C0.564%2C1.363%2C1.167%2C1.911%2C1.67%20c-2.964-1.06-9.171-6.137-17.406-12.873c-11.881-9.718-29.836-24.403-54.152-40.453c-34.064-22.484-55.885-44.77-68.922-58.084%20C29.964%2C3.599%2C26.338%2C0%2C23.791%2C0c-0.605%2C0-1.707%2C0.227-2.278%2C1.75c-2.924%2C7.798%2C0.754%2C88.419%2C37.074%2C132.002%20c20.279%2C24.335%2C46.136%2C36.829%2C63.246%2C45.097c9.859%2C4.764%2C17.647%2C8.527%2C18.851%2C12.058c0.273%2C0.803%2C0.203%2C1.573-0.223%2C2.425%20c-1.619%2C3.238-4.439%2C7.193-8.011%2C12.202c-9.829%2C13.783-24.682%2C34.613-35.555%2C69.335c-4.886%2C15.601-55.963%2C70.253-69.247%2C83.537%20c-0.648%2C0.648-15.847%2C15.917-14.06%2C20.229c0.142%2C0.344%2C0.613%2C1.143%2C1.908%2C1.143c3.176%2C0%2C11.554-5.442%2C24.902-16.195%20c17.47-14.073%2C29.399-25.848%2C38.11-34.452c8.477-8.374%2C13.784-13.596%2C17.427-14.161c-0.333%2C1.784-1.385%2C6.367-4.576%2C17.926%20c-0.077%2C0.279-0.238%2C0.938%2C0.127%2C1.418l0.355%2C0.576h0.495c0.001%2C0%2C0.002%2C0%2C0.003%2C0c0.773%2C0%2C1.172-0.618%2C4.53-4.786%20c10.244-12.714%2C41.417-51.561%2C84.722-60.067c25.376-4.985%2C56.886-28.519%2C68.008-63.854c16.822-53.439%2C30.902-87.056%2C105.176-104.081%20C366.502%2C99.413%2C366.428%2C98.751%2C366.314%2C97.749z%22%2F%3E%3C%2Fsvg%3E%3C%2Fsvg%3E">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebSite","@id":"https://spuds0588.github.io/Hummingbird/#website","url":"https://spuds0588.github.io/Hummingbird/","name":"Hummingbird","alternateName":"Hummingbird IDE","description":"Ephemeral browser IDE and AI agent harness in one HTML file.","inLanguage":"en","publisher":{"@id":"https://spuds0588.github.io/Hummingbird/#org"}},
+{"@type":"Organization","@id":"https://spuds0588.github.io/Hummingbird/#org","name":"Hummingbird","url":"https://spuds0588.github.io/Hummingbird/","logo":"https://spuds0588.github.io/Hummingbird/assets/logo.svg","sameAs":["https://github.com/Spuds0588/Hummingbird"]},
+{"@type":"SoftwareApplication","@id":"https://spuds0588.github.io/Hummingbird/#software","name":"Hummingbird","alternateName":"Hummingbird IDE","applicationCategory":"DeveloperApplication","applicationSubCategory":"Integrated development environment","operatingSystem":"Any modern browser","browserRequirements":"Requires JavaScript","softwareVersion":"1.0.0","url":"https://spuds0588.github.io/Hummingbird/","image":"https://spuds0588.github.io/Hummingbird/assets/social-card.png","description":"An ephemeral browser IDE and AI agent harness in one HTML file, installed as a bookmarklet. Files live in an in-memory virtual file system. Nothing is written to a server, to a browser store, or to disk unless you export it.","isAccessibleForFree":true,"license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["In-memory virtual file system","Text editor with line numbers","Streaming from OpenRouter, Anthropic, OpenAI or Google with your own key","Local Ollama streaming","@ file context","Agent file writes with write: blocks","Single-file bundle export","Self-cloning workspace","Bookmarklet install, no account"],"sameAs":["https://github.com/Spuds0588/Hummingbird"],"publisher":{"@id":"https://spuds0588.github.io/Hummingbird/#org"}},
+{"@type":"HowTo","name":"How to install Hummingbird","description":"Install the Hummingbird bookmarklet and run an ephemeral IDE in a new tab.","totalTime":"PT1M","step":[
+{"@type":"HowToStep","position":1,"name":"Drag the Hummingbird IDE button to the bookmarks bar","text":"Drag the button named Hummingbird IDE on this page to your bookmarks bar. If the drag is blocked, press COPY SCRIPT and paste the script as the address of a new bookmark."},
+{"@type":"HowToStep","position":2,"name":"Open any page","text":"Open any web page, or a blank tab. The bookmark works on every site."},
+{"@type":"HowToStep","position":3,"name":"Click the bookmark","text":"A new tab opens with the full IDE and boots itself. If the browser blocks the new tab, the current page is replaced instead."},
+{"@type":"HowToStep","position":4,"name":"Connect a model","text":"Open CONFIG and paste an OpenRouter key, or point the app at a local Ollama daemon on localhost:11434."}]},
+{"@type":"FAQPage","@id":"https://spuds0588.github.io/Hummingbird/#faq","mainEntity":[
+{"@type":"Question","name":"Is there a hosted version of Hummingbird?","acceptedAnswer":{"@type":"Answer","text":"No. This site only hands you the bookmarklet. The IDE runs from a data: iframe inside your own browser, so there is no hosted copy of your workspace and no server to trust."}},
+{"@type":"Question","name":"Do I need an account or a server?","acceptedAnswer":{"@type":"Answer","text":"No. There is no backend and no sign-up. You bring the model: an OpenRouter key, or a local Ollama daemon on your own machine."}},
+{"@type":"Question","name":"Where do my API keys live?","acceptedAnswer":{"@type":"Answer","text":"In JavaScript memory only. A key is never written to a file, a clone, an export, a log, or a URL. Close the tab and the key is gone."}},
+{"@type":"Question","name":"Is my code sent anywhere?","acceptedAnswer":{"@type":"Answer","text":"Only the chat message you send goes out, to the provider you pick: OpenRouter, or your own Ollama. Files stay in the tab until you attach them to a prompt with @."}},
+{"@type":"Question","name":"What happens when I close the tab?","acceptedAnswer":{"@type":"Answer","text":"The workspace is deleted. The virtual file system is memory only. Use CLONE to download a copy with your files and chat, or BUNDLE to export one HTML file."}},
+{"@type":"Question","name":"Does Hummingbird work offline?","acceptedAnswer":{"@type":"Answer","text":"Yes for editing, bundling, and cloning. Model calls need either a network connection to OpenRouter or a local Ollama daemon at localhost:11434."}}]}
+]}
+</script>
+<style>
+:root {
+  --bg: #050a07;
+  --panel: #08130d;
+  --panel2: #0a1a11;
+  --line: #1f5c37;
+  --line2: #2c7d4b;
+  --ink: #eafff1;
+  --ink-soft: #bfeccf;
+  --ink-dim: #9ed3b1;
+  --green: #46ff85;
+  --amber: #ffdd95;
+  --mono: "Cascadia Mono", Consolas, "Courier New", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1100px 620px at 22% 0%, rgba(70, 255, 133, .12), transparent 70%),
+    var(--bg);
+  color: var(--ink-soft);
+  font: 15px/1.65 var(--mono);
+  letter-spacing: .01em;
+  -webkit-font-smoothing: antialiased;
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 4px);
+}
+a { color: var(--amber); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+img { max-width: 100%; height: auto; display: block; }
+h1, h2, h3 { color: var(--ink); letter-spacing: .02em; }
+h2 { font-size: clamp(19px, 2.4vw, 26px); margin: 0 0 12px; }
+h3 { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; margin: 0 0 6px; color: var(--green); }
+p { margin: 0 0 12px; }
+strong { color: var(--ink); font-weight: 400; }
+code { color: var(--amber); }
+
+.wrap { width: min(1140px, 100%); margin: 0 auto; padding: 0 22px; }
+
+/* ---------- top bar ---------- */
+.bar {
+  border-bottom: 1px solid var(--line);
+  background: rgba(5, 10, 7, .86);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  backdrop-filter: blur(4px);
+}
+.bar-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+}
+.brand { display: flex; align-items: center; gap: 9px; color: var(--ink); letter-spacing: .2em; font-size: 13px; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+.bar-note { color: var(--ink-dim); font-size: 10px; letter-spacing: .18em; }
+.bar a { color: var(--ink-soft); text-decoration: none; font-size: 11px; letter-spacing: .14em; }
+.bar a:hover { color: var(--green); }
+
+/* ---------- hero ---------- */
+.hero { padding: clamp(34px, 6vw, 70px) 0 10px; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: clamp(24px, 3.4vw, 46px); align-items: center; }
+.more { align-self: center; color: var(--ink-soft); text-decoration: none; font-size: 12px; letter-spacing: .16em; padding: 0 4px; }
+.more:hover { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+.hero h1 {
+  font-size: clamp(23px, 1.95vw, 27px);
+  line-height: 1.3;
+  letter-spacing: 0;
+  margin: 0 0 16px;
+}
+.hero h1 span { display: block; }
+.hero h1 span { color: var(--green); }
+.lede { font-size: 15.5px; color: var(--ink-soft); max-width: 46ch; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 12px; }
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: .18em;
+  padding: 15px 22px;
+  border: 1px solid var(--green);
+  background: rgba(70, 255, 133, .12);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: grab;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.cta:hover { background: var(--green); color: #04170c; border-color: var(--green); }
+.cta.secondary { border-color: var(--amber); background: rgba(255, 221, 149, .1); color: var(--amber); cursor: pointer; }
+.cta.secondary:hover { background: var(--amber); color: #1a1200; }
+.hint { font-size: 12.5px; color: var(--ink-soft); margin: 0 0 16px; max-width: 62ch; }
+.install-lede { font-size: 14.5px; max-width: 66ch; margin: 0 0 16px; }
+.install-lede em { color: var(--green); font-style: normal; }
+.howto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 24px 0 4px; }
+.howto-step { margin: 0; border: 1px solid var(--line); background: var(--panel); padding: 12px; }
+.howto-art { display: block; width: 100%; height: auto; }
+.howto-art text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.howto-step figcaption { padding-top: 10px; font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); }
+.howto-step strong { color: var(--green); font-weight: 400; }
+.b-text { font-size: 13px; fill: #e8eaed; }
+.b-name { font-size: 15px; fill: #e8eaed; }
+.b-dim { font-size: 12.5px; fill: #9aa0a6; }
+.b-small { font-size: 11px; fill: #9aa0a6; }
+.b-blue { font-size: 11.5px; fill: #8ab4f8; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.install { scroll-margin-top: 70px; }
+.install .cta-row { margin: 6px 0 10px; }
+
+.shot { margin: 0; }
+.shot img {
+  border: 1px solid var(--line2);
+  background: #04100a;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+  width: 100%;
+}
+
+
+/* ---------- sections ---------- */
+.section { padding: clamp(28px, 4.4vw, 54px) 0; border-top: 1px solid var(--line); margin-top: clamp(14px, 2vw, 26px); }
+.section > p { max-width: 68ch; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.card { border: 1px solid var(--line); background: var(--panel); padding: 16px 18px; }
+.card p { margin: 0; font-size: 13.5px; }
+.card .num { color: var(--green); font-size: 11px; letter-spacing: .2em; display: block; margin-bottom: 8px; }
+
+.steps { list-style: none; counter-reset: step; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 26px; }
+.steps li { border-left: 2px solid var(--line2); padding: 2px 0 2px 14px; counter-increment: step; font-size: 13.5px; }
+.steps li::before { content: counter(step, decimal-leading-zero); display: block; color: var(--green); font-size: 11px; letter-spacing: .2em; margin-bottom: 6px; }
+
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.shot-wide { grid-column: 1 / -1; }
+
+.features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 26px; margin: 16px 0 0; padding: 0; list-style: none; }
+.features li { font-size: 13.5px; padding-left: 16px; position: relative; }
+.features li::before { content: "›"; position: absolute; left: 0; color: var(--green); }
+
+.faq { margin-top: 14px; }
+.faq details { border: 1px solid var(--line); background: var(--panel); padding: 12px 16px; margin-bottom: 8px; }
+.faq summary { cursor: pointer; color: var(--ink); }
+.faq summary:hover { color: var(--green); }
+.faq details p { margin: 10px 0 0; font-size: 13.5px; }
+
+.note { border-left: 2px solid var(--amber); padding: 2px 0 2px 14px; color: var(--ink-soft); font-size: 13.5px; max-width: 68ch; }
+
+footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 22px 0 46px; font-size: 12px; color: var(--ink-dim); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; justify-content: space-between; }
+footer a { color: var(--ink-soft); }
+footer a:hover { color: var(--green); }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .cards, .steps, .gallery, .features, .howto { grid-template-columns: minmax(0, 1fr); }
+  .bar-note { display: none; }
+  .cta-row .cta { flex: 1 1 100%; justify-content: center; }
+  .more { flex: 1 1 100%; text-align: center; padding-top: 6px; }
+}
+</style>
+</head>
+<body>
+
+<a class="sr-only" href="#learn">Skip to the details</a>
+
+<svg class="sprite" aria-hidden="true" width="0" height="0">
+  <defs>
+    <path id="hb-bird" d="M366.314,97.749c-0.129-1.144-1.544-1.144-2.389-1.144c-6.758,0-37.499,4.942-62.82,13.081 c-1.638,0.527-2.923,0.783-3.928,0.783c-1.961,0-2.722-0.928-4.254-3.029c-1.848-2.533-4.379-6.001-11.174-8.914 c-2.804-1.202-6.057-1.812-9.667-1.812c-14.221,0-32.199,9.312-42.749,22.142c-0.066,0.08-0.103,0.096-0.107,0.096 c-0.913,0-4.089-3.564-9.577-17.062c-4.013-9.87-8.136-22.368-10.504-31.842c-3.553-14.212-13.878-34.195-20.71-47.417 c-2.915-5.642-5.218-10.098-5.797-11.836c-0.447-1.339-1.15-2.019-2.091-2.019c-0.604,0-1.184,0.3-1.773,0.917 c-6.658,6.983-20.269,65.253-19.417,83.132c0.699,14.682,12.291,24.61,17.861,29.381c0.659,0.564,1.363,1.167,1.911,1.67 c-2.964-1.06-9.171-6.137-17.406-12.873c-11.881-9.718-29.836-24.403-54.152-40.453c-34.064-22.484-55.885-44.77-68.922-58.084 C29.964,3.599,26.338,0,23.791,0c-0.605,0-1.707,0.227-2.278,1.75c-2.924,7.798,0.754,88.419,37.074,132.002 c20.279,24.335,46.136,36.829,63.246,45.097c9.859,4.764,17.647,8.527,18.851,12.058c0.273,0.803,0.203,1.573-0.223,2.425 c-1.619,3.238-4.439,7.193-8.011,12.202c-9.829,13.783-24.682,34.613-35.555,69.335c-4.886,15.601-55.963,70.253-69.247,83.537 c-0.648,0.648-15.847,15.917-14.06,20.229c0.142,0.344,0.613,1.143,1.908,1.143c3.176,0,11.554-5.442,24.902-16.195 c17.47-14.073,29.399-25.848,38.11-34.452c8.477-8.374,13.784-13.596,17.427-14.161c-0.333,1.784-1.385,6.367-4.576,17.926 c-0.077,0.279-0.238,0.938,0.127,1.418l0.355,0.576h0.495c0.001,0,0.002,0,0.003,0c0.773,0,1.172-0.618,4.53-4.786 c10.244-12.714,41.417-51.561,84.722-60.067c25.376-4.985,56.886-28.519,68.008-63.854c16.822-53.439,30.902-87.056,105.176-104.081 C366.502,99.413,366.428,98.751,366.314,97.749z"/>
+    <path id="hb-cursor" d="M0 0 L0 17 L4.6 12.7 L7.8 19.4 L11 18 L7.8 11.3 L13.4 11.3 Z"/>
+  </defs>
+</svg>
+
+
+<header class="bar">
+  <div class="wrap bar-in">
+    <span class="brand">
+      <svg viewBox="0 0 379.777 379.777" aria-hidden="true"><use href="#hb-bird" fill="currentColor"/></svg>
+      HUMMINGBIRD
+    </span>
+    <span class="bar-note">SERVERLESS · ZERO INFRASTRUCTURE · EPHEMERAL</span>
+    <a href="#learn">WHAT IT DOES</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap" id="top">
+    <div class="hero-grid">
+      <div>
+        <h1>A whole IDE in one bookmark. <span>Leave no trace when you are done.</span></h1>
+        <p class="lede">A very small agentic IDE. There when you need it, gone as soon as you don't.
+        No bloat, no tracking, no permission fights.</p>
+        <div class="cta-row">
+          <a class="cta" href="#install">TRY IT NOW ↓</a>
+          <a class="more" href="#learn">LEARN MORE</a>
+        </div>
+      </div>
+
+      <figure class="shot">
+        <img src="assets/shots/workspace.png" width="1440" height="900" alt="The Hummingbird IDE: a file tree on the left, a code editor in the middle, and the agent chat on the right.">
+      </figure>
+    </div>
+  </section>
+
+  <section class="section install" id="install">
+    <div class="wrap">
+      <h2>Add Hummingbird to your browser</h2>
+      <p class="install-lede">The button below <em>is</em> the whole IDE. Drag it to your bookmarks bar.
+      Your browser names the bookmark after the button, so it will read <strong>Hummingbird IDE</strong>
+      and keep its bird mark.</p>
+
+      <div class="cta-row">
+        <a class="cta drag" id="install-drag" href="{{BOOKMARKLET}}" title="Drag this button to your bookmarks bar">🐦 HUMMINGBIRD IDE</a>
+        <button class="cta secondary" id="copy" type="button">COPY SCRIPT</button>
+      </div>
+      <p class="hint" id="install-hint">If your browser blocks the drag, press <strong>COPY SCRIPT</strong>,
+      then add a bookmark and paste the script as its address. Name it <strong>Hummingbird IDE</strong>.</p>
+
+      <div class="howto">
+        <figure class="howto-step">
+          <svg class="howto-art" viewBox="0 0 640 360" role="img" aria-labelledby="art-drag-title" xmlns="http://www.w3.org/2000/svg">
+            <title id="art-drag-title">A browser window. The Hummingbird IDE button is held with the mouse and moved up to the bookmarks bar.</title>
+            <rect x="8" y="8" width="624" height="344" rx="12" fill="#202124" stroke="#3c4043"/>
+            <circle cx="30" cy="28" r="6" fill="#ff5f57"/><circle cx="50" cy="28" r="6" fill="#febc2e"/><circle cx="70" cy="28" r="6" fill="#28c840"/>
+            <rect x="96" y="12" width="188" height="32" rx="8" fill="#35363a"/>
+            <circle cx="114" cy="28" r="5" fill="#8ab4f8"/>
+            <text class="b-text" x="128" y="33">New Tab</text>
+            <rect x="16" y="52" width="608" height="30" rx="15" fill="#292a2d"/>
+            <circle cx="37" cy="67" r="5.5" fill="none" stroke="#9aa0a6" stroke-width="1.6"/>
+            <text class="b-dim" x="52" y="72">Search Google or type a URL</text>
+            <rect x="8" y="88" width="624" height="34" fill="#292a2d"/>
+            <line x1="8" y1="122" x2="632" y2="122" stroke="#3c4043"/>
+            <rect x="26" y="98" width="13" height="13" rx="3" fill="#4285f4"/><text class="b-text" x="45" y="110">Docs</text>
+            <rect x="102" y="98" width="13" height="13" rx="3" fill="#ea4335"/><text class="b-text" x="121" y="110">Mail</text>
+            <rect x="176" y="98" width="13" height="13" rx="3" fill="#34a853"/><text class="b-text" x="195" y="110">GitHub</text>
+            <line x1="252" y1="92" x2="252" y2="118" stroke="#8ab4f8" stroke-width="2.5"/>
+            <rect x="260" y="95" width="162" height="20" rx="4" fill="none" stroke="#8ab4f8" stroke-width="1.5" stroke-dasharray="5 4"/>
+            <g transform="translate(266,99) scale(0.056)"><use href="#hb-bird" fill="#8ab4f8"/></g>
+            <text class="b-blue" x="288" y="110">Hummingbird IDE</text>
+            <rect x="8" y="122" width="624" height="230" fill="#35363a"/>
+            <text class="b-dim" x="28" y="340">the page you are on</text>
+            <path d="M212 246C238 210 232 162 250 126" fill="none" stroke="#8ab4f8" stroke-width="2" stroke-dasharray="6 5" stroke-opacity=".7"/>
+            <path d="M243 134l7-11 7 11z" fill="#8ab4f8"/>
+            <rect x="58" y="252" width="268" height="48" rx="24" fill="#292a2d" stroke="#8ab4f8" stroke-width="2"/>
+            <g transform="translate(74,264) scale(0.064)"><use href="#hb-bird" fill="#8ab4f8"/></g>
+            <text class="b-name" x="108" y="282">Hummingbird IDE</text>
+            <g transform="translate(304,288) scale(1.35)"><use href="#hb-cursor" fill="#f1f3f4" stroke="#202124" stroke-width="1.2"/></g>
+          </svg>
+          <figcaption><strong>1 · Drag.</strong> Hold the button and drop it on the bookmarks bar, between your other bookmarks.</figcaption>
+        </figure>
+
+        <figure class="howto-step">
+          <svg class="howto-art" viewBox="0 0 640 360" role="img" aria-labelledby="art-click-title" xmlns="http://www.w3.org/2000/svg">
+            <title id="art-click-title">The Hummingbird IDE bookmark on the bookmarks bar being clicked. A second window opens with the IDE.</title>
+            <rect x="8" y="42" width="246" height="196" rx="10" fill="#202124" stroke="#3c4043"/>
+            <circle cx="24" cy="58" r="4.5" fill="#ff5f57"/><circle cx="40" cy="58" r="4.5" fill="#febc2e"/><circle cx="56" cy="58" r="4.5" fill="#28c840"/>
+            <rect x="72" y="46" width="112" height="24" rx="6" fill="#35363a"/>
+            <text class="b-small" x="84" y="63">A page</text>
+            <rect x="16" y="78" width="230" height="22" rx="11" fill="#292a2d"/>
+            <text class="b-small" x="28" y="94">example.com</text>
+            <rect x="8" y="104" width="246" height="28" fill="#292a2d"/>
+            <line x1="8" y1="132" x2="254" y2="132" stroke="#3c4043"/>
+            <rect x="20" y="110" width="11" height="11" rx="2.5" fill="#4285f4"/><text class="b-small" x="36" y="121">Docs</text>
+            <rect x="78" y="106" width="148" height="22" rx="4" fill="#35363a" stroke="#8ab4f8" stroke-width="1.5"/>
+            <g transform="translate(84,111) scale(0.046)"><use href="#hb-bird" fill="#8ab4f8"/></g>
+            <text class="b-blue" x="108" y="122">Hummingbird IDE</text>
+            <rect x="8" y="132" width="246" height="106" fill="#35363a"/>
+            <g transform="translate(186,124) scale(1.15)"><use href="#hb-cursor" fill="#f1f3f4" stroke="#202124" stroke-width="1.2"/></g>
+            <circle cx="194" cy="129" r="16" fill="none" stroke="#8ab4f8" stroke-opacity=".55"/>
+            <path d="M262 150h28" stroke="#9aa0a6" stroke-width="2" stroke-dasharray="5 4"/>
+            <path d="M288 143l13 7-13 7z" fill="#9aa0a6"/>
+            <defs><clipPath id="shot-clip"><rect x="304" y="62" width="322" height="209" rx="4"/></clipPath></defs>
+            <rect x="298" y="30" width="334" height="244" rx="10" fill="#202124" stroke="#3c4043"/>
+            <circle cx="314" cy="46" r="4.5" fill="#ff5f57"/><circle cx="330" cy="46" r="4.5" fill="#febc2e"/><circle cx="346" cy="46" r="4.5" fill="#28c840"/>
+            <g transform="translate(364,38) scale(0.05)"><use href="#hb-bird" fill="#8ab4f8"/></g>
+            <text class="b-text" x="386" y="50">Hummingbird IDE</text>
+            <text class="b-small" x="560" y="50">New tab</text>
+            <image href="assets/shots/workspace.png" x="304" y="66" width="322" height="201" preserveAspectRatio="xMidYMin slice" clip-path="url(#shot-clip)"/>
+          </svg>
+          <figcaption><strong>2 · Click.</strong> On any page, click the bookmark. The IDE opens in a new tab and boots itself.</figcaption>
+        </figure>
+      </div>
+
+      <ol class="steps">
+        <li>The new tab boots itself into the IDE. The start screen is only a flash.</li>
+        <li>Open <strong>CONFIG</strong>. Paste a key for OpenRouter, Anthropic, OpenAI or Google, or point it at a local Ollama at <code>localhost:11434</code>.</li>
+        <li>Close the tab. The workspace is gone.</li>
+      </ol>
+      <textarea class="sr-only" id="bm" readonly aria-hidden="true" tabindex="-1">{{BOOKMARKLET}}</textarea>
+    </div>
+  </section>
+
+  <section class="section" id="learn">
+    <div class="wrap">
+      <h2>Why ephemeral is the point</h2>
+      <p>A hosted IDE keeps a copy of your work on someone else's machine. Hummingbird does not.
+      The whole program is one HTML file that runs inside a sandboxed frame in your tab.
+      There is no backend to sign in to, and no store to leak.</p>
+      <div class="cards">
+        <div class="card">
+          <span class="num">01</span>
+          <h3>No server</h3>
+          <p>One HTML file, no install, no backend. The bookmarklet opens the app in a <code>data:</code> frame with a null origin. The page you came from cannot read it.</p>
+        </div>
+        <div class="card">
+          <span class="num">02</span>
+          <h3>No storage</h3>
+          <p>No cookies, no browser storage, no database. Your files exist in JavaScript memory only, and your API key never leaves it.</p>
+        </div>
+        <div class="card">
+          <span class="num">03</span>
+          <h3>No trace</h3>
+          <p>Closing the tab deletes the workspace. Keep a session on purpose with <strong>CLONE</strong> (IDE plus chat) or <strong>BUNDLE</strong> (one HTML file).</p>
+        </div>
+      </div>
+      <p class="note">This page is the install desk, not the app. It gives you the bookmarklet and nothing runs here.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>What it looks like</h2>
+      <div class="gallery">
+        <figure class="shot shot-wide">
+          <img src="assets/shots/todo-app.png" width="1440" height="900" alt="The Hummingbird IDE. The chat asks for a todo app. The file tree lists todo.html, todo.css, and todo.js, and the editor shows todo.js.">
+          <figcaption>The agent at work. A request for a todo app, a streamed reply, and three new files in the tree.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/shots/boot.png" width="1440" height="900" alt="The Hummingbird start screen with a large ASCII hummingbird and the boot log.">
+          <figcaption>The start screen. The ASCII hummingbird and the boot log. It boots itself in under a second.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/shots/config.png" width="1440" height="900" alt="The CONFIG panel, with OpenRouter and Local Ollama tabs, a key field, and a model field.">
+          <figcaption>The CONFIG panel. Pick OpenRouter or a local Ollama. The key is held in memory and never written to disk.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>What it does</h2>
+      <ul class="features">
+        <li><strong>Volatile file tree.</strong> Create, rename, and delete files. Import a folder by picker or drag and drop.</li>
+        <li><strong>Real editor.</strong> Line numbers, Tab to indent, Shift+Tab to dedent, Ctrl+S to save, clear unsaved marks.</li>
+        <li><strong>Streaming model.</strong> OpenRouter, Anthropic, OpenAI or Google with your own key, or a local Ollama. Tokens arrive as they are made.</li>
+        <li><strong><code>@</code> file context.</strong> Type <code>@</code>, pick a file, and its contents join the request.</li>
+        <li><strong>Agent writes.</strong> The model replies with <code>write:path</code> blocks and Hummingbird updates the files.</li>
+        <li><strong>Bundle.</strong> Inline the project CSS and JavaScript into one downloadable HTML file.</li>
+        <li><strong>Clone.</strong> Download the IDE with your files and chat inside it. The API key is never included.</li>
+        <li><strong>Zero dependencies.</strong> Vanilla JavaScript and CSS, one file, about {{SIZE}} KiB.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap">
+      <h2>Questions</h2>
+      <div class="faq">
+        <details>
+          <summary>Is there a hosted version of Hummingbird?</summary>
+          <p>No. This site only hands you the bookmarklet. The IDE runs from a <code>data:</code> iframe inside your own browser, so there is no hosted copy of your workspace and no server to trust.</p>
+        </details>
+        <details>
+          <summary>Do I need an account or a server?</summary>
+          <p>No. There is no backend and no sign-up. You bring the model: an OpenRouter key, or a local Ollama daemon on your own machine.</p>
+        </details>
+        <details>
+          <summary>Where do my API keys live?</summary>
+          <p>In JavaScript memory only. A key is never written to a file, a clone, an export, a log, or a URL. Close the tab and the key is gone.</p>
+        </details>
+        <details>
+          <summary>Is my code sent anywhere?</summary>
+          <p>Only the chat message you send goes out, to the provider you pick: OpenRouter, or your own Ollama. Files stay in the tab until you attach them to a prompt with <code>@</code>.</p>
+        </details>
+        <details>
+          <summary>What happens when I close the tab?</summary>
+          <p>The workspace is deleted. The virtual file system is memory only. Use <strong>CLONE</strong> to download a copy with your files and chat, or <strong>BUNDLE</strong> to export one HTML file.</p>
+        </details>
+        <details>
+          <summary>Does Hummingbird work offline?</summary>
+          <p>Yes for editing, bundling, and cloning. Model calls need either a network connection to OpenRouter or a local Ollama daemon at <code>localhost:11434</code>.</p>
+        </details>
+      </div>
+      <noscript>
+        <p class="note">Dragging works without JavaScript. The <strong>COPY SCRIPT</strong> button needs JavaScript. If you cannot drag, open the bookmarklet script from the repository and paste it as a bookmark URL.</p>
+      </noscript>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>HUMMINGBIRD v1.0 · MIT LICENCE · NO COOKIES, NO STORAGE, NO TRACKING ·
+    LOGO ART: <a href="https://www.svgrepo.com/svg/3466/hummingbird">SVG REPO</a></span>
+    <span><a href="https://github.com/Spuds0588/Hummingbird">SOURCE ON GITHUB</a> · <a href="https://opensource.org/license/mit">LICENCE</a></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var button = document.getElementById('copy');
+  var hint = document.getElementById('install-hint');
+  var field = document.getElementById('bm');
+  if (!button || !field) return;
+
+  button.addEventListener('click', function () {
+    var text = field.value;
+    function done() {
+      button.textContent = 'COPIED';
+      hint.textContent = 'Now make a bookmark, then paste the script as its URL.';
+      setTimeout(function () { button.textContent = 'COPY SCRIPT'; }, 1800);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+    function fallback() {
+      field.classList.remove('sr-only');
+      field.removeAttribute('aria-hidden');
+      field.focus();
+      field.select();
+      try { document.execCommand('copy'); } catch (error) {}
+      field.classList.add('sr-only');
+      field.blur();
+      done();
+    }
+  });
+})();
+</script>
+</body>
+</html>

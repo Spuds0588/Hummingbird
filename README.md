@@ -1,70 +1,144 @@
 # Hummingbird
 
-Hummingbird is a 100% serverless, zero-infrastructure, ephemeral browser-based IDE and AI agent harness. It operates via a single browser bookmarklet that spawns a completely isolated, volatile environment.
+**[Live page: spuds0588.github.io/Hummingbird](https://spuds0588.github.io/Hummingbird/)** · the
+install steps, screenshots, and FAQ. That page is the product site; the bookmarklet is the product.
 
-One HTML file. No server. No install. No data left behind.
+<img src="assets/logo.svg" width="88" height="88" alt="Hummingbird logo">
 
-## Source only
+**A whole IDE in one bookmark. Leave no trace when you are done.**
 
-This repository is the delivery path. There is no hosted copy and no backend.
+Hummingbird is a full code editor with an AI agent, delivered as one bookmarklet. It is a very
+small agentic IDE: 128 KB of HTML, 34 KB over the wire, no dependencies.
+There is no install, no account, and no server. You drag a bookmark, click it on any page,
+and the whole IDE boots in a new tab. Files live in RAM and the API key lives in RAM.
+Closing the tab is the only cleanup step there is.
 
-```
-                    ___
-                   /   \
-                  |  o  |
-                   \___/
-                    |=|          ~<{
-```
+**[Open the page and install it →](https://spuds0588.github.io/Hummingbird/)**
 
-## What v1 does
+<img src="assets/shots/todo-app.png" alt="The Hummingbird IDE: the agent asked to build a todo app, and three new files appear in the file tree" width="100%">
 
-- **Volatile VFS.** Create, rename, and delete files in a flat in-memory tree. Import a folder (file picker or drag and drop). Anything binary or over 512 KB is skipped.
-- **Text editor.** `<textarea>` with a synced line-number gutter, Tab = 4 spaces, Shift+Tab dedent, Ctrl+S save, and unsaved/synced flags.
-- **Two inference engines.** OpenRouter with your own key, or a local Ollama at `http://localhost:11434`. Responses stream token by token.
-- **`@` file context.** Type `@` in the prompt, pick a file, and its contents are attached to that request.
-- **Autonomous file writes.** The agent answers with fenced `write:path` blocks. Hummingbird parses them and updates the VFS for you.
-- **Single-file export.** `BUNDLE` reads `index.html` from the VFS and inlines relative stylesheets and scripts into one downloadable HTML file.
-- **Self-cloning workspace.** `CLONE` downloads a copy of the whole IDE with your files and chat embedded. Open it later to resume where you stopped. The API key is never included.
+## Try it
 
-Everything is memory only: no cookies, no browser storage, no database, no analytics, no external runtime assets. Close the tab and the workspace is gone.
+1. Open **[the page](https://spuds0588.github.io/Hummingbird/)** and drag **🐦 HUMMINGBIRD IDE**
+   to your bookmarks bar. If the drag is blocked, press **COPY SCRIPT** and paste the script as
+   the address of a new bookmark.
+2. Click the bookmark on any page. A new tab opens and boots itself into the IDE in under a second.
+3. Open **CONFIG** and pick a model.
+
+The bookmarklet is the only way to run Hummingbird. There is no download, no second delivery
+path, and no hosted copy of the app. A hosted version would break the one rule the product
+stands on: your work lives in RAM and nowhere else.
+
+## Why it is different
+
+- **Nothing to install.** The whole program is one HTML file, carried inside the bookmark.
+  About 98 KiB, and it works on a page you already have open.
+- **Nothing to clean up.** No cookies, no browser storage, no service worker, no database,
+  no analytics. Close the tab and the files, the chat, and the key are gone.
+- **Nothing to trust with your data.** No host server, no account, no telemetry. The model
+  call goes from your browser to the provider you picked, with the key you typed.
+- **No permission fights.** No extension, no background process, no site access prompt.
+
+## What it does
+
+- **Volatile file tree.** Create, rename, and delete files with nested paths. Import a folder by
+  picker or drag and drop. Binary files and files over 512 KB are skipped.
+- **Text editor.** Synced line numbers, Tab inserts 4 spaces, Shift+Tab dedents, Ctrl+S saves,
+  and the tab shows an unsaved mark until you do.
+- **Five model providers.** OpenRouter, Anthropic, OpenAI, or Google with your own key, or a
+  local Ollama. With no key set, the app looks for Ollama on `localhost:11434` at boot and uses it
+  when it answers. Replies stream as they are made.
+- **`@` file context.** Type `@` in the prompt, pick a file, and its contents join that request.
+- **Agent writes.** The model answers with fenced `write:path` blocks. Hummingbird parses them
+  and updates the files. The chat shows `» WROTE path · path`.
+- **BUNDLE.** Inlines the project's relative CSS and JS into one downloadable HTML file that
+  opens with no network.
+- **Update check.** After boot the app reads `version.json` from the repository. If a newer release
+  exists it says so in one quiet line at the bottom of the window. It never installs anything, and
+  CONFIG can turn the check off.
+- **Theme.** Pick an accent in CONFIG and the text, panels, and lines follow it. Background stays
+  near black unless you pick one. Warnings stay amber and errors stay red.
+- **PREVIEW.** Runs the project in a panel inside the editor column, with the same inline bundle
+  that BUNDLE downloads. RELOAD renders again and TAB opens it in a new tab.
+- **GITHUB.** Paste a personal access token, then push the project to a repo as one commit.
+  The token lives in memory and no server is involved.
+- **CLONE.** Downloads the IDE with your files and chat inside it. Open it later to pick up where
+  you stopped. The API key is never included.
 
 ## Quick start
 
-### Build the bookmarklet
+Build the page and the bookmarklet:
 
 ```bash
 npm run build
 ```
 
-This creates:
+That writes:
 
-- `dist/index.html` — the IDE as one offline file.
-- `dist/bookmarklet.txt` — the bookmarklet URL.
-- `dist/install.html` — a drag-and-drop installer page.
+- `index.html` — the public page with the bookmarklet baked in. GitHub Pages serves this file at
+  <https://spuds0588.github.io/Hummingbird/>.
+- `dist/index.html` — the same page, for a local copy. `dist/` stays local and is not committed.
+- `dist/bookmarklet.txt` — the bookmarklet URL on its own.
 
-Serve the folder and open `install.html`:
+Serve the folder and read the page:
 
 ```bash
-python3 -m http.server 3000 --directory dist
-# open http://localhost:3000/install.html
+python3 -m http.server 3000
+# http://localhost:3000/index.html
 ```
 
-Drag **HUMMINGBIRD** to your bookmarks bar. Go to any page and click it. Or open `dist/index.html` directly.
+Drag **🐦 HUMMINGBIRD IDE** to your bookmarks bar, then click it on any page.
 
-### Connect a model
+## Connect a model
 
-Open `CONFIG` in the IDE.
+Open **CONFIG** in the IDE.
 
-- **OpenRouter** — paste a key. It stays in JavaScript memory. Requests go to `openrouter.ai`.
-- **Ollama** — start the daemon with wildcard origins so the browser can call it:
+- **OpenRouter.** Paste a key from [openrouter.ai](https://openrouter.ai). It stays in JavaScript
+  memory. Requests go only to `openrouter.ai`. A free-tier account has no credits, so pick the
+  model **`openrouter/free`**; `openrouter/auto` can pick a model that needs credits.
+- **Ollama.** Start the daemon with wildcard origins so the browser can call it:
 
   ```bash
   OLLAMA_ORIGINS="*" ollama serve
   ```
 
-  Then use `http://localhost:11434` and a model you have pulled (for example `llama3.2`).
+  Then use `http://localhost:11434` and a model you have pulled, for example `llama3.2`.
+  Firefox and Safari can call it directly. Chrome blocks a page from calling localhost, so in
+  Chrome tick **USE A HELPER WINDOW FOR LOCAL OLLAMA** and press **OPEN OLLAMA HELPER**. A small
+  page on the Hummingbird site asks for local network access once. Click **ALLOW** and keep that
+  window open while you work. The helper only calls loopback, and it does nothing until you click.
+- **Anthropic.** Paste an `sk-ant-` key and a model name such as `claude-sonnet-5-5`. Calls go to
+  `api.anthropic.com`. Anthropic allows calls from a browser only when the request says so, and
+  Hummingbird sends the header that asks for it.
+- **OpenAI.** Paste an `sk-` key and a model name such as `gpt-5.4-mini`. Calls go to
+  `api.openai.com`. `gpt-5` and `gpt-5-mini` stopped on 11 Dec 2026, so use a newer name.
+- **Google.** Paste a key from [Google AI Studio](https://aistudio.google.com) and a model name
+  such as `gemini-flash-latest`. Calls go to `generativelanguage.googleapis.com` and the key rides
+  in the `x-goog-api-key` header, so it never appears in a URL. Gemini has a free tier with rate
+  limits.
 
-No key or endpoint is written to disk, except as part of a conversation if you type it there. Do not share a clone that contains secrets in the chat.
+No server sits in the middle for any of them. The key goes from the tab to the provider.
+
+## Push to GitHub
+
+The app calls `api.github.com` direct. That host sends the CORS header, so there is no relay, no
+OAuth app, and nothing to deploy. You give it a personal access token instead of signing in.
+
+1. Make a token at <https://github.com/settings/personal-access-tokens/new>. Pick the repository,
+   then set **Contents: Read and write**. For a classic token, tick the **repo** box at
+   <https://github.com/settings/tokens>.
+2. Open **GITHUB** in the IDE, paste the token, and press **CONNECT**. The panel shows your login.
+3. Enter `owner/repo`, a path such as `index.html`, and press **PUSH BUNDLE**.
+
+The push sends the bundled single-file HTML as a commit. The token stays in memory, is never
+saved, and never goes into a clone. **DISCONNECT** drops it.
+
+Errors name the cause and the fix: `AUTH 401` for a bad key, `PAYMENT 402` for a paid model on a
+free account, `RATE LIMIT 429` when a free model is busy. A failed send puts your prompt back in
+the composer, so SEND retries it.
+
+Neither the key nor the endpoint is written to disk. Do not put secrets in the chat: a clone
+carries the chat with it.
 
 ## Agent format
 
@@ -76,40 +150,59 @@ console.log('hello');
 ```
 ````
 
-Paths are relative. The app validates them and writes directly into the VFS.
+Paths are relative. The app validates them and writes straight into the in-memory file system.
 
 ## Build and test
 
 ```bash
-npm run build   # dist/ output
-npm test        # static checks on rules, ids, build and bookmarklet
+npm run build   # index.html, dist/page, dist/bookmarklet.txt
+npm test        # 118 static checks on the app, the page, and the build output
 ```
 
-The app has zero dependencies. Node is used only for the build and tests.
+The app has zero dependencies. Node is used only for the build and the tests.
+
+Screenshots in `assets/shots/` come from a real Chromium session, never a mock:
+`todo-app.png` (the agent building a todo app), `workspace.png` (the hero), `boot.png`
+(the start screen), and `config.png` (the CONFIG panel).
 
 ## Bookmarklet notes
 
-The launcher opens a new tab (or replaces the current page if the popup is blocked by the browser). Browsers block a top-level `data:` tab, so the tab is a blank `about:blank` shell that holds the app in a full-screen `data:text/html` iframe. The iframe has a `null` origin, so the host page's CSP does not restrict the app. If a site blocks `data:` frames, use `dist/index.html` or host the app yourself.
+The launcher opens a new tab. Browsers block a top-level `data:` tab, so the tab is a blank
+shell that holds the app in a full-screen `data:text/html` iframe. The iframe has a `null`
+origin, so your open page cannot read it and its scripts cannot read your page.
+
+If the browser blocks the popup, the launcher replaces the current page instead. Reload to get
+that page back.
 
 ## Limits
 
-- Memory only. Export a clone before you close the tab.
-- No binary files, shell, packages, or server processes.
-- The bundler inlines relative `<link rel="stylesheet">` and `<script src>` tags. It does not resolve ES module imports, images, or fonts.
-- A very large workspace or chat will make the clone file large.
-- Ollama needs `OLLAMA_ORIGINS="*"` and a running daemon.
+- Memory only. Export a **CLONE** before you close the tab.
+- No binary files, no shell, no packages, no server processes.
+- The bundler inlines relative `<link rel="stylesheet">` and `<script src>` tags. It does not
+  resolve ES module imports, images, or fonts.
+- A large workspace or a long chat makes the clone file large.
+- Ollama needs `OLLAMA_ORIGINS="*"` and a running daemon. In Chrome, local Ollama also needs the
+  helper window open.
+- The app needs a current browser. It is tested in Chromium.
 
 ## Layout
 
 | Path | Purpose |
 | --- | --- |
-| `index.html` | The entire IDE. |
-| `build.js` | Builds `dist/` and the bookmarklet. |
-| `test/smoke.js` | Static checks. |
-| `AGENTS.md` | Rules for coding agents. |
+| `src/app.txt` | The entire IDE as one HTML document: markup, CSS, JS, ASCII art. Build input for the bookmarklet. It has no page of its own. |
+| `home.html` | The public page source. Holds the `{{BOOKMARKLET}}` and `{{SIZE}}` placeholders. |
+| `index.html` | Generated by the build: the page with the bookmarklet filled in. GitHub Pages serves it. |
+| `_config.yml` | GitHub Pages settings. Keeps `src`, `test`, and the build files off the site. |
+| `build.js` | Builds `index.html`, `dist/`, and the bookmarklet. |
+| `test/smoke.js` | Static checks. No dependencies. |
+| `assets/logo.svg` | Hummingbird mark. Used by this README, the page header, and the favicon. |
+| `assets/social-card.png` | 1200x630 image for link previews. |
+| `assets/shots/*.png` | Screenshots of the running app, used on the page. |
+| `CREDITS.md` | Where the logo art came from, and its license. |
+| `AGENTS.md` | Rules for coding agents that work on this repo. |
 | `todo.md` | Phase plan and status. |
-| `history.md` | Dated log. |
+| `history.md` | Dated log of changes and decisions. |
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Logo art credit: [CREDITS.md](CREDITS.md).

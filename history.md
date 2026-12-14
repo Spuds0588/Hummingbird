@@ -4,6 +4,521 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 
 ## 2026-12-14
 
+### Local Ollama in Chrome through a helper page
+- Chrome 142+ blocks a page from calling localhost, and a `data:` iframe can never ask for the
+  permission. A relay does not help: a localhost relay hits the same block, and a public tunnel
+  breaks the no-server rule.
+- The app now opens `ollama.html` on the site in a popup. That page is a normal https origin, so
+  Chrome asks once; after ALLOW it fetches `127.0.0.1:11434` and passes the stream back with
+  `postMessage`. The app stays on `data:`, and the helper is a static page, not a backend.
+- Guards: the helper only calls loopback, only answers its opener, checks a token from the URL
+  hash, and does nothing until the ALLOW click. It is not a proxy for any other site.
+- Tested in headless Chrome with the helper served from loopback: popup, token, ALLOW, 4 models,
+  a file write through the helper, STOP mid-stream, the next send after a stop, a refused
+  non-loopback endpoint, and a closed window (clear error).
+- Refinements from that pass. The app puts its endpoint in the helper URL, so the helper probes the
+  configured address first, then `127.0.0.1:11434`, then `localhost:11434`, and sends the working
+  one back. A scheme-less `127.0.0.1:11434` is accepted. A send before ALLOW now fails at once with
+  `THE OLLAMA HELPER IS NOT READY` instead of hanging. A second press of OPEN OLLAMA HELPER focuses
+  the live window instead of making a token the window does not know. The Chrome network-failure
+  text now names the helper.
+- Second pass: a 42k-char `@file` reaches the model through the helper (42,398-char prompt in the
+  request), `héllo → wörld ☕` round-trips through `postMessage`, a wrong port falls back to 11434 and
+  the app takes the working endpoint, a foreign tab with the same token cannot drive the helper,
+  the helper says `HUMMINGBIRD CLOSED` when the app tab goes, and a stop followed at once by a new
+  send works. 191 checks pass.
+- Not tested: the permission prompt on the real https helper. The page must be deployed first.
+
+### An empty balance is not a rate limit
+- The second OpenAI key is valid: `GET /v1/models` lists 94 models, including `gpt-5.4-mini`,
+  `gpt-6.2-sol`, and `gpt-6.3-astra`. Every completion answers `429 insufficient_quota`,
+  `credit_balance_exhausted`, "You have no credits remaining", so no reply could be made.
+- The app mapped every 429 to `RATE LIMIT 429: the model is busy. Wait a minute`, which is wrong
+  for an empty balance: waiting never helps. `apiError` now reads the error text and says
+  `NO CREDITS` for `insufficient_quota`, `credit_balance_exhausted`, `credit balance`, or
+  `no credits remaining`. Anthropic's low-balance 400 gets the same line. Google's free-tier 429
+  says "quota" but means the rate limit, so it keeps the rate-limit text.
+- 182 checks pass, one new.
+
+### Google joins as the fifth provider
+- Gemini keys are free to make in AI Studio and the API has a free tier with rate limits, so it is
+  the cheapest way to run a real model. The CONFIG panel now has a GOOGLE tab with a key field and a
+  model field, next to OPENROUTER, OLLAMA, ANTHROPIC and OPENAI.
+- `streamGoogle` posts to
+  `https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?alt=sse`
+  and sends the key in the `x-goog-api-key` header, so it never appears in a URL. The system prompt
+  goes in `systemInstruction`; turns use `user` and `model`, merged when two match, and a trailing
+  model turn is dropped. Parts marked `thought` are skipped, so a thinking model does not print its
+  reasoning into the chat.
+- Google echoes the request origin in `access-control-allow-origin`, including `null` from the
+  bookmarklet iframe, and its preflight allows `x-goog-api-key`, so the browser calls it direct.
+- Tested live with a real key: `gemini-flash-latest` wrote `notes.txt`, a second turn edited the
+  same file, and a rejected key showed `AUTH 401`. The network log shows the key only in the
+  request header. 181 checks pass, three new.
+
+### OpenAI tested, and a wrong key blamed CORS
+- The supplied key is rejected: `GET /v1/models` and `POST /v1/chat/completions` both answer `401
+  invalid_api_key`, so no call could be made with it. `gpt-5.4-mini`, the default in CONFIG, is a real
+  model id (chat completions, $0.75 in and $4.50 out per million tokens).
+- The app's OpenAI path was checked by pausing its request in the browser and returning a hand-made
+  stream: two write blocks land in the VFS, the request carries only `model`, `messages`, `stream`
+  and `Authorization`, a mid-stream error shows a card, and a `finish_reason: length` cutoff now
+  shows `REPLY CUT OFF`.
+- Bug: OpenAI sends no CORS header on an error answer, so a rejected key reached the app as
+  `Failed to fetch` and the app told the user to check CORS and start Ollama with OLLAMA_ORIGINS.
+  `streamOpenAI` now replaces that with the real story: OpenAI refused the call and the browser
+  cannot read why, so check the key and the model.
+- 179 checks pass, one new.
+
+### Anthropic tested with a real key, and two bugs fell out
+- The key reached `GET /v1/models` and listed the current models, so `claude-sonnet-5-5` as the
+  default name is right. Completion calls answer `400 invalid_request_error: Your credit balance is
+  too low`, so no real reply could be made. The browser still sent the request, read the answer, and
+  showed the reason in an error card.
+- The rest of the path was checked with the request intercepted in the browser and a hand-made SSE
+  body: text deltas, a write block, `[ WRITE x.txt ]`, and the file in the VFS all work. The request
+  carries `x-api-key`, `anthropic-version`, `anthropic-dangerous-direct-browser-access`, and
+  `Origin`, with no cookie and no `Authorization` header. It sends `max_tokens: 8000` and the system
+  prompt as one string.
+- Bug: after a failed send the assistant turn is dropped, so the next request held two `user` turns
+  back to back. Anthropic rejects that (`messages: roles must alternate`), so one error made every
+  retry fail. `streamAnthropic` now merges turns of the same role and drops a trailing assistant
+  turn. Merging keeps the failed prompt in the retry.
+- Bug: a reply cut off by `max_tokens` leaves the write block open, so no file is written and the
+  note blamed code fences, which was wrong. An odd number of fences with an open `write:` block now
+  says `REPLY CUT OFF` and tells the user to ask for a smaller file.
+- 178 checks pass, two new.
+
+### Ollama tested against a live daemon, and Chrome blocks it
+- Ran the app against Ollama 0.40.22 with qwen2.5-coder 1.5b, 3b, and 7b, and llama3.2:3b.
+  Auto-detect, streaming, two write blocks, a two-turn edit, a 40,000-character @file, Unicode, STOP,
+  a stopped runner, and a wrong port all work. Write blocks, the "no files changed" hint, and the
+  error cards behave as intended.
+- Chrome 142 and later block the app from reaching localhost. The IDE runs in a `data:` iframe, which
+  is not a secure context, so a call to `127.0.0.1:11434` fails with `InsecureLocalNetwork` even
+  with `OLLAMA_ORIGINS="*"`. On a normal HTTPS page the same call fails as
+  `LocalNetworkAccessPermissionDenied`. This is the browser's Local Network Access rule, and no
+  CORS header or Ollama setting changes it. Ollama works only in a browser without that rule
+  (Firefox, Safari), or in Chrome started with `--disable-features=LocalNetworkAccessChecks`.
+- Two stream defects found and fixed. A reply whose last line arrived without a trailing newline was
+  dropped and shown as `[EMPTY RESPONSE]`; `streamOllama` now parses the remaining buffer at the end
+  of the body. A reply that failed mid-stream lost its visible text while that text stayed in the
+  chat history; the partial text now stays on screen with a `[STREAM FAILED]` mark.
+- 176 checks pass, two new.
+
+### GitHub takes a token, and the relay is gone
+- Signing in needed a deployed worker, an OAuth app, and a baked URL, which is a lot of setup for one
+  button. `api.github.com` already sends `access-control-allow-origin: *`, so the push never needed
+  a relay at all. Only the sign-in did.
+- The GITHUB panel now asks for a personal access token: a password field, where to make one, and
+  the scope it needs (fine-grained Contents read and write, or a classic `repo` token). CONNECT
+  checks it with `GET /user` and shows the login; a rejected token clears itself and says why.
+- Deleted the device flow: `ghSignIn`, `ghPoll`, the relay URL field, the code line, the baked
+  `GITHUB_RELAY`, and the relay injection in `build.js`. The app now has no sign-in server and
+  nothing to deploy.
+- The token follows the API key rules: `github.token` in memory only, never in a clone, a log, a URL,
+  or a file. DISCONNECT and CLOSE both clear the field.
+- Saved 3,248 B of source and 4,332 B of bookmarklet.
+- 174 checks pass, four new: the token field, the `/user` check, nothing relay-shaped left in the
+  app, and the token has no path into a clone.
+
+### The IDE lost its scanlines
+- The full-window scanline layer and the vignette sat above everything at z-index 9000, so every
+  glyph was striped and dimmed at the edges. That costs readability for no function, and the CSS
+  costs bytes in a bookmarklet.
+- Removed: the two `body::before` / `body::after` overlays, the grid and radial wash behind the boot
+  screen (now a flat background), the two text glows on the ASCII art and the boot title, and the
+  backdrop blur on the modal. The caret and live dots keep their blink; they carry meaning.
+- The public page keeps its own effects. It is a page, not a work surface.
+- Saved 809 B of source and 1,076 B of bookmarklet.
+- Checked in the bookmarklet frame: `::before` and `::after` compute to `none`, the boot screen has
+  no background image, text is sharp, and the boot art and the editor both read clean.
+- 176 checks pass. AGENTS rule 6 now says the app carries no decorative overlay.
+
+### The header is just the bird
+- The wordmark next to the mark was redundant: the tab, the boot lines and the page all say the name.
+  The header is now the SVG mark alone, 19px instead of 17px, with `title="HUMMINGBIRD"` for a hover
+  label and a screen reader name on the parent.
+- The version chip in the header went with it. The footer already shows the version, so there is one.
+- Saved 356 B of source and 476 B of bookmarklet.
+- 176 checks pass, one new: the header has no `HUMMINGBIRD` text.
+
+### A quiet update line in the footer
+- The app now reads `version.json` from the repository about two seconds after boot and compares it
+  with its own version. A newer release adds one underlined line to the footer: `v1.2.0 IS OUT ·
+  GET IT`, which opens the site. Nothing downloads, nothing reloads.
+- The request is `cache: no-store`, `referrerPolicy: no-referrer`, and sends nothing about the
+  session. It is a plain GET of a public file. CONFIG has `CHECK FOR A NEW VERSION ON START`, on by
+  default, so it can be turned off completely.
+- Version is now 1.1.0 in `package.json`, `version.json`, and the app. The header and footer read the
+  version from one constant instead of hardcoded text.
+- Checked in the real bookmarklet frame with a stub: same version keeps the line hidden, `1.2.0`
+  shows `v1.2.0 IS OUT · GET IT` with the chat note, and the header and footer both read `v1.1`.
+- 175 checks pass, six new: `version.json` matches `package.json`, the app version matches, the
+  repository URL, the footer line, the switch, and that the check never reloads the page.
+
+### The relay URL is baked in, so nobody pastes it
+- Pasting the worker URL was the worst step in the GitHub flow. The build now carries one relay for
+  everyone: `worker/relay.txt` or `HB_GITHUB_RELAY` is injected into the payload at build time, and
+  the GITHUB panel skips the field when it is there.
+- The panel shows the relay host as a dim line with a `CHANGE` button, so a fork with its own worker
+  can still override it for the session. With no relay baked in, the field appears as before.
+- `build.js` rejects a relay that is not a bare `https://` host, so a typo cannot ship.
+- Checked with a baked `https://relay.example.workers.dev`: the field is hidden, the line reads the
+  host, and sign-in posts to the baked URL and shows the code without any typing. Stub responses,
+  no real call.
+- 169 checks pass, three new: the build can bake it, the app reads it, and the field hides.
+- Still one deploy. GitHub blocks browser reads on its sign-in endpoints, so a relay is the floor;
+  everything else in the app stays front end only.
+
+### GitHub OAuth app: the exact field values
+- Device flow has no callback, so the setup question was "what catches the response". Nothing does:
+  the app asks for a code, shows it, and polls `POST /token` through the relay until GitHub returns
+  the access token in the response body.
+- README now lists each field with its value, and says to leave "Expire user access tokens"
+  unticked, because the app does not refresh tokens. The GITHUB panel repeats the device-flow point.
+- The client secret is not used anywhere. It must not be pasted into the app, the relay, or a chat.
+
+### The IDE is bright enough to read without leaning in
+- The palette measured 12:1 on paper, so the colours were not the whole problem: `body::after` drew
+  scanlines at 0.2 black and 0.55 opacity, and `body::before` put a 0.48 black vignette over the
+  edges. Small dim greens on top of that read as grey.
+- New palette: `--fg` is pure white, `--green` is `#3dff8a`, `--dim` is `#bfffd4`, `--dimmer` is
+  `#86e8a8`, `--amber` is `#ffd84d`, `--red` is `#ff8080`, and the borders went from `#173f27` to
+  `#2a7048` so the panes have an edge. Panels sit at `#08150f` and `#0d2118`.
+- Scanlines dropped to 0.1 black at 0.28 opacity, and the vignette to 0.22, so the texture stays
+  without fogging the text. Base font is 14px, and the editor follows it instead of a fixed 13px.
+- The hardcoded muted greens in buttons, mention rows and chat bodies moved up with it.
+- The theme engine now targets 10:1 instead of 7:1 and starts dim text brighter, so a custom
+  accent stays readable. Default accent is `#3dff8a`.
+- 166 checks pass; two existing ones were updated to the new mix and target values.
+- Checked in the real bookmarklet frame at 1280 wide: boot screen and IDE both render bright, and
+  the top bar still fits with PREVIEW and GITHUB in it.
+
+### The header shows the real logo, not a font character
+- In production the header mark showed as a box. The mark was `▚` (U+259A, quadrant blocks). Consolas
+  and the other Windows monospace fallbacks do not carry it, so the browser drew a missing-glyph box.
+- The mark is now the hummingbird itself: the path from `assets/logo.svg` inlined once as
+  `<symbol id="hb-bird">`, drawn in the top bar with `<use>` and filled from the theme accent. No
+  request, so it works in the `data:` frame.
+- The same coverage problem hit three more characters: `SEND ▸` and the file tree caret `▸`/`▾`.
+  The button now says `SEND >`, the tree uses `>` and `-`, and `STOP ■` is just `STOP`. The boot
+  logo is plain ASCII and was never affected.
+- `npm test` now fails on any non-ASCII character in the app outside `· — ↑ █ »`, so the next such
+  character cannot ship. 166 checks pass, three of them new.
+- Checked in the real bookmarklet frame: the boot splash and the top bar both render, with the bird
+  in the header instead of a box.
+- The live page is still an older build, and the bookmarklet in the screenshot is older still (no
+  PREVIEW or GITHUB buttons). A new bookmarklet comes from the current `index.html` after a push.
+
+### "Very small" in the hero, not "the smallest"
+- Checked the record claim before writing it. Three single-file browser IDEs, measured today:
+  ExCodes 11,876 B raw, Claudi 91,501 B raw (file tree, editor, preview, agent), Hummingbird
+  130,803 B raw and 34,468 B gzipped. Two are smaller, so the superlative would have been false,
+  and no careful look could make "smallest in the world" true either.
+- The hero now calls it **a very small agentic IDE**, which is true and checkable, and the README
+  carries the two numbers beside it.
+- For the record, the editors Hummingbird avoids are much larger: CodeMirror 6 about 135 KB
+  gzipped, Ace about 475 KB raw, Monaco about 2 MB gzipped.
+- 163 checks pass, one new: the hero phrase.
+
+### A theme picker: one accent, optional background
+- CONFIG has an ACCENT colour input with the hex beside it, so a picker and a typed value both work.
+  The choice drives the whole palette: text, dim text, panels, and lines are derived from it in HSL,
+  with the panel and line shades mixed from the background and the accent.
+- Background stays `#040806` unless CUSTOM BACKGROUND is ticked. Its own picker then takes over and
+  the panels follow it.
+- Text is pulled toward 7:1 contrast against the chosen background, and the note under the fields
+  says so in amber when a combo is too weak. `--amber` and `--red` never move: they mean warning and
+  error, and should not change with a colour choice.
+- Changing a colour previews at once, before SAVE. Clearing back to the default removes the inline
+  properties entirely, so the stylesheet values return.
+- Checked in the real bookmarklet frame with `#4da3ff` on `#141018`: the variables, the body colours,
+  and the saved values all followed, and reset returned `#35ff79` with an empty `style` attribute.
+  162 checks pass, six of them new.
+
+### The live page is linked from the top of the repository
+- The README linked the site, but only after the logo and the tagline. Added the live URL on line 3,
+  so the first thing a visitor sees is the page that installs the bookmarklet. Also linked it in the
+  build notes next to `index.html`.
+- `package.json` now carries `homepage`, `repository`, and `bugs`, so tooling and a reader both find
+  the site and the tracker.
+- Set the repository's About website to the live page with `gh repo edit --homepage`. Checked back
+  through the API: `homepageUrl` is `https://spuds0588.github.io/Hummingbird/`.
+- 156 checks pass. Three are new: the link near the top of the README, the link in the build notes,
+  and the `homepage` field.
+
+### PREVIEW runs the project in a panel
+- There was no way to see the project without downloading it. BUNDLE and CLONE both wrote a file,
+  so a quick look meant a trip through the downloads folder.
+- Added a PREVIEW button. It renders the same bundle into a sandboxed frame over the editor
+  column, so files and chat stay in view. The frame has `allow-scripts` and no `allow-same-origin`:
+  the project cannot read the IDE, its files, or its keys. RELOAD renders again, TAB opens the
+  bundle from a blob URL, and ESC closes the panel.
+- Missing `index.html` shows the reason in the bar instead of a blank pane.
+- Checked in the real bookmarklet frame: the pane opened, the note read `2 FILES INLINED`, and the
+  sample project rendered with its CSS and script. 153 checks pass, four of them new.
+
+### GitHub sign-in and push, through one stateless relay
+- Tested GitHub's sign-in endpoints from a browser origin. `POST github.com/login/device/code`
+  answers `200` with a real `device_code` but sends no `access-control-allow-origin`, and the
+  preflight returns `404`. A browser can send the call and cannot read the reply, so device flow
+  needs a relay. `api.github.com` is fine (`access-control-allow-origin: *`).
+- Added `worker/github-device.js`: two routes that forward `/code` and `/token` to github.com and
+  add the CORS header. It stores nothing, logs nothing, and reads the client id from its
+  environment, so it holds no secret.
+- Added a GITHUB panel: SIGN IN WITH GITHUB shows the code and a link, then polls until the user
+  approves. After that it takes `owner/repo`, a path, and a message, and pushes the bundled
+  single-file HTML with `PUT /repos/.../contents/...`, reusing the existing sha when the file is
+  already there. The token stays in memory and never reaches a clone.
+- Tested in the real bookmarklet frame with a stubbed relay and API: code shown, pending poll,
+  token accepted, user loaded, commit pushed with the right path and size. No real token was used.
+- 149 checks pass. Seven are new: the panel, the two relay calls, the contents API, the memory
+  rule, the relay file, the relay keeping nothing, and the relay holding no client id.
+
+### Anthropic and OpenAI providers, and Ollama finds itself
+- Checked CORS from a `null` origin before writing code. Anthropic returns `access-control-allow-origin: *`
+  and accepts the `anthropic-dangerous-direct-browser-access` header. OpenAI answers
+  `access-control-allow-origin: null`. Both take calls from the bookmarklet, so no proxy, no
+  server, and no Durable Object is needed for the session to stay record-less.
+- Added ANTHROPIC and OPENAI tabs with their own key and model. The two chat-completions streams
+  now share one reader; the Anthropic stream has its own parser for `content_block_delta`.
+  Model lists follow the current names: `claude-sonnet-5-5` (Sonnet 4.5 retired on 30 Nov 2026)
+  and `gpt-5.4-mini` (`gpt-5` shut down on 11 Dec 2026).
+- Ollama now finds itself: with no key set, the app asks the two loopback addresses at boot and
+  picks the first model it finds, preferring a coder. CONFIG has a checkbox for it.
+- Tested in the real bookmarklet frame: the 7B model was detected with no setup and wrote a file.
+  The Anthropic and OpenAI paths were driven with a stubbed stream: correct URL, correct auth
+  header, correct browser header, parsed reply, file written. No real key was used or needed.
+- 142 checks pass. Six are new: four providers, the browser header, the Anthropic parser, the
+  OpenAI endpoint, the loopback probe, and a list of the only hosts the app may call.
+
+### Bookmarklet did not fire: quotes in the payload broke the URL
+- A click on the install link threw `Unexpected identifier 'http'`. The app's favicon data URI has
+  `"` inside it, so the payload was full of `\"`. Chrome percent-decodes a `javascript:` URL and
+  rewrites backslashes before it runs it, and the string then ended at `xmlns=`. The browser ran
+  broken code, not the app.
+- My earlier checks missed it. They ran the attribute value through `eval`, which skips the URL
+  parser. Proof it broke: take the browser's own `a.href`, percent-decode it, and `node --check`
+  fails at the favicon.
+- Fix: the app and the popup shell now travel as base64, so the URL holds no quotes, backslashes
+  or percent escapes. `build.js` refuses to write a bookmarklet with a backslash, or one that
+  does not parse after `decodeURIComponent(encodeURI(code))`.
+- Verified in Chrome: the browser's own URL decoded and run opens the popup tab, the `data:`
+  frame holds the IDE (boot screen, 4 files, origin `null`). Bookmarklet 132.5 KiB, page 298 KiB.
+- Old bookmarks carry the broken code. Drag the new button again.
+
+### The app source is now `src/app.txt`, not a page
+- Testing kept opening `src/app.html` in a tab, which is not the product. That copy is a build
+  input, and the only runnable form is the bookmarklet. The file is now `src/app.txt`, so a
+  browser serves it as plain text and it cannot be mistaken for a page.
+- `build.js`, the smoke suite, `AGENTS.md`, `README.md`, `CREDITS.md`, and the current-state line in
+  `todo.md` point at the new name. History entries that talk about the old name stay as they are:
+  they describe what happened.
+- Three new checks lock it down: `src/app.txt` exists, `src/app.html` does not, and the page never
+  links the payload. Checked on the dev server: `/src/app.html` returns 404 and `/src/app.txt`
+  returns `text/plain`. Suite is 133 checks.
+
+### Local model test: Ollama in a sandbox
+- Ran a real Ollama v0.40.22 from an extracted tarball in `/tmp/ollama-sandbox` with its own
+  `HOME` and `OLLAMA_MODELS`, CUDA folders deleted, and `OLLAMA_ORIGINS="*"`. The whole thing
+  was 2.0 GB on disk and left no trace outside `/tmp`.
+- The keyboard path works: CONFIG -> LOCAL OLLAMA -> `qwen2.5-coder:3b` streamed and wrote
+  `notes/hello.txt` in about 6 s. Measured 18.8 tokens/s on this CPU. A null-origin frame
+  reached it too (the bookmarklet's origin class): status 200.
+- A three-file todo app took 47 s and first failed for a real reason: the model wrote
+  `write:index.html` on its own line and then a plain ```html fence, so no files changed and the
+  chat said nothing about it. Three fixes:
+  1. The system prompt now says outright that ```html, ```css, and "### file" headings are never
+     applied, and that a reply without write blocks changes nothing.
+  2. A reply with code fences but no write blocks now adds the chat note
+     "NO FILES CHANGED ... ask again and say: use write:path blocks", so the failure is visible.
+  3. `normalizeAgentFences()` folds the bare-path-then-fence near miss into a real write block
+     before display and before applying, and leaves correct blocks alone.
+- After that the same prompt wrote three files in 47 s and the bundle inlined `todo.css` and
+  `todo.js` with no external links. Suite is 126 checks.
+
+### Keys stay out of the repo
+- Scanned every file and the whole git history for key-shaped strings: nothing found. The only
+  `sk-or-` text in the repo is the input placeholder `sk-or-...`.
+- `npm test` now walks the repo (skipping `.git` and `node_modules`) and fails if a file holds an
+  OpenRouter, OpenAI, Stripe, GitHub, or Google key shape. It reports the file name, never the
+  value. A second check does the same for `history.md`.
+- Proved with a fake key in a throwaway file: the suite fails and names the file only, never the
+  value. The file was removed and the suite passes again.
+- `AGENTS.md` rule 3 now lists every place a key must not go, including this file, and says what to
+  do if one is ever committed: rotate the key first, then clean up.
+
+### README rewritten for the current product
+- The README still told people to drag "INSTALL", called the logo the triangle mark, and claimed
+  94 checks. It also opened with a definition instead of the offer.
+- It now opens with the tagline, the page link, and the todo-app screenshot, then "Try it" in three
+  steps with the real button name. "Why it is different" covers the no-install, no-trace story.
+  The feature list is current, CONFIG explains `openrouter/free` and the 401/402/429 errors, and
+  the limits and layout table match the repo. Nothing in it is aspirational.
+- The smoke suite now guards the README: the button name (never "INSTALL"), the free-model line,
+  and a real screenshot. 121 checks.
+
+### Test drive: bookmarklet, files, bundle, clone, agent
+- Drove the real app in Chromium and the built bookmarklet. Finds and fixes below.
+- `openrouter/auto` on a free-tier key returns 402, and the message said only "wants credits".
+  It now names `openrouter/free`, the model list offers it, and CONFIG says that auto can pick a
+  paid model. The 429 line now says the model is busy and to send again.
+- A failed send lost the typed prompt. The prompt now goes back into the composer, so RETRY is one
+  click. The user message stays in the chat, as before.
+- Deleting the last file left the editor enabled with an empty value: typing there went nowhere.
+  It now disables the editor and shows the placeholder.
+- OpenRouter's 400 body was printed as raw JSON with a user id. The error line now reads
+  `HTTP 400: <message>` from the body's `error.message`.
+- A reload let the browser restore the old caret, so the editor opened scrolled to line 12. The
+  scroll is reset to line 1 after the file opens.
+- Verified working: auto-boot, create (nested paths), rename, rename clash refused, delete, Tab and
+  Shift+Tab, Ctrl+S and the dirty flag, the mention menu by mouse and by keyboard, CONFIG save and
+  CLEAR KEY, Escape to close, CLR chat, bundle (inlines CSS/JS, no external refs, clear error when
+  `index.html` is missing), clone (files and chat restored in a fresh document, no key, boots), a
+  single-file import, the mobile layout at 420 px with the FILES drawer closing on pick, and the
+  bookmarklet in real Chrome (data: iframe, full screen, IDE boots).
+- A null-origin frame (the bookmarklet's origin class) can POST to OpenRouter: the probe came back
+  401, which is a real CORS-allowed reply, not a network failure.
+- Not verified: a streamed completion with a live model. The test key is free tier and every free
+  model answered 429 for the whole session after one success early on. The stream parser and the
+  write path were exercised with a stubbed Ollama stream instead. Ollama itself is uninstalled, and
+  a real folder picker cannot be driven from script.
+
+### Screenshots: self-boot, and the agent at work
+- `boot.png` was captured before auto-boot, so it showed the ENTER BOOT SESSION menu that no longer
+  exists. It now shows the splash with the log filling on its own.
+- New `todo-app.png`: the agent session asked to build a todo app. The prompt, the streamed reply,
+  the three `[ WRITE ... ]` markers, `» WROTE todo.html · todo.css · todo.js`, the file tree, the
+  open `todo.js`, and `AGENT WROTE 3 FILES` in the status bar.
+- How it was captured, so nobody repeats the guesswork: a copy of `src/app.html` with a small driver
+  script. The driver clicks CONFIG, picks LOCAL OLLAMA, types the prompt, and sends. The model reply
+  came from a local stub that speaks the Ollama NDJSON stream, so the shot needs no key and no paid
+  call. The UI, the stream parser, and the file writes are the real ones, rendered in Chromium at
+  1440x900.
+- The page gallery leads with `todo-app.png` at full width (`shot-wide`), then `boot.png` and
+  `config.png`. The boot caption says it boots itself. `AGENTS.md` records the capture method.
+  Smoke suite is 115 checks.
+
+### The app boots itself
+- The start screen was a gate: it waited for ENTER or a click, which cost the user a step and a
+  guess every time they opened the bookmark.
+- It now boots on its own: splash at once, boot log lines every 45 ms (was 120 ms), 140 ms settle
+  (was 260 ms), IDE in about 0.8 s. ENTER or a click still skips ahead. `prefers-reduced-motion`
+  removes the line delays.
+- The splash menu (ENTER BOOT SESSION / WHAT IS THIS PLACE) is hidden now that nothing waits on it.
+  The foot reads "BOOTING · PRESS ENTER TO SKIP". Restoring a clone still skips the splash.
+- Page copy, the click drawing caption and the HowTo step now say the app boots itself. `AGENTS.md`
+  says the boot must stay under a second and must not become a gate. Smoke suite is 112 checks.
+
+### Install drawings now look like a browser
+- The owner allowed a break from the site palette in the install section. The two drawings were
+  green line art that read as a diagram, not as a thing you do.
+- Both drawings are now a dark-mode browser: traffic lights, a tab, an omnibox, a bookmarks bar with
+  ordinary bookmarks (Docs, Mail, GitHub), system sans font, and Chrome's blue for the drag target.
+  Drawing 1 shows the button under the mouse, an insert caret, and a dashed preview of the new
+  bookmark in the bar. Drawing 2 shows the bookmark being clicked with a ripple, an arrow, and a
+  second window that holds the real IDE screenshot (`assets/shots/workspace.png`) in a clip path.
+- Still inline SVG, still one shared bird path for the icons, still labelled for screen readers and
+  stacked on mobile. `AGENTS.md` now says these drawings must look like a real browser and may embed
+  the app screenshot. Smoke suite is 107 checks.
+
+### The bookmarklet is called Hummingbird IDE, and the install is drawn
+- The owner's point: the button said "INSTALL ▚", and a saved bookmark keeps that text. A user
+  would end up with a bookmark named "INSTALL" and a glyph that says nothing. Browsers do not ask
+  for a new name when you drag a link.
+- The button now reads `🐦 HUMMINGBIRD IDE`. It names the thing and carries the bird mark. The
+  section copy says the browser will name the bookmark after the button. The HowTo structured data
+  follows the same words.
+- The old text steps were not visual. Added two inline SVG drawings in the install section:
+  - drag: a browser window, a bookmarks bar with a dashed drop slot, a curved arrow from the button,
+    and a cursor holding it.
+  - click: a page with the bookmark, a click ripple, and an arrow to the IDE opening in a new tab.
+  Both use the page palette, one shared bird path in a sprite, a `<title>` for screen readers, and
+  a caption with the step number. They stack on narrow screens.
+- The install section heading is now "Add Hummingbird to your browser". The four text steps became
+  three short ones after the drawings (boot, CONFIG, close).
+- `AGENTS.md` gained two rules: name the bookmarklet after its function with a leading symbol, and
+  keep the two drawings as SVG. Smoke suite is 105 checks.
+
+### New logo mark from SVG Repo
+- The owner said the small triangle mark looked bad. Replaced it with a hummingbird silhouette
+  from SVG Repo: icon 3466, "Birds Silhouette" collection, SVG Repo License. Six candidates were
+  rendered at 96 px and 26 px side by side, and this one stayed readable at the small size.
+- The license needs no attribution and allows commercial use. Credit is given anyway, in three
+  places: `CREDITS.md` (source, collection, license, what changed), the page footer (LOGO ART),
+  and a smoke check. `AGENTS.md` says to keep the credit if the art changes.
+- The same mark now runs through the whole product: header, favicon data URI (2.3 KB) in both
+  `home.html` and `src/app.html`, `assets/logo.svg` (badge version for the README and the schema),
+  and a regenerated `assets/social-card.png`.
+- Removed the triangle art entirely. The app still shows the `▚` glyph in its top bar, which is a
+  terminal character, not the logo.
+- Smoke suite is 99 checks.
+
+### Bookmarklet only, and a cleaner hero
+- The owner caught the last gap: `app.html` was still published, so the site still served a
+  runnable copy of the IDE. Moved the source to `src/app.html` and added `_config.yml` so GitHub
+  Pages leaves `src/`, `test/`, and the build files out of the site. `dist/` no longer holds an
+  app copy. The bookmarklet is now the only way to run Hummingbird: no download, no offline app,
+  no second install path. The README and AGENTS.md say so.
+- Hero tagline, in the owner's words: "A whole IDE in one bookmark. Leave no trace when you are done."
+  Support line: there when you need it, gone as soon as you don't. No bloat, no tracking,
+  no permission fights.
+- The hero now has one primary action, TRY IT NOW, which jumps to the install section.
+  INSTALL (drag) and COPY SCRIPT live in that section, with the four-step list under them.
+  The old separate "Install in four steps" section is gone.
+- Dropped the small text around the hero: the eyebrow line, the proof chips, the install hint,
+  and the screenshot caption. Added it as a rule in AGENTS.md and as a test, so it does not
+  creep back. LEARN MORE stays as a quiet text link.
+- Headline sizing: three passes until both tagline lines fit on their own line at 1440 px
+  (27 px, letter-spacing 0). Smoke suite is 94 checks.
+
+### The site installs the app; it does not run it
+- The owner's point: the hero still pushed BOOT SESSION, which ran the IDE on the hosted page.
+  A hosted web version is the one thing the product says it is not, so it came out.
+- Split the files. `app.html` is now the whole IDE and the only app file. `home.html` is the page
+  source. `build.js` fills `{{BOOKMARKLET}}` and `{{SIZE}}` and writes `index.html`, which is committed
+  because GitHub Pages serves it. `dist/` now holds `index.html`, `app.html`, and `bookmarklet.txt`.
+  `dist/install.html` is gone; the page is the installer.
+- The build stops if `home.html` or the built page carries app markup: no boot screen, no editor.
+  The smoke test checks the same on the page with the bookmarklet payload stripped out.
+- Hero now sells: value claim, then INSTALL (drag to the bookmarks bar) as the primary action,
+  COPY SCRIPT for browsers that block the drag, and LEARN MORE as the secondary action.
+  Sections: why ephemeral, install steps, screenshots, features, FAQ, footer.
+- The manual and JSON-LD left `app.html`; the page owns them now. The app head is lean again.
+- Screenshots: three, captured from a real Chromium session of `app.html` at 1440x900, saved to
+  `assets/shots/`: the start screen, the workspace after boot, and the CONFIG panel.
+  No mockups and no invented data.
+- Contrast: the owner reported unreadable text. The page moved to near-white copy on near-black
+  (body 16:1, headings 19:1, labels 11:1). The app also lifted `--fg`, `--dim`, and `--dimmer`,
+  which were as low as 2.6:1. `npm test` now computes the WCAG ratio from the `:root` values.
+- Smoke suite rewritten for the split: 87 checks. README and AGENTS.md follow the new file map,
+  and AGENTS.md gained rules for contrast and for keeping the app off the public page.
+
+### Public home page: triangle logo, SEO and AEO
+- GitHub Pages is live from `main` and serves `index.html` at https://spuds0588.github.io/Hummingbird/.
+  That page is now the home page, the install page, and the sales page, and it is still the app.
+- The owner reported that only the big 29-row ASCII hummingbird reads well, and that the small
+  versions break. Replaced the broken ones with one vector mark: `assets/logo.svg`, a bird built
+  from three triangles. It was drafted as nine candidates, rendered at 16 to 300 px with headless
+  Chrome, and the three-triangle bird stayed legible at the small sizes.
+- The app favicon is the same mark as an inline SVG data URI (376 bytes), so `index.html` still
+  loads no external file. `assets/social-card.png` is a new 1200x630 link preview.
+- The installer banner was block letters that misaligned. It is now the triangle logo and a plain
+  title, and it links the live page.
+- SEO: real title, meta description, keywords, author, robots, theme colour, canonical, Open Graph,
+  and Twitter card tags. AEO: a JSON-LD graph with `WebSite`, `Organization`, `SoftwareApplication`,
+  `HowTo`, and `FAQPage` with six answers.
+- Added a static manual under the start screen: what it is, feature list, install steps, and the same
+  six FAQ answers in `<details>` blocks. It is plain markup, so a crawler that does not run
+  JavaScript still reads it. Clicks and links inside it do not boot the session.
+- The start screen changed from `align-items: center` to `flex-start` with auto margins on the inner
+  column, so a tall page scrolls from the top instead of clipping.
+- README: the broken five-line ASCII block is gone. It now shows the logo, the live page, and the
+  asset map. `AGENTS.md` gained the hosting, SEO, and AEO rules; the smoke test went from 42 to 67 checks.
+- Note: the live page cannot hand out a bookmarklet. The bookmarklet is generated by `build.js`
+  from `index.html`, so the install step points at `npm run build` and `dist/install.html`.
+
 ### Repo only — hosting removed
 - At the owner's request, unpublished the Freebuff Sites preview and production environments. Both URLs are offline. The site record and its data still exist in the Sites panel.
 - Removed the deployment-only files: `worker.js`, `sites.manifest.json`, and `site.json`.
