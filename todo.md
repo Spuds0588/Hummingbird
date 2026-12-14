@@ -1,7 +1,8 @@
 # Hummingbird v1 — task list
 
-Status: v1.0.0 shipped and live on 2026-12-14.
+Status: v1.0.0 shipped on 2026-12-14. Repo-only.
 All Phase 1-5 features live in `index.html` (one file, no runtime dependencies).
+The Freebuff Sites deployment was taken down at the owner's request.
 
 ## Phase 0 — Setup
 - [x] Read `Master Dev Doc.md`, `README.md`, `LICENSE`.
@@ -47,11 +48,11 @@ All Phase 1-5 features live in `index.html` (one file, no runtime dependencies).
 - [x] 5.4 Bookmarklet tested end-to-end: a click opens a new tab, leaves the host page intact, and boots inside a `data:` iframe. The current-page mount remains as the popup fallback.
 
 ## Phase 6 — Test, docs, ship
-- [x] 6.1 `test/smoke.js`: 44 checks for rules, ids, build output, and the new-tab bookmarklet.
+- [x] 6.1 `test/smoke.js`: 42 checks for rules, ids, build output, and the new-tab bookmarklet.
 - [x] 6.2 Browser test: splash → boot → files → editor → bundle → clone → @ menu.
 - [x] 6.3 Agent writes and restore tested with mocked OpenRouter SSE and Ollama NDJSON.
 - [x] 6.4 Update `README.md` with usage, limits, build, and privacy notes.
-- [x] 6.5 Commit and deploy the site; verify production.
+- [x] 6.5 Commit and verify the build and bookmarklet. The hosted deployment was verified, then taken down at the owner's request.
 - [ ] 6.6 Push to GitHub. Blocked: this workspace has no GitHub credentials.
       Add a repo-scoped token, then run `git push origin main`.
 
@@ -63,7 +64,5 @@ All Phase 1-5 features live in `index.html` (one file, no runtime dependencies).
   The native OS folder picker itself cannot be automated here.
 - Drag-and-drop shares the same walker as folder import, but an OS drag was not automated.
 - Blob contents for BUNDLE and CLONE were captured and checked. The OS save dialog was not.
-- Prod: https://hummingbird-5hbscb.freebuff.site
-  Installer: https://hummingbird-5hbscb.freebuff.site/install.html
-  Preview: https://hummingbird-5hbscb-preview.freebuff.site
+- Hosting: none. The Freebuff Sites preview and production environments were unpublished on 2026-12-14. The repo is the only target.
 - Not tested: a real OpenRouter account, a real local Ollama model, Safari/Firefox.

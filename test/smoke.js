@@ -126,8 +126,6 @@ if (buildOk) {
 check('AGENTS.md exists', fs.existsSync(path.join(ROOT, 'AGENTS.md')));
 check('todo.md exists', fs.existsSync(path.join(ROOT, 'todo.md')));
 check('history.md exists', fs.existsSync(path.join(ROOT, 'history.md')));
-check('worker entry exists', fs.existsSync(path.join(ROOT, 'worker.js')));
-check('sites manifest exists', fs.existsSync(path.join(ROOT, 'sites.manifest.json')));
 
 console.log('\n' + passes + ' passed, ' + failures + ' failed');
 process.exit(failures ? 1 : 0);

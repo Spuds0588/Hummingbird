@@ -4,14 +4,9 @@ Hummingbird is a 100% serverless, zero-infrastructure, ephemeral browser-based I
 
 One HTML file. No server. No install. No data left behind.
 
-## Live
+## Source only
 
-- **App:** https://hummingbird-5hbscb.freebuff.site
-- **Installer:** https://hummingbird-5hbscb.freebuff.site/install.html
-- **Preview:** https://hummingbird-5hbscb-preview.freebuff.site
-- **Bookmarklet text:** https://hummingbird-5hbscb.freebuff.site/bookmarklet.txt
-
-The deployed app is the same `index.html` you get from `npm run build`.
+This repository is the delivery path. There is no hosted copy and no backend.
 
 ```
                     ___
@@ -32,8 +27,6 @@ The deployed app is the same `index.html` you get from `npm run build`.
 - **Self-cloning workspace.** `CLONE` downloads a copy of the whole IDE with your files and chat embedded. Open it later to resume where you stopped. The API key is never included.
 
 Everything is memory only: no cookies, no browser storage, no database, no analytics, no external runtime assets. Close the tab and the workspace is gone.
-
-Hosted note: the Freebuff Sites / Cloudflare layer injects its own analytics beacon into served pages. That code is not part of `index.html`. A downloaded clone removes non-app scripts, so it does not make that call. Self-host the single file if you want a page with no third-party script at all.
 
 ## Quick start
 
@@ -113,8 +106,6 @@ The launcher opens a new tab (or replaces the current page if the popup is block
 | `index.html` | The entire IDE. |
 | `build.js` | Builds `dist/` and the bookmarklet. |
 | `test/smoke.js` | Static checks. |
-| `worker.js` | Static asset Worker for Sites. |
-| `sites.manifest.json` | Deploy manifest. |
 | `AGENTS.md` | Rules for coding agents. |
 | `todo.md` | Phase plan and status. |
 | `history.md` | Dated log. |

@@ -4,13 +4,19 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 
 ## 2026-12-14
 
+### Repo only — hosting removed
+- At the owner's request, unpublished the Freebuff Sites preview and production environments. Both URLs are offline. The site record and its data still exist in the Sites panel.
+- Removed the deployment-only files: `worker.js`, `sites.manifest.json`, and `site.json`.
+- Removed live URLs and hosting notes from `README.md`, `AGENTS.md`, and `todo.md`. Deleted the two hosting checks; the smoke suite is now 42 checks.
+- The GitHub repository and the local `dist/` build are the only delivery targets. The app and bookmarklet behavior did not change.
+
 ### Bookmarklet opens a new tab
 - The first launcher replaced the current page. The product owner clarified the intent: a bookmarklet click must leave the page and open a new tab.
 - Browsers block a top-level `data:` tab. The launcher now opens `about:blank` and puts the null-origin `data:` iframe there. The host page is not touched.
 - If the popup is blocked or the new tab cannot be written, it falls back to the old in-page full-screen mount.
 - Verified with a trusted click: a new tab opened, the host page stayed intact, and the iframe went splash → IDE.
 - Rebuilt and redeployed preview and production. The production bookmarklet check passed: 97,247-byte new-tab launcher, host page unchanged, new tab booted 4 files.
-- Smoke test is now 44 checks; the production site is published.
+- Smoke test was 44 checks at this point; the production site was published at that point. Hosting was removed later.
 
 ### v1.0.0 shipped
 - Built the whole product into `index.html`: one HTML file with inline CSS and JS, no runtime dependencies.
@@ -21,13 +27,9 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 - Self-clone embeds VFS/chat/provider in `hb-boot`, removes host scripts, and never includes the API key.
 - Added a retro green-phosphor terminal theme and a 29-row ASCII hummingbird boot screen.
 - Added `build.js` (bookmarklet installer), `worker.js`, `sites.manifest.json`, and a smoke test (44 checks after the new-tab launcher).
-- Deployed preview and production on Sites:
-  - App: https://hummingbird-5hbscb.freebuff.site
-  - Installer: https://hummingbird-5hbscb.freebuff.site/install.html
-  - Preview: https://hummingbird-5hbscb-preview.freebuff.site
-- Production verified in a browser: splash, boot, seeded VFS, editor content, installer 200, bookmarklet 200.
+- Deployed preview and production on Sites (later unpublished at the owner's request).
+- Production verified in a browser: splash, boot, seeded VFS, editor content, installer, and bookmarklet.
 - The v1 source and docs are committed on local `main`. GitHub push is blocked: this workspace has no GitHub credentials. Nothing was pushed.
-- Hosted page note: the Sites/Cloudflare layer adds its own analytics beacon to the served page. It is not in the app, and clone export strips non-app scripts.
 
 ### Bugs found in browser tests and fixed
 - Boot landed with an empty editor: `startApp` set `activeFile` before `openFile`, so the open path hit the

@@ -7,6 +7,7 @@ Working rules for Hummingbird. Read this, `todo.md`, and `history.md` before you
 Hummingbird is a 100% serverless, zero-infrastructure, ephemeral browser IDE and AI agent harness.
 It runs from one HTML file. A bookmarklet injects it into a `data:` iframe.
 When the tab closes, the workspace is gone.
+Delivery: this GitHub repository and the local `dist/` build only. There is no hosted environment.
 
 ## Hard rules (v1)
 
@@ -27,9 +28,6 @@ When the tab closes, the workspace is gone.
 | `index.html` | The whole IDE: markup, CSS, JS, ASCII logo. Source of truth. |
 | `build.js` | Node build. Makes `dist/` with the app copy, bookmarklet, installer. |
 | `test/smoke.js` | Static checks on the app and the build output. No dependencies. |
-| `worker.js` | Static asset Worker for Sites hosting. |
-| `sites.manifest.json` | Deploy manifest for Sites (assets = `dist`). |
-| `site.json` | Sites ID and public URLs. Not a secret. |
 | `todo.md` | Phased task list and status. Update it as work lands. |
 | `history.md` | Dated log of changes and decisions. One entry per meaningful change. |
 
@@ -57,12 +55,10 @@ When the tab closes, the workspace is gone.
 - Commit messages: `area: short why` (for example `vfs: add folder upload`).
   One idea per commit.
 
-## Deploy
+## Hosting
 
-- Build first: `npm run build`. It writes `dist/` (ignored by git).
-- Manifest: `sites.manifest.json` serves `dist/` through `worker.js`.
-- Site ID and URLs are in `site.json`. Do not deploy or publish again unless the user asks.
-- Production is live at https://hummingbird-5hbscb.freebuff.site.
+There is no hosted environment. The repository and the local `dist/` build are the only deliverables.
+Do not add a backend, Worker, or hosting configuration unless the user asks.
 
 ## Browser checklist
 
@@ -77,5 +73,4 @@ When the tab closes, the workspace is gone.
 
 ## v1 done
 
-All Phase 1-5 tasks in `todo.md` are checked, `npm test` passes, the prod URL boots,
-and `history.md` has the story.
+All Phase 1-5 tasks in `todo.md` are checked, `npm test` passes, and `history.md` has the story.
