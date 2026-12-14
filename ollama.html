@@ -249,7 +249,7 @@ while you use it, and close it when you are done.</p>
         return;
       }
       post({ type: 'error', id: id, message: (error && error.message) || String(error) });
-      setState('ERROR', 'err');
+      setState('READY · LAST CALL FAILED', 'warn');
     }).then(function () {
       delete running[id];
     });

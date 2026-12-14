@@ -34,6 +34,13 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
   send is needed. Tested in headless Chrome: the send opened the helper, the app waited, ALLOW
   started the answer (`auto.txt`), STOP during the wait ended clean, and a Firefox user agent kept
   the direct path. 193 checks pass.
+- Two failures from a real session. The console showed two blocked `/api/tags` calls: the boot
+  probe still asked loopback from the `data:` frame in Chrome. It now returns early when
+  `needsOllamaHelper()` is true, and the helper opens on the first send instead. The second was
+  `HTTP 404 model "llama3.2" not found` after the helper said READY: the picked model had a tag
+  (`llama3.2:3b`) or was not pulled. `pickOllamaModel()` now chooses an installed name (exact, then
+  the same name with a tag, then a prefix, then the first), at ready and before every send, and
+  says so in a note. A 404 that names a model now reads `MODEL NOT FOUND: ...`. 195 checks pass.
 - Not tested: the permission prompt on the real https helper. The page must be deployed first.
 
 ### An empty balance is not a rate limit

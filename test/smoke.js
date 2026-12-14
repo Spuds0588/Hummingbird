@@ -269,6 +269,8 @@ check('the app waits for the helper to connect', app.includes('function waitForH
 check('a second OPEN reuses the live helper window', app.includes('THE OLLAMA HELPER WINDOW IS ALREADY OPEN'));
 check('the app sends Chromium 142 and up through the helper', app.includes('function needsOllamaHelper') && app.includes('= 142'));
 check('the helper reads the permission state', helper.includes('loopback-network') && helper.includes('permissionState'));
+check('the app picks an installed ollama model', app.includes('function pickOllamaModel') && app.includes('OLLAMA HAS NO MODEL'));
+check('Chrome skips the boot probe', app.includes('if (needsOllamaHelper()) return;'));
 check('the helper is not the app', !helper.includes('id="boot-screen"') && !helper.includes('id="app"'));
 check('google key rides a header, not a url', app.includes("'x-goog-api-key': config.googleKey"));
 check('anthropic calls carry the browser header', app.includes("'anthropic-dangerous-direct-browser-access': 'true'"));

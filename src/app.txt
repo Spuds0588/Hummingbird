@@ -1880,6 +1880,8 @@ Everything is in RAM. Nothing survives the tab.
   // when no other provider is set, so nothing leaves the machine during the check.
   function probeOllama() {
     if (!config.autoOllama) return;
+    // Chrome blocks this call and logs an error. The helper opens on the first send instead.
+    if (needsOllamaHelper()) return;
     if (config.provider !== 'openrouter' || config.apiKey) return;
     var found = false;
     ['http://127.0.0.1:11434', 'http://localhost:11434'].forEach(function (base) {
@@ -2456,6 +2458,9 @@ Everything is in RAM. Nothing survives the tab.
     if (said && typeof said === 'string') detail = said.slice(0, 240);
     if (status === 401) return 'AUTH 401: the API key was rejected. Open CONFIG and check it.';
     if (status === 402) return 'PAYMENT 402: this model needs credits. Use a free model such as openrouter/free, or add credits to the account.';
+    if (status === 404 && said && /model .* not found|does not support/i.test(said)) {
+      return 'MODEL NOT FOUND: ' + said + ' Open CONFIG and pick an installed model.';
+    }
     if (status === 404) return 'MODEL 404: that model name is not available. Open CONFIG and pick a current model.';
     // OpenAI reports an empty balance as 429 insufficient_quota, and Anthropic as 400. Waiting will
     // not fix either, so say what it is. Google's 429 says quota too, but means the free rate limit.
@@ -2647,7 +2652,7 @@ Everything is in RAM. Nothing survives the tab.
     });
   }
 
-  var ollamaHelper = { win: null, token: '', seq: 0, ready: false, waiting: {} };
+  var ollamaHelper = { win: null, token: '', seq: 0, ready: false, models: null, waiting: {} };
 
   // Chrome 142 and later block a page from calling loopback, and they ask for a permission a data:
   // iframe can never receive. Firefox and Safari let the call through. So only Chromium gets the
@@ -2659,6 +2664,22 @@ Everything is in RAM. Nothing survives the tab.
 
   function helperActive() {
     return needsOllamaHelper() || !!(ollamaHelper.win && !ollamaHelper.win.closed);
+  }
+
+  // Ollama answers 404 for a name that is not pulled. Pick one that is: exact, then the same name
+  // with a tag (`llama3.2` finds `llama3.2:3b`), then a name that starts with it, then the first.
+  function pickOllamaModel(models, want) {
+    if (!models || !models.length) return want;
+    var wanted = String(want || '').toLowerCase();
+    if (!wanted) return models[0];
+    if (models.indexOf(want) !== -1) return want;
+    var exact = models.filter(function (name) { return name.toLowerCase() === wanted; })[0];
+    if (exact) return exact;
+    var tagged = models.filter(function (name) { return name.toLowerCase().indexOf(wanted + ':') === 0; })[0];
+    if (tagged) return tagged;
+    var loose = models.filter(function (name) { return name.toLowerCase().indexOf(wanted) === 0; })[0];
+    if (loose) return loose;
+    return models[0];
   }
 
   // Chrome refuses a call from this data: iframe to localhost, and no setting changes that. The
@@ -2682,6 +2703,7 @@ Everything is in RAM. Nothing survives the tab.
     ollamaHelper.win = win;
     ollamaHelper.token = token;
     ollamaHelper.ready = false;
+    ollamaHelper.models = null;
     config.provider = 'ollama';
     updateProviderLabel();
     addChatNote('OLLAMA HELPER OPENED · CLICK ALLOW IN THAT WINDOW · THE ANSWER STARTS WHEN IT CONNECTS');
@@ -2732,6 +2754,12 @@ Everything is in RAM. Nothing survives the tab.
   }
 
   function helperChat(messages, onDelta, signal) {
+    var picked = pickOllamaModel(ollamaHelper.models, config.ollamaModel);
+    if (picked && picked !== config.ollamaModel) {
+      config.ollamaModel = picked;
+      updateProviderLabel();
+      addChatNote('USING INSTALLED MODEL ' + picked);
+    }
     return new Promise(function (resolve, reject) {
       var win = ollamaHelper.win;
       if (!win || win.closed) {
@@ -3262,9 +3290,12 @@ Everything is in RAM. Nothing survives the tab.
       if (event.source !== ollamaHelper.win) return;
       if (data.type === 'ready') {
         ollamaHelper.ready = true;
+        ollamaHelper.models = data.models || null;
         if (data.endpoint) config.ollamaEndpoint = data.endpoint;
-        if (data.models && data.models.length && data.models.indexOf(config.ollamaModel) === -1) {
-          config.ollamaModel = data.models[0];
+        var picked = pickOllamaModel(ollamaHelper.models, config.ollamaModel);
+        if (picked && picked !== config.ollamaModel) {
+          addChatNote('OLLAMA HAS NO MODEL "' + (config.ollamaModel || 'NONE') + '" · USING ' + picked);
+          config.ollamaModel = picked;
         }
         updateProviderLabel();
         addChatNote('OLLAMA HELPER READY · ' + (data.models || []).length + ' MODELS AT ' + config.ollamaEndpoint);
