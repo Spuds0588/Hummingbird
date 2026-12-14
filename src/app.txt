@@ -2652,7 +2652,7 @@ Everything is in RAM. Nothing survives the tab.
     });
   }
 
-  var ollamaHelper = { win: null, token: '', seq: 0, ready: false, models: null, waiting: {} };
+  var ollamaHelper = { win: null, token: '', seq: 0, ready: false, models: null, waiting: {}, listing: {} };
 
   // Chrome 142 and later block a page from calling loopback, and they ask for a permission a data:
   // iframe can never receive. Firefox and Safari let the call through. So only Chromium gets the
@@ -2753,13 +2753,44 @@ Everything is in RAM. Nothing survives the tab.
     return waitForHelperReady(signal).then(function () { return helperChat(messages, onDelta, signal); });
   }
 
+  // The helper's list is a snapshot. If the chosen model is not in it, ask the helper again before
+  // swapping it out, so a model pulled during the session is not replaced by an older one.
+  function refreshHelperModels() {
+    return new Promise(function (resolve) {
+      if (!ollamaHelper.win || ollamaHelper.win.closed) { resolve(null); return; }
+      var id = 'm' + (++ollamaHelper.seq);
+      var timer = setTimeout(function () { delete ollamaHelper.listing[id]; resolve(null); }, 4000);
+      ollamaHelper.listing[id] = function (models) {
+        clearTimeout(timer);
+        delete ollamaHelper.listing[id];
+        resolve(models);
+      };
+      try {
+        ollamaHelper.win.postMessage({ hb: 1, token: ollamaHelper.token, type: 'list', id: id }, '*');
+      } catch (error) {
+        clearTimeout(timer);
+        delete ollamaHelper.listing[id];
+        resolve(null);
+      }
+    });
+  }
+
   function helperChat(messages, onDelta, signal) {
-    var picked = pickOllamaModel(ollamaHelper.models, config.ollamaModel);
-    if (picked && picked !== config.ollamaModel) {
-      config.ollamaModel = picked;
-      updateProviderLabel();
-      addChatNote('USING INSTALLED MODEL ' + picked);
-    }
+    var stale = !!ollamaHelper.models && ollamaHelper.models.length > 0 && ollamaHelper.models.indexOf(config.ollamaModel) === -1;
+    if (!stale) return sendHelperChat(messages, onDelta, signal);
+    return refreshHelperModels().then(function (models) {
+      if (models && models.length) ollamaHelper.models = models;
+      var picked = pickOllamaModel(ollamaHelper.models, config.ollamaModel);
+      if (picked && picked !== config.ollamaModel) {
+        config.ollamaModel = picked;
+        updateProviderLabel();
+        addChatNote('USING INSTALLED MODEL ' + picked);
+      }
+      return sendHelperChat(messages, onDelta, signal);
+    });
+  }
+
+  function sendHelperChat(messages, onDelta, signal) {
     return new Promise(function (resolve, reject) {
       var win = ollamaHelper.win;
       if (!win || win.closed) {
@@ -3284,6 +3315,12 @@ Everything is in RAM. Nothing survives the tab.
     });
     byId('cfg-save').addEventListener('click', saveConfig);
     byId('ol-helper').addEventListener('click', openOllamaHelper);
+    // A reload or a closed tab would leave the helper window behind with a token nobody holds.
+    window.addEventListener('pagehide', function () {
+      if (!ollamaHelper.win || ollamaHelper.win.closed) return;
+      try { ollamaHelper.win.postMessage({ hb: 1, token: ollamaHelper.token, type: 'bye' }, '*'); } catch (error) {}
+      try { ollamaHelper.win.close(); } catch (error) {}
+    });
     window.addEventListener('message', function (event) {
       var data = event.data;
       if (!data || data.hb !== 1 || data.token !== ollamaHelper.token) return;
@@ -3301,6 +3338,15 @@ Everything is in RAM. Nothing survives the tab.
         addChatNote('OLLAMA HELPER READY · ' + (data.models || []).length + ' MODELS AT ' + config.ollamaEndpoint);
         setStatus('OLLAMA READY VIA HELPER', 'ok');
         toast('OLLAMA HELPER READY\nUsing ' + config.ollamaModel, 'ok');
+        return;
+      }
+      if (data.type === 'models') {
+        var waiting = ollamaHelper.listing[data.id];
+        if (waiting) waiting(data.models || []);
+        return;
+      }
+      if (data.type === 'ping') {
+        try { ollamaHelper.win.postMessage({ hb: 1, token: ollamaHelper.token, type: 'pong', n: data.n }, '*'); } catch (error) {}
         return;
       }
       var pending = ollamaHelper.waiting[data.id];

@@ -135,6 +135,15 @@ while you use it, and close it when you are done.</p>
     return next(0);
   }
 
+  function renderModels(models) {
+    modelsEl.textContent = '';
+    models.forEach(function (name) {
+      var item = document.createElement('li');
+      item.textContent = name;
+      modelsEl.appendChild(item);
+    });
+  }
+
   function connect() {
     if (allowed) return;
     allowed = true;
@@ -150,12 +159,7 @@ while you use it, and close it when you are done.</p>
       }
       setState('READY · ' + found.models.length + ' MODEL' + (found.models.length === 1 ? '' : 'S'), 'ok');
       noteEl.textContent = 'Connected to ' + found.url + '. Keep this window open while you use Hummingbird.';
-      modelsEl.textContent = '';
-      found.models.forEach(function (name) {
-        var item = document.createElement('li');
-        item.textContent = name;
-        modelsEl.appendChild(item);
-      });
+      renderModels(found.models);
       post({ type: 'ready', endpoint: found.url, models: found.models });
     });
   }
@@ -184,6 +188,19 @@ while you use it, and close it when you are done.</p>
     }
     noteEl.textContent = 'Chrome asks once. Press the button, then Allow. It remembers the answer for this site, so later sessions connect on their own.';
   });
+
+  // A model pulled after this window opened is not in the list the app holds. Ask again.
+  function refreshList(data) {
+    findOllama().then(function (found) {
+      if (!found) {
+        post({ type: 'models', id: data.id, models: [] });
+        return;
+      }
+      renderModels(found.models);
+      setState('READY · ' + found.models.length + ' MODELS', 'ok');
+      post({ type: 'models', id: data.id, endpoint: found.url, models: found.models });
+    });
+  }
 
   function startChat(data) {
     var id = data.id;
@@ -256,11 +273,15 @@ while you use it, and close it when you are done.</p>
   }
 
   window.addEventListener('message', function (event) {
-    if (!allowed) return;
     if (event.source !== openerWin) return;
     var data = event.data;
     if (!data || data.hb !== 1 || data.token !== token) return;
+    // The app reloaded or the tab closed. Do not stay behind with a token nobody holds.
+    if (data.type === 'bye') { window.close(); return; }
+    if (data.type === 'pong') { ponged = true; return; }
+    if (!allowed) return;
     if (data.type === 'chat') startChat(data);
+    else if (data.type === 'list') refreshList(data);
     else if (data.type === 'abort' && running[data.id]) running[data.id].abort();
   });
 
@@ -271,6 +292,21 @@ while you use it, and close it when you are done.</p>
       allowBtn.disabled = true;
     }
   }, 1500);
+
+  // A reloaded app keeps the same window object but a new token, so a closed check is not enough.
+  // Ask for a sign of life and close when two asks in a row go unanswered.
+  var ponged = false;
+  var missed = 0;
+  setInterval(function () {
+    if (!openerWin || openerWin.closed) return;
+    ponged = false;
+    post({ type: 'ping', n: Date.now() });
+    setTimeout(function () {
+      if (ponged) { missed = 0; return; }
+      missed += 1;
+      if (missed >= 2) window.close();
+    }, 2500);
+  }, 20000);
 })();
 </script>
 </body>

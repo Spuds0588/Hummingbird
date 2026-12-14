@@ -41,6 +41,15 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
   (`llama3.2:3b`) or was not pulled. `pickOllamaModel()` now chooses an installed name (exact, then
   the same name with a tag, then a prefix, then the first), at ready and before every send, and
   says so in a note. A 404 that names a model now reads `MODEL NOT FOUND: ...`. 195 checks pass.
+- A reload left the old helper window behind with a token nobody held. The helper now pings the
+  app every 20s and closes itself after two unanswered pings (about 40s); the app answers with a
+  pong. The app also posts `bye` on pagehide, but Chrome does not fire pagehide for the `data:`
+  iframe on a top-level navigation, so the ping is the real guard. Tested: the window stays while
+  the app lives, and closes about 40s after a reload.
+- The helper's model list is a snapshot. If the chosen model is not in it, the app asks the helper
+  for a fresh list before swapping, so a model pulled during the session is not replaced by an
+  older one. Tested: a saved `llama3.2` made the helper call `/api/tags` then `/api/chat` and use
+  `llama3.2:3b`. 195 checks pass.
 - Not tested: the permission prompt on the real https helper. The page must be deployed first.
 
 ### An empty balance is not a rate limit
