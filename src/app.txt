@@ -166,6 +166,7 @@ kbd { font-family: var(--mono); }
   background: var(--bg);
 }
 .topbar {
+  position: relative;
   min-height: 46px;
   display: flex;
   align-items: center;
@@ -178,6 +179,34 @@ kbd { font-family: var(--mono); }
 .brand { display: flex; align-items: center; }
 .brand .mark { color: var(--green); fill: currentColor; display: block; align-self: center; flex: 0 0 auto; }
 .top-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.menu {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 14px;
+  z-index: 70;
+  min-width: 236px;
+  padding: 5px;
+  background: var(--panel);
+  border: 1px solid var(--line2);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .55);
+}
+.menu button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 9px;
+  text-align: left;
+  font-size: 10.5px;
+  letter-spacing: .13em;
+  color: var(--fg);
+}
+.menu button:hover,
+.menu button:focus-visible { background: var(--green); color: #02140a; }
+.menu-hint { color: var(--dimmer); font-size: 8.5px; letter-spacing: .1em; }
+.menu button:hover .menu-hint,
+.menu button:focus-visible .menu-hint { color: #02140a; }
 
 .workspace {
   display: grid;
@@ -660,11 +689,14 @@ kbd { font-family: var(--mono); }
       <button class="btn ghost" id="btn-files" type="button" title="Show files">FILES</button>
       <button class="btn ghost" id="btn-config" type="button" title="Configure the model provider">CONFIG</button>
       <button class="btn ghost" id="btn-preview" type="button" title="Run this project in a panel">PREVIEW</button>
-      <button class="btn ghost" id="btn-github" type="button" title="Connect to GitHub and push this project">GITHUB</button>
-      <button class="btn ghost" id="btn-deploy" type="button" title="Deploy this project to Netlify or Vercel">DEPLOY</button>
-      <button class="btn ghost" id="btn-bundle" type="button" title="Inline CSS and JS into one downloadable HTML file">BUNDLE</button>
-      <button class="btn ghost" id="btn-clone" type="button" title="Download a self-restoring copy of this workspace">CLONE</button>
-      <button class="btn ghost icon" id="btn-help" type="button" aria-label="Help">?</button>
+      <button class="btn ghost" id="btn-menu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="app-menu" title="More actions">MENU</button>
+    </div>
+    <div class="menu" id="app-menu" role="menu" aria-label="More actions" hidden>
+      <button type="button" role="menuitem" id="btn-bundle" title="Inline CSS and JS into one downloadable HTML file">BUNDLE <span class="menu-hint">ONE HTML FILE</span></button>
+      <button type="button" role="menuitem" id="btn-clone" title="Download a self-restoring copy of this workspace">CLONE <span class="menu-hint">A COPY THAT BOOTS</span></button>
+      <button type="button" role="menuitem" id="btn-github" title="Connect to GitHub and push this project">GITHUB <span class="menu-hint">PUSH A BUNDLE</span></button>
+      <button type="button" role="menuitem" id="btn-deploy" title="Deploy this project to Netlify or Vercel">DEPLOY <span class="menu-hint">NETLIFY OR VERCEL</span></button>
+      <button type="button" role="menuitem" id="btn-help" title="Help">HELP <span class="menu-hint">KEYS AND FORMAT</span></button>
     </div>
   </header>
 
@@ -952,6 +984,7 @@ kbd { font-family: var(--mono); }
         <li>Ask for a change. The agent replies with fenced <code>write:path</code> blocks. The app writes those files into the VFS automatically.</li>
         <li><span class="kbd">CTRL+ENTER</span> sends. <span class="kbd">STOP</span> aborts a stream.</li>
         <li><span class="kbd">PREVIEW</span> runs the project in a panel, with the same inline bundle that BUNDLE downloads. <span class="kbd">TAB</span> opens it in a new tab.</li>
+        <li><span class="kbd">MENU</span> holds BUNDLE, CLONE, GITHUB, DEPLOY and HELP. It closes on a pick, on <span class="kbd">ESC</span>, or on a click outside.</li>
         <li><span class="kbd">DEPLOY</span> sends the workspace to Netlify (a zip of the files) or Vercel (the files inline). <span class="kbd">PULL</span> reads the latest deploy back into the workspace.</li>
       </ul>
       <h3>EXPORT</h3>
@@ -2674,6 +2707,29 @@ Everything is in RAM. Nothing survives the tab.
       });
     });
   }
+  function closeMenu() {
+    byId('app-menu').hidden = true;
+    byId('btn-menu').setAttribute('aria-expanded', 'false');
+  }
+  function toggleMenu() {
+    if (!byId('app-menu').hidden) { closeMenu(); return; }
+    byId('app-menu').hidden = false;
+    byId('btn-menu').setAttribute('aria-expanded', 'true');
+    var first = byId('app-menu').querySelector('button');
+    if (first) first.focus();
+  }
+  function wireMenu() {
+    byId('btn-menu').addEventListener('click', function (event) { event.stopPropagation(); toggleMenu(); });
+    byId('app-menu').addEventListener('click', function (event) {
+      if (event.target.closest('button')) closeMenu();
+    });
+    document.addEventListener('click', function (event) {
+      if (byId('app-menu').hidden) return;
+      if (byId('btn-menu').contains(event.target) || byId('app-menu').contains(event.target)) return;
+      closeMenu();
+    });
+  }
+
   function wireDeploy() {
     byId('btn-deploy').addEventListener('click', openDeploy);
     byId('dp-close-x').addEventListener('click', dpClose);
@@ -3850,6 +3906,7 @@ Everything is in RAM. Nothing survives the tab.
       }
       if (event.key === 'Escape') {
         if (!byId('mention-menu').hidden) { closeMentions(); return; }
+        if (!byId('app-menu').hidden) { closeMenu(); return; }
         if (!byId('preview-pane').hidden) { closePreview(); return; }
         if (!byId('config-modal').hidden) { closeConfig(); return; }
         if (!byId('github-modal').hidden) { ghClose(); return; }
@@ -3863,6 +3920,7 @@ Everything is in RAM. Nothing survives the tab.
     wirePreview();
     wireGithub();
     wireDeploy();
+    wireMenu();
     byId('btn-help').addEventListener('click', function () { byId('help-modal').hidden = false; });
     byId('help-close').addEventListener('click', function () { byId('help-modal').hidden = true; });
     byId('help-modal').addEventListener('click', function (event) {

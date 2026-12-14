@@ -297,6 +297,9 @@ check('the app calls only known hosts', (app.match(/https?:\/\/[a-z0-9.:-]+/gi) 
   return /^https:\/\/(openrouter\.ai|api\.anthropic\.com|api\.openai\.com|generativelanguage\.googleapis\.com|r\.jina\.ai|example\.com|api\.github\.com|github\.com|raw\.githubusercontent\.com|spuds0588\.github\.io|api\.netlify\.com|api\.vercel\.com|app\.netlify\.com|vercel\.com)/.test(url) || /^http:\/\/(127\.0\.0\.1|localhost)/.test(url);
 }));
 check('the deploy panel offers netlify and vercel', app.includes('id="dp-provider"') && app.includes('<option value="vercel">VERCEL</option>'));
+check('the top bar keeps three actions and a menu', (app.match(/<div class="top-actions">[\s\S]*?<\/div>/) || [''])[0].split('<button').length - 1 === 4 && app.includes('id="btn-menu"'));
+check('the secondary actions live in the menu', /<div class="menu" id="app-menu"[\s\S]{0,1600}id="btn-github"[\s\S]{0,400}id="btn-deploy"[\s\S]{0,400}id="btn-help"/.test(app));
+check('the menu closes on escape and on a pick', app.includes('function closeMenu') && app.includes('function toggleMenu') && app.includes("if (event.target.closest('button')) closeMenu();"));
 check('deploy builds a zip in the app', app.includes('function zipStore') && app.includes('function crc32') && app.includes('0x06054b50'));
 check('netlify gets a zip upload', app.includes("'Content-Type': 'application/zip'"));
 check('vercel gets the files inline', app.includes('/v13/deployments') && app.includes('ghBase64(String(item.text'));

@@ -62,8 +62,12 @@ stands on: your work lives in RAM and nowhere else.
   that BUNDLE downloads. RELOAD renders again and TAB opens it in a new tab.
 - **GITHUB.** Paste a personal access token, then push the project to a repo as one commit.
   The token lives in memory and no server is involved.
+- **DEPLOY.** Send the project to Netlify or Vercel with a token, then pull the deployed files back.
+  The token lives in memory, like the GitHub one.
 - **CLONE.** Downloads the IDE with your files and chat inside it. Open it later to pick up where
   you stopped. The API key is never included.
+- **A short top bar.** CONFIG, PREVIEW, and MENU. BUNDLE, CLONE, GITHUB, DEPLOY, and HELP sit in the
+  menu, which closes on a pick, Escape, or a click outside it.
 
 ## Quick start
 
@@ -128,7 +132,7 @@ OAuth app, and nothing to deploy. You give it a personal access token instead of
 1. Make a token at <https://github.com/settings/personal-access-tokens/new>. Pick the repository,
    then set **Contents: Read and write**. For a classic token, tick the **repo** box at
    <https://github.com/settings/tokens>.
-2. Open **GITHUB** in the IDE, paste the token, and press **CONNECT**. The panel shows your login.
+2. Open **MENU**, pick **GITHUB**, paste the token, and press **CONNECT**. The panel shows your login.
 3. Enter `owner/repo`, a path such as `index.html`, and press **PUSH BUNDLE**.
 
 The push sends the bundled single-file HTML as a commit. The token stays in memory, is never

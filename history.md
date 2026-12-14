@@ -4,6 +4,18 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 
 ## 2026-12-14
 
+### The top bar is three actions and a menu
+- Seven buttons (FILES, CONFIG, PREVIEW, GITHUB, DEPLOY, BUNDLE, CLONE, HELP) crowded the bar and
+  gave the rare actions the same weight as the common ones. CONFIG, PREVIEW and MENU now stay in
+  the bar; BUNDLE, CLONE, GITHUB, DEPLOY and HELP move into the MENU dropdown, each with a dim hint
+  (`ONE HTML FILE`, `PUSH A BUNDLE`, `NETLIFY OR VERCEL`, ...).
+- The menu closes on a pick, on Escape, and on a click outside. It sets `aria-expanded`, and the
+  first item takes focus when it opens. The item ids did not change, so every existing handler and
+  every test kept working.
+- Checked in Chromium at 1280 wide: four top buttons, the menu hidden at start, five items with
+  their hints, focus on the first item, DEPLOY and HELP opening from the menu with the menu closed
+  after, Escape closing it, and a click in the editor closing it. 214 checks pass.
+
 ### DEPLOY sends the workspace to Netlify or Vercel
 - New DEPLOY panel with the same idea as CONFIG: pick NETLIFY or VERCEL, paste a token, connect,
   pick a site or project (or type a name for a new one), then DEPLOY or PULL. The token lives in
