@@ -178,8 +178,10 @@ pass here is the only proof that the panel works against the service.
 
 - [ ] DEPLOY against GitHub, Netlify and Vercel with a real token each.
       For every service: CONNECT shows the account, the list fills, DEPLOY answers with a live URL,
-      and PULL puts the files back in the workspace. Then DEPLOY again, to prove the update path
-      (GitHub sends the existing `sha`; Netlify and Vercel keep the same site or project).
+      and PULL previews then confirms the files back into the workspace. Then DEPLOY again, to
+      prove the update path (GitHub sends the existing `sha`; Netlify and Vercel keep the same
+      site or project). Also try: GitHub PROJECT FILES mode, a named branch, IGNORE PATTERNS
+      skipping a file, and DELETE on a throwaway repo, site or project.
 - [ ] OpenRouter with a key: one real reply through the app, then `OPENROUTER_API_KEY=sk-or-...
       node test/openrouter-probe.mjs 3` for the free-model rate limit and the `Retry-After` wait.
 - [ ] The Ollama permission prompt on `https://spuds0588.github.io/Hummingbird/ollama.html`.
@@ -204,12 +206,20 @@ pass here is the only proof that the panel works against the service.
 - [x] A provider function that throws before returning a promise locked the composer. The retry
       loop now catches it.
 
-## Ideas (not started)
+## Phase 11 — Deploy features from the ideas list (built 2026-12-15)
 
-- GitHub DEPLOY sends one bundled HTML file, not the workspace files. A file-per-path push
-  (like Vercel) would let a repo be edited in place. It needs a decision first.
-- GitHub always uses the default branch. No branch picker for push or pull.
-- PULL replaces clean files with no warning. A preview or confirm step would help.
-- The live URL in the DEPLOY panel is text only, not a clickable link.
-- No way to revoke a token or delete a site or project from the panel.
-- Netlify and Vercel upload every workspace file. There are no ignore rules.
+- [x] GitHub PUSH AS: BUNDLE pushes the single-file HTML as before, PROJECT FILES pushes every
+      workspace file to its own path with one commit per file and the existing `sha` for updates.
+- [x] GitHub BRANCH field with a branch list from the repo. Empty means the default branch. A
+      typed name is used for the sha lookup, the push and the pull tree.
+- [x] PULL asks first: a preview lists new and replaced files, skipped files and the unsaved
+      editor file, then CONFIRM PULL reads and writes. CANCEL, Escape, close, sign-out and a
+      provider switch drop the plan without touching the workspace.
+- [x] The live URL after a deploy is a clickable link in the panel.
+- [x] DELETE REPO / DELETE SITE / DELETE PROJECT, each behind a confirm dialog. Workspace files
+      are untouched. A token link on the signed-in panel opens the provider page to revoke the
+      token for real (no provider lets a token revoke itself).
+- [x] IGNORE PATTERNS: comma or space separated globs (`*`, `**`, `?`, a trailing `/`) filter
+      what GitHub project files, Netlify and Vercel send. The chat note reports the count.
+- [x] Checked in headless Chrome with stubbed APIs: 48 new checks plus the 91 existing ones pass.
+      No real token was used, so the live versions stay in Phase 9.

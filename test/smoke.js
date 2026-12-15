@@ -372,8 +372,16 @@ function cloneSrc(source) {
 check('github is a deploy target', app.includes("github: {") && app.includes('<option value="github">GITHUB</option>') && app.includes('id="dp-provider"'));
 check('github connects with a personal access token', app.includes('id="dp-token"') && app.includes("dpJson('/user').then"));
 check('the token is checked against the api', app.includes("'Bearer ' + dpToken()"));
-check('pull covers all three targets', app.includes('function dpPullGithub') && app.includes('function dpPullNetlify') && app.includes('function dpPullVercel'));
+check('pull covers all three targets', app.includes('function dpListGithub') && app.includes('function dpReadGithub') && app.includes('function dpListNetlify') && app.includes('function dpReadNetlify') && app.includes('function dpListVercel') && app.includes('function dpReadVercel'));
 check('a repo pull reads the tree then each blob', app.includes('/git/trees/') && app.includes('/git/blobs/'));
+check('github can push the bundle or every file', app.includes('id="dp-github-mode"') && app.includes('function dpDeployGithubFiles') && app.includes('PUSH AS'));
+check('github push and pull take a branch', app.includes('id="dp-branch"') && app.includes('/branches?per_page=100') && app.includes('body.branch = branch') && app.includes("'?ref=' + encodeURIComponent(branch)"));
+check('pull shows a preview and waits for confirm', app.includes('id="dp-pull-preview"') && app.includes('id="dp-pull-confirm"') && app.includes('function dpShowPullPreview') && app.includes('function dpPullConfirm') && app.includes('CONFIRM PULL'));
+check('pull preview is cancelled by cancel, close and a provider switch', app.includes('function dpPullCancel') && app.includes('if (deploy.pending) { dpHidePreview(); dpBusy(false); }'));
+check('the live url is a real link', app.includes('id="dp-live-link"') && app.includes('function dpSetLive') && app.includes('target="_blank" rel="noopener noreferrer"'));
+check('a deploy can be deleted after a confirm', app.includes('id="dp-remove"') && app.includes('function dpRemove') && app.includes("dpFetch('/repos/' + target.repo, { method: 'DELETE' })") && app.includes("dpFetch('/v9/projects/' + encodeURIComponent(target.id), { method: 'DELETE' })") && app.includes("okText: 'DELETE ' + dpNoun()"));
+check('ignore patterns filter a deploy', app.includes('id="dp-ignore"') && app.includes('function dpGlobRe') && app.includes('function dpIgnored') && app.includes('function dpIgnorePatterns'));
+check('the token settings link is offered', app.includes('id="dp-token-settings"') && app.includes('MANAGE OR REVOKE THE '));
 check('the app calls github direct, with no relay', !/relay|device_code|GITHUB_RELAY|login\/device/i.test(app));
 check('github pushes through the contents api', app.includes("'/repos/' + repo + '/contents/'"));
 check('github token stays in memory', !/localStorage|sessionStorage|indexedDB|document\.cookie/.test(app));

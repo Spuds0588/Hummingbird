@@ -4,6 +4,32 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 
 ## 2026-12-15
 
+### Six DEPLOY features: file push, branch, pull preview, live link, delete, ignore rules
+- GitHub PUSH AS: BUNDLE stays the single bundled HTML at `PATH IN REPO`. PROJECT FILES pushes
+  every workspace file to its own path with the contents API, one commit per file, sending the
+  existing `sha` when a file is already there. Nothing is deleted on the repo.
+- BRANCH on GitHub: a datalist from `/repos/{repo}/branches` and the repo default branch as the
+  placeholder. Empty means the default. A typed name goes on every PUT as `branch`, on the sha
+  lookup as `?ref=`, and on PULL as the tree ref.
+- PULL now shows a preview first: counts of new, replaced and skipped files, the first 40 paths
+  with `+` or `~`, and a warning when the open editor file has unsaved text. Nothing is read or
+  written until CONFIRM PULL. CANCEL, Escape, close, sign-out and a provider switch drop the
+  pending plan. The old one-step pull functions are now `dpList*` (plan) and `dpRead*` (read).
+- The live URL from a deploy is a real link (`#dp-live-link`, new tab, `noopener`) instead of
+  only text in the status line.
+- DELETE REPO / DELETE SITE / DELETE PROJECT with a danger confirm dialog, then DELETE on
+  `/repos/{owner}/{repo}`, `/sites/{id}` or `/v9/projects/{id}`, and a refreshed list. Workspace
+  files are never touched. The signed-in panel links the provider token page for a real revoke;
+  DISCONNECT drops the token from memory only, since no provider lets a PAT revoke itself.
+- IGNORE PATTERNS for GitHub project files, Netlify and Vercel: comma or space separated globs
+  (`**` crosses folders, `*` does not, `?` is one character, trailing `/` means `/**`, a pattern
+  with no slash matches a file name at any depth). `dpGlobRe`, `dpIgnored`, `dpIgnorePatterns`.
+  An all-ignored workspace says so and sends nothing; the chat note reports the ignored count.
+- `dpFetch` now names a 401 as `TOKEN REJECTED 401`.
+- Checked in headless Chrome with stubbed APIs: 48 new checks, and the 91 earlier checks still
+  pass (DEPLOY 43, retry 25, UI 23). No real token exists here, so live testing stays in Phase 9.
+- Docs: help panel, README, AGENTS and todo Phase 11 updated. App size is 191 KiB.
+
 ### Browser pass on DEPLOY, PULL and retry finds nine bugs
 - Drove the app in headless Chrome with a stubbed network: 43 checks on the DEPLOY panel,
   25 on the retry path, 23 on the rest of the UI. Nine bugs fixed.

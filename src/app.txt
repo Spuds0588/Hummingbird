@@ -564,6 +564,20 @@ kbd { font-family: var(--mono); }
 .provider-fields[hidden] { display: none; }
 .warn-line { color: var(--amber) !important; border-left: 2px solid #6b5a1d; padding-left: 8px; }
 #dp-who { margin-top: 12px; }
+#dp-token-settings { color: var(--green); }
+#dp-live-line { margin-top: 8px; }
+#dp-live-link { color: var(--green); word-break: break-all; }
+.pull-list {
+  margin: 0 0 4px;
+  padding: 8px;
+  max-height: 190px;
+  overflow: auto;
+  border: 1px solid var(--line2);
+  background: #030a06;
+  color: #cdffdc;
+  font: 10px/1.6 var(--mono);
+  white-space: pre;
+}
 
 /* toast */
 .toast {
@@ -917,17 +931,37 @@ kbd { font-family: var(--mono); }
       </div>
       <div id="dp-signed-in" hidden>
         <p class="note" id="dp-who">SIGNED IN</p>
+        <p class="note"><a id="dp-token-settings" target="_blank" rel="noopener noreferrer" href="#">MANAGE OR REVOKE THIS TOKEN</a></p>
         <label class="field" id="dp-target-field"><span id="dp-target-label">SITE</span><select id="dp-target"></select></label>
         <label class="field" id="dp-name-field">NEW NAME<input id="dp-name" spellcheck="false" autocomplete="off" placeholder="my-site"></label>
         <div id="dp-github-fields" hidden>
           <label class="field">REPOSITORY<input id="dp-repo" list="dp-repos" spellcheck="false" autocomplete="off" placeholder="owner/repo"></label>
           <datalist id="dp-repos"></datalist>
-          <label class="field">PATH IN REPO<input id="dp-path" spellcheck="false" autocomplete="off" placeholder="index.html"></label>
+          <label class="field" id="dp-branch-field">BRANCH<input id="dp-branch" list="dp-branches" spellcheck="false" autocomplete="off" placeholder="default branch"></label>
+          <datalist id="dp-branches"></datalist>
+          <label class="field" id="dp-mode-field">PUSH AS
+            <select id="dp-github-mode">
+              <option value="bundle">BUNDLE · ONE HTML FILE</option>
+              <option value="files">PROJECT FILES · EVERY FILE AT ITS PATH</option>
+            </select>
+          </label>
+          <label class="field" id="dp-path-field">PATH IN REPO<input id="dp-path" spellcheck="false" autocomplete="off" placeholder="index.html"></label>
           <label class="field">COMMIT MESSAGE<input id="dp-message" spellcheck="false" autocomplete="off" placeholder="Hummingbird: push the bundle"></label>
         </div>
+        <label class="field">IGNORE PATTERNS<input id="dp-ignore" spellcheck="false" autocomplete="off" placeholder="node_modules/**, *.log, .env"></label>
         <p class="note" id="dp-status">READY</p>
         <p class="note" id="dp-note">DEPLOY sends every file in the workspace as a static site. PULL reads the files of the latest deploy back into the workspace.</p>
+        <p class="note" id="dp-live-line" hidden><a id="dp-live-link" target="_blank" rel="noopener noreferrer"></a></p>
+        <div id="dp-pull-preview" hidden>
+          <p class="note" id="dp-pull-summary"></p>
+          <pre class="pull-list" id="dp-pull-list"></pre>
+          <div class="modal-actions">
+            <button class="btn" id="dp-pull-cancel" type="button">CANCEL</button>
+            <button class="btn primary" id="dp-pull-confirm" type="button">CONFIRM PULL</button>
+          </div>
+        </div>
         <div class="modal-actions">
+          <button class="btn" id="dp-remove" type="button">DELETE</button>
           <button class="btn" id="dp-signout" type="button">DISCONNECT</button>
           <button class="btn" id="dp-refresh" type="button">REFRESH</button>
           <button class="btn" id="dp-cancel" type="button">CLOSE</button>
@@ -962,7 +996,8 @@ kbd { font-family: var(--mono); }
         <li><span class="kbd">CTRL+ENTER</span> sends. <span class="kbd">STOP</span> aborts a stream.</li>
         <li><span class="kbd">PREVIEW</span> runs the project in a panel, with the same inline bundle that BUNDLE downloads. <span class="kbd">TAB</span> opens it in a new tab.</li>
         <li><span class="kbd">MENU</span> holds BUNDLE, CLONE, DEPLOY and HELP. It closes on a pick, on <span class="kbd">ESC</span>, or on a click outside.</li>
-        <li><span class="kbd">DEPLOY</span> covers GitHub, Netlify and Vercel: each one sends the project and can pull it back. GitHub pushes the bundle as one HTML file; Netlify takes a zip of the workspace; Vercel takes the files inline. <span class="kbd">PULL</span> reads the text files back, skips binaries, and never deletes from the workspace.</li>
+        <li><span class="kbd">DEPLOY</span> covers GitHub, Netlify and Vercel: each one sends the project and can pull it back. GitHub pushes the bundle as one HTML file or every file at its path, to a branch you name; Netlify takes a zip of the workspace; Vercel takes the files inline. IGNORE PATTERNS drop paths such as <code>node_modules/**</code> from a deploy.</li>
+        <li><span class="kbd">PULL</span> reads the text files back, skips binaries and files over 512 KB, shows what will change, and writes only after CONFIRM PULL. It never deletes from the workspace. <span class="kbd">DELETE</span> removes a repo, site or project after a confirm. DISCONNECT drops the token from memory; the token link opens the provider page to revoke it for real.</li>
       </ul>
       <h3>EXPORT</h3>
       <ul>
@@ -2165,7 +2200,13 @@ Everything is in RAM. Nothing survives the tab.
     repo: '',
     path: 'index.html',
     message: 'Hummingbird: push the bundle',
+    branch: '',
+    branchDefault: '',
+    mode: 'bundle',
+    ignore: '',
     lastAuto: '',
+    live: '',
+    pending: null,
     busy: false
   };
 
@@ -2188,13 +2229,72 @@ Everything is in RAM. Nothing survives the tab.
     byId('dp-target-field').hidden = isGitHub;
     byId('dp-name-field').hidden = isGitHub;
     byId('dp-github-fields').hidden = !isGitHub;
+    byId('dp-branch-field').hidden = !isGitHub;
+    byId('dp-mode-field').hidden = !isGitHub;
+    byId('dp-path-field').hidden = !isGitHub || deploy.mode === 'files';
+    byId('dp-github-mode').value = deploy.mode;
     byId('dp-repo').value = deploy.repo;
     byId('dp-path').value = deploy.path;
     byId('dp-message').value = deploy.message;
+    byId('dp-branch').value = deploy.branch;
+    byId('dp-branch').placeholder = deploy.branchDefault ? 'default (' + deploy.branchDefault + ')' : 'default branch';
+    byId('dp-ignore').value = deploy.ignore;
+    var link = byId('dp-token-settings');
+    link.href = info.tokenUrl;
+    link.textContent = 'MANAGE OR REVOKE THE ' + info.label + ' TOKEN';
+    byId('dp-remove').textContent = 'DELETE ' + (isGitHub ? 'REPO' : info.noun);
     byId('dp-note').textContent = isGitHub
-      ? 'DEPLOY sends the bundled app as one HTML file to the path below. PULL reads every text file of the repository into the workspace.'
+      ? (deploy.mode === 'files'
+        ? 'DEPLOY sends every workspace file to the same path in the repository, one commit per file. PULL reads every text file of the repository into the workspace.'
+        : 'DEPLOY sends the bundled app as one HTML file to the path below. PULL reads every text file of the repository into the workspace.')
       : 'DEPLOY sends every file in the workspace as a static site. PULL reads the files of the latest deploy back into the workspace.';
     byId('dp-who').textContent = deploy.who[deploy.provider] ? 'SIGNED IN AS ' + deploy.who[deploy.provider] : 'SIGNED IN';
+  }
+  function dpSetLive(url) {
+    deploy.live = /^https?:\/\//i.test(String(url || '')) ? String(url) : '';
+    var line = byId('dp-live-line');
+    var link = byId('dp-live-link');
+    if (deploy.live) {
+      link.href = deploy.live;
+      link.textContent = 'OPEN ' + deploy.live;
+      line.hidden = false;
+    } else {
+      link.removeAttribute('href');
+      link.textContent = '';
+      line.hidden = true;
+    }
+  }
+  function dpRepo() { return String(byId('dp-repo').value || '').trim(); }
+  function dpRepoOk(repo) { return /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(repo); }
+  function dpBranch() { return String(byId('dp-branch').value || '').trim(); }
+  function dpHidePreview() {
+    deploy.pending = null;
+    byId('dp-pull-preview').hidden = true;
+    byId('dp-pull-list').textContent = '';
+    byId('dp-pull-summary').textContent = '';
+  }
+  // Branch names are a hint list only. Push and pull work with a typed name too, and report the
+  // real API error if the branch does not exist.
+  function dpLoadBranches() {
+    var repo = dpRepo();
+    deploy.repo = repo;
+    if (!dpRepoOk(repo) || !dpToken() || deploy.provider !== 'github') return Promise.resolve();
+    return dpJson('/repos/' + repo).then(function (info) {
+      if (dpRepo() !== repo) return;
+      deploy.branchDefault = (info && info.default_branch) || '';
+      byId('dp-branch').placeholder = deploy.branchDefault ? 'default (' + deploy.branchDefault + ')' : 'default branch';
+      return dpJson('/repos/' + repo + '/branches?per_page=100').then(function (list) {
+        if (dpRepo() !== repo) return;
+        var names = (list || []).map(function (item) { return item && item.name; }).filter(Boolean);
+        var data = byId('dp-branches');
+        data.innerHTML = '';
+        names.forEach(function (name) {
+          var option = document.createElement('option');
+          option.value = name;
+          data.appendChild(option);
+        });
+      });
+    }).catch(function () { /* hints only: deploy and pull report the real error */ });
   }
   function openDeploy() {
     deploy.provider = byId('dp-provider').value || deploy.provider;
@@ -2204,34 +2304,47 @@ Everything is in RAM. Nothing survives the tab.
     dpSetSignedIn(!!dpToken());
     dpSetStatus(dpToken() ? 'READY' : 'PASTE A TOKEN AND PRESS CONNECT');
     dpModal().hidden = false;
-    if (dpToken()) dpLoadTargets();
+    if (dpToken()) {
+      dpLoadTargets();
+      if (deploy.provider === 'github' && deploy.repo) dpLoadBranches();
+    }
   }
   function dpClose() {
+    if (deploy.pending) { dpHidePreview(); dpBusy(false); }
     byId('dp-token').value = '';
     dpModal().hidden = true;
   }
   function dpSignOut() {
+    if (deploy.pending) { dpHidePreview(); dpBusy(false); }
     deploy.tokens[deploy.provider] = '';
     deploy.who[deploy.provider] = '';
     deploy.targets = [];
     deploy.target = '';
     deploy.lastAuto = '';
+    deploy.branch = '';
+    deploy.branchDefault = '';
     byId('dp-target').innerHTML = '';
     byId('dp-repos').innerHTML = '';
+    byId('dp-branches').innerHTML = '';
+    dpSetLive('');
+    dpSyncProvider();
     dpSetSignedIn(false);
     dpSetStatus('DISCONNECTED');
     setStatus(dpLabel() + ' DISCONNECTED', 'warn');
-    toast('DISCONNECTED\nThe token is gone from memory.', 'warn');
+    toast('DISCONNECTED\nThe token is gone from memory. Use the token link to revoke it at the provider.', 'warn');
   }
   function dpProviderChanged() {
+    if (deploy.pending) { dpHidePreview(); dpBusy(false); }
     deploy.provider = byId('dp-provider').value;
     deploy.target = '';
     deploy.targets = [];
     deploy.lastAuto = '';
     byId('dp-target').innerHTML = '';
     byId('dp-repos').innerHTML = '';
+    byId('dp-branches').innerHTML = '';
     byId('dp-token').value = '';
     byId('dp-name').value = '';
+    dpSetLive('');
     dpSyncProvider();
     dpSetSignedIn(!!dpToken());
     dpSetStatus(dpToken() ? 'READY' : 'PASTE A TOKEN AND PRESS CONNECT');
@@ -2251,6 +2364,7 @@ Everything is in RAM. Nothing survives the tab.
           var parsed = JSON.parse(raw);
           message = (parsed && (parsed.message || (parsed.error && (parsed.error.message || parsed.error)))) || raw;
         } catch (error) { /* keep the raw text */ }
+        if (response.status === 401) throw new Error('TOKEN REJECTED 401: ' + String(message || 'the API rejected the token').replace(/\s+/g, ' ').slice(0, 200));
         throw new Error(String(message || ('HTTP ' + response.status)).replace(/\s+/g, ' ').slice(0, 240));
       });
     });
@@ -2331,6 +2445,7 @@ Everything is in RAM. Nothing survives the tab.
           datalist.appendChild(option);
         });
         dpSetStatus(list.length + ' REPOSITORIES READY · PICK ONE OR TYPE owner/repo');
+        if (deploy.repo) dpLoadBranches();
         return;
       }
       var select = byId('dp-target');
@@ -2381,6 +2496,37 @@ Everything is in RAM. Nothing survives the tab.
       field.value = '';
       deploy.lastAuto = '';
     }
+  }
+  // Ignore patterns: comma or space separated globs. `*` stays in one folder, `**` crosses
+  // folders, `?` is one character. A pattern with no slash matches the file name at any depth.
+  function dpGlobRe(glob) {
+    var g = glob.charAt(glob.length - 1) === '/' ? glob + '**' : glob;
+    var out = '';
+    for (var i = 0; i < g.length; i += 1) {
+      var ch = g.charAt(i);
+      if (ch === '*') {
+        if (g.charAt(i + 1) === '*') {
+          if (g.charAt(i + 2) === '/') { out += '(?:.*/)?'; i += 2; }
+          else { out += '.*'; i += 1; }
+        } else out += '[^/]*';
+      } else if (ch === '?') out += '[^/]';
+      else out += ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+    }
+    return new RegExp('^' + out + '$');
+  }
+  function dpIgnorePatterns() {
+    return String(deploy.ignore || '').split(/[\s,]+/).map(function (part) {
+      return part.trim().replace(/^\.?\//, '');
+    }).filter(Boolean);
+  }
+  function dpIgnored(path, patterns) {
+    var full = String(path).replace(/^\/+/, '').replace(/^\.\//, '');
+    var base = full.split('/').pop();
+    return patterns.some(function (glob) {
+      var re;
+      try { re = dpGlobRe(glob); } catch (error) { return false; }
+      return re.test(full) || (glob.indexOf('/') === -1 && re.test(base));
+    });
   }
   function dpTextPath(path) {
     var name = String(path).split('/').pop();
@@ -2482,22 +2628,40 @@ Everything is in RAM. Nothing survives the tab.
     byId('dp-refresh').disabled = on;
   }
   function dpDeploy() {
-    if (deploy.busy) return;
+    if (deploy.busy || deploy.pending) return;
     if (!dpToken()) { toast('CONNECT TO ' + dpLabel() + ' FIRST\nPaste a token and press CONNECT.', 'warn'); return; }
-    var files = Object.keys(vfs).sort().map(function (path) { return { path: path, text: vfs[path] }; });
-    if (!files.length) { toast('NOTHING TO DEPLOY\nThe workspace has no files.', 'warn'); return; }
+    deploy.ignore = byId('dp-ignore').value;
+    if (deploy.provider === 'github') {
+      deploy.repo = dpRepo();
+      deploy.branch = dpBranch();
+      deploy.message = String(byId('dp-message').value || '').trim() || 'Hummingbird: push the bundle';
+    }
+    var all = Object.keys(vfs).sort().map(function (path) { return { path: path, text: vfs[path] }; });
+    if (!all.length) { toast('NOTHING TO DEPLOY\nThe workspace has no files.', 'warn'); return; }
+    var patterns = dpIgnorePatterns();
+    var files = all.filter(function (item) { return !dpIgnored(item.path, patterns); });
+    var ignored = all.length - files.length;
+    var bundled = deploy.provider === 'github' && deploy.mode !== 'files';
+    if (!bundled && !files.length) { toast('EVERY FILE IS IGNORED\nRemove a pattern to deploy something.', 'warn'); return; }
     var name = byId('dp-name').value.trim();
     deploy.name = name;
+    var skipped = bundled ? 0 : ignored;
     dpBusy(true);
+    dpSetLive('');
     setStatus('DEPLOYING TO ' + dpLabel() + '...', 'warn');
-    dpSetStatus('SENDING ' + files.length + ' FILES...');
-    var job = deploy.provider === 'github' ? dpDeployGithub() : (deploy.provider === 'netlify' ? dpDeployNetlify(name, files) : dpDeployVercel(name, files));
+    dpSetStatus(bundled ? 'PUSHING THE BUNDLE...' : 'SENDING ' + files.length + ' FILES...');
+    var job = deploy.provider === 'github'
+      ? (bundled ? dpDeployGithub() : dpDeployGithubFiles(files))
+      : (deploy.provider === 'netlify' ? dpDeployNetlify(name, files) : dpDeployVercel(name, files));
     job.then(function (result) {
+      var count = result.count || files.length;
+      var url = result.url || '';
       setStatus('DEPLOYED TO ' + dpLabel(), 'ok');
-      dpSetStatus('LIVE · ' + (result.url || 'NO URL IN THE ANSWER'));
-      toast('DEPLOYED TO ' + dpLabel() + '\n' + (result.url || 'no URL in the answer'), 'ok');
-      addChatNote(dpLabel() + ' DEPLOY · ' + files.length + ' FILES · ' + (result.url || result.id || 'SENT'));
-      return dpLoadTargets().then(function () { dpSetStatus('LIVE · ' + (result.url || 'NO URL IN THE ANSWER')); });
+      dpSetLive(url);
+      dpSetStatus('LIVE · ' + (url || 'NO URL IN THE ANSWER'));
+      toast('DEPLOYED TO ' + dpLabel() + '\n' + (url || 'no URL in the answer'), 'ok');
+      addChatNote(dpLabel() + ' DEPLOY · ' + count + ' FILE' + (count === 1 ? '' : 'S') + (skipped ? ' · ' + skipped + ' IGNORED' : '') + ' · ' + (url || result.id || 'SENT'));
+      return dpLoadTargets().then(function () { dpSetLive(url); dpSetStatus('LIVE · ' + (url || 'NO URL IN THE ANSWER')); });
     }).catch(function (error) {
       setStatus('DEPLOY FAILED', 'err');
       dpSetStatus('DEPLOY FAILED');
@@ -2540,32 +2704,66 @@ Everything is in RAM. Nothing survives the tab.
       return { id: result && (result.id || result.uid), url: result && result.url ? 'https://' + result.url : '' };
     });
   }
+  function dpGithubSha(endpoint, branch) {
+    return dpFetch(endpoint + (branch ? '?ref=' + encodeURIComponent(branch) : '')).then(function (raw) {
+      try {
+        var existing = JSON.parse(raw);
+        return existing && existing.sha ? existing.sha : null;
+      } catch (error) { return null; }
+    }).catch(function () { return null; });
+  }
   function dpDeployGithub() {
-    var repo = String(byId('dp-repo').value || '').trim();
+    var repo = dpRepo();
     var rawPath = String(byId('dp-path').value || '').trim();
     var message = String(byId('dp-message').value || '').trim() || 'Hummingbird: push the bundle';
-    if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(repo)) return Promise.reject(new Error('REPOSITORY\nUse owner/repo'));
+    if (!dpRepoOk(repo)) return Promise.reject(new Error('REPOSITORY\nUse owner/repo'));
     var target = rawPath.split('/').filter(function (part) { return part && part !== '.'; }).join('/') || 'index.html';
+    var branch = dpBranch();
     deploy.repo = repo;
     deploy.path = target;
     deploy.message = message;
+    deploy.branch = branch;
     byId('dp-path').value = target;
     var bundle = bundleProject();
     if (!bundle || !bundle.html) return Promise.reject(new Error('BUNDLE FAILED'));
     var endpoint = '/repos/' + repo + '/contents/' + target.split('/').map(encodeURIComponent).join('/');
     dpSetStatus('PUSHING ' + Math.max(1, Math.round(bundle.html.length / 1024)) + ' KB...');
-    return dpFetch(endpoint).then(function (raw) {
-      try {
-        var existing = JSON.parse(raw);
-        return existing && existing.sha ? existing.sha : null;
-      } catch (error) { return null; }
-    }).catch(function () { return null; }).then(function (sha) {
+    return dpGithubSha(endpoint, branch).then(function (sha) {
       var body = { message: message, content: textToB64(bundle.html) };
       if (sha) body.sha = sha;
+      if (branch) body.branch = branch;
       return dpJson(endpoint, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (result) {
         var commit = (result && result.commit && result.commit.sha) || '';
-        return { id: commit.slice(0, 7) || 'PUSHED', url: 'https://github.com/' + repo + '/blob/HEAD/' + target };
+        return { id: commit.slice(0, 7) || 'PUSHED', count: 1, url: 'https://github.com/' + repo + '/blob/' + (branch || 'HEAD') + '/' + target };
       });
+    });
+  }
+  // Every workspace file goes to its own path through the contents API, one commit per file. An
+  // existing file gets its sha first so the update is accepted. Nothing is deleted on the repo.
+  function dpDeployGithubFiles(files) {
+    var repo = dpRepo();
+    var message = String(byId('dp-message').value || '').trim() || 'Hummingbird: push the project';
+    if (!dpRepoOk(repo)) return Promise.reject(new Error('REPOSITORY\nUse owner/repo'));
+    var branch = dpBranch();
+    deploy.repo = repo;
+    deploy.branch = branch;
+    deploy.message = message;
+    var pushed = [];
+    return dpEach(files, function (item) {
+      var endpoint = '/repos/' + repo + '/contents/' + item.path.split('/').map(encodeURIComponent).join('/');
+      return dpGithubSha(endpoint, branch).then(function (sha) {
+        var body = { message: message + ' · ' + item.path, content: textToB64(String(item.text == null ? '' : item.text)) };
+        if (sha) body.sha = sha;
+        if (branch) body.branch = branch;
+        return dpJson(endpoint, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function () {
+          pushed.push(item.path);
+        });
+      }).catch(function (error) {
+        throw new Error('PUSH ' + item.path + ' FAILED: ' + ((error && error.message) || error));
+      });
+    }, function (index, total) { dpSetStatus('PUSHING ' + index + '/' + total + ' FILES...'); }).then(function () {
+      var ref = String(branch || deploy.branchDefault || 'HEAD').split('/').map(encodeURIComponent).join('/');
+      return { id: pushed.length + ' FILES', count: pushed.length, url: 'https://github.com/' + repo + '/tree/' + ref };
     });
   }
   function dpApply(pulled) {
@@ -2588,18 +2786,63 @@ Everything is in RAM. Nothing survives the tab.
     }
     return applied.map(function (item) { return item.path; });
   }
+  // Pull is two steps: read the file list, show what will change, then read the files only when the
+  // user confirms. Nothing is written or replaced before CONFIRM PULL.
   function dpPull() {
-    if (deploy.busy) return;
+    if (deploy.busy || deploy.pending) return;
     if (!dpToken()) { toast('CONNECT TO ' + dpLabel() + ' FIRST\nPaste a token and press CONNECT.', 'warn'); return; }
+    deploy.ignore = byId('dp-ignore').value;
+    if (deploy.provider === 'github') { deploy.repo = dpRepo(); deploy.branch = dpBranch(); }
+    var provider = deploy.provider;
     dpBusy(true);
     setStatus('PULLING FROM ' + dpLabel() + '...', 'warn');
-    dpSetStatus('FINDING THE LATEST DEPLOY...');
-    var job = deploy.provider === 'github' ? dpPullGithub() : (deploy.provider === 'netlify' ? dpPullNetlify() : dpPullVercel());
+    dpSetStatus('READING THE FILE LIST...');
+    var job = provider === 'github' ? dpListGithub() : (provider === 'netlify' ? dpListNetlify() : dpListVercel());
+    job.then(function (plan) {
+      plan.provider = provider;
+      if (!plan.items.length) {
+        dpBusy(false);
+        setStatus('NOTHING TO PULL', 'warn');
+        dpSetStatus('NOTHING TO PULL');
+        toast('NOTHING TO PULL\nThe latest deploy holds no text files.', 'warn');
+        return;
+      }
+      deploy.pending = plan;
+      dpShowPullPreview(plan);
+    }).catch(function (error) {
+      dpBusy(false);
+      setStatus('PULL FAILED', 'err');
+      dpSetStatus('PULL FAILED');
+      toast('PULL FAILED\n' + readError(error), 'err');
+    });
+  }
+  function dpShowPullPreview(plan) {
+    var fresh = 0, replace = 0;
+    plan.items.forEach(function (item) { if (has(vfs, item.path)) replace += 1; else fresh += 1; });
+    var lines = plan.items.slice(0, 40).map(function (item) { return (has(vfs, item.path) ? '~ ' : '+ ') + item.path; });
+    if (plan.items.length > 40) lines.push('... ' + (plan.items.length - 40) + ' MORE');
+    var keep = (dirty && activeFile !== null && plan.items.some(function (item) { return item.path === activeFile; })) ? activeFile : '';
+    var summary = plan.items.length + ' FILES · ' + fresh + ' NEW · ' + replace + ' REPLACED';
+    if (plan.skipped) summary += ' · ' + plan.skipped + ' SKIPPED (BINARY OR OVER 512 KB)';
+    if (keep) summary += '\nYOUR UNSAVED EDITS TO ' + keep + ' WILL BE KEPT.';
+    byId('dp-pull-summary').textContent = summary;
+    byId('dp-pull-list').textContent = lines.join('\n');
+    byId('dp-pull-preview').hidden = false;
+    dpSetStatus('CONFIRM THE PULL');
+    byId('dp-pull-confirm').focus();
+  }
+  function dpPullConfirm() {
+    var plan = deploy.pending;
+    if (!plan) return;
+    dpHidePreview();
+    setStatus('PULLING FROM ' + dpLabel() + '...', 'warn');
+    dpSetStatus('PULLING 0/' + plan.items.length + ' FILES...');
+    var job = plan.provider === 'github' ? dpReadGithub(plan) : (plan.provider === 'netlify' ? dpReadNetlify(plan) : dpReadVercel(plan));
     job.then(function (paths) {
       if (!paths.length) {
         setStatus('NOTHING TO PULL', 'warn');
         dpSetStatus('NOTHING TO PULL');
-        toast('NOTHING TO PULL\nThe latest deploy holds no text files.', 'warn');
+        toast('NOTHING TO PULL\nNothing was written.', 'warn');
         return;
       }
       setStatus('PULLED ' + paths.length + ' FILES', 'ok');
@@ -2612,53 +2855,72 @@ Everything is in RAM. Nothing survives the tab.
       toast('PULL FAILED\n' + readError(error), 'err');
     }).finally(function () { dpBusy(false); });
   }
-  function dpPullNetlify() {
+  function dpPullCancel() {
+    if (!deploy.pending) return;
+    dpHidePreview();
+    dpBusy(false);
+    dpSetStatus('PULL CANCELLED');
+    setStatus('READY');
+  }
+  function dpListNetlify() {
     if (!deploy.target) return Promise.reject(new Error('PICK A SITE FIRST'));
     var site = deploy.targets.filter(function (item) { return item.id === deploy.target; })[0] || {};
     return dpJson('/sites/' + deploy.target + '/files').then(function (list) {
-      var wanted = (list || []).filter(function (file) { return dpTextPath(file.path); });
-      var done = [];
-      return dpEach(wanted, function (file) {
-        var read = dpFetch('/sites/' + deploy.target + '/files' + file.path, {
-          headers: { 'Content-Type': 'application/vnd.bitballoon.v1.raw', 'Accept': 'application/vnd.bitballoon.v1.raw' }
-        });
-        if (site.url) {
-          read = read.catch(function (error) { return fetch(site.url + file.path).then(function (response) {
-            if (response.ok) return response.text();
-            throw error;
-          }); });
-        }
-        return read.then(function (text) {
-          done.push({ path: String(file.path).replace(/^\/+/, ''), text: text });
-        });
-      }, function (index, total) { dpSetStatus('PULLING ' + index + '/' + total + ' FILES...'); }).then(function () {
-        return dpApply(done);
+      var all = (list || []).filter(function (file) { return file && typeof file.path === 'string' && file.type !== 'directory'; });
+      var items = all.filter(function (file) { return dpTextPath(file.path); }).map(function (file) {
+        return { path: String(file.path).replace(/^\/+/, ''), filePath: file.path };
+      });
+      return { provider: 'netlify', target: deploy.target, url: site.url || '', items: items, skipped: all.length - items.length };
+    });
+  }
+  function dpReadNetlify(plan) {
+    var done = [];
+    return dpEach(plan.items, function (item) {
+      var read = dpFetch('/sites/' + plan.target + '/files' + item.filePath, {
+        headers: { 'Content-Type': 'application/vnd.bitballoon.v1.raw', 'Accept': 'application/vnd.bitballoon.v1.raw' }
+      });
+      if (plan.url) {
+        read = read.catch(function (error) { return fetch(plan.url + item.filePath).then(function (response) {
+          if (response.ok) return response.text();
+          throw error;
+        }); });
+      }
+      return read.then(function (text) {
+        done.push({ path: item.path, text: text });
+      });
+    }, function (index, total) { dpSetStatus('PULLING ' + index + '/' + total + ' FILES...'); }).then(function () {
+      return dpApply(done);
+    });
+  }
+  // A repo pull lists the tree first (so the preview is exact), then reads one blob per text file.
+  // GitHub sends the bytes base64, so a file that is not text never lands in the VFS as garbage.
+  function dpListGithub() {
+    var repo = dpRepo();
+    if (!dpRepoOk(repo)) return Promise.reject(new Error('REPOSITORY\nUse owner/repo'));
+    deploy.repo = repo;
+    var wanted = dpBranch();
+    return dpJson('/repos/' + repo).then(function (info) {
+      deploy.branchDefault = (info && info.default_branch) || '';
+      var branch = wanted || deploy.branchDefault || 'main';
+      dpSetStatus('READING ' + repo + ' AT ' + branch + '...');
+      return dpJson('/repos/' + repo + '/git/trees/' + encodeURIComponent(branch) + '?recursive=1').then(function (tree) {
+        var all = ((tree && tree.tree) || []).filter(function (node) { return node.type === 'blob'; });
+        var items = all.filter(function (node) {
+          return dpTextPath(node.path) && (!node.size || node.size < 512 * 1024);
+        }).map(function (node) { return { path: node.path, sha: node.sha }; });
+        return { provider: 'github', repo: repo, branch: branch, items: items, skipped: all.length - items.length };
       });
     });
   }
-  // A repo pull is a tree, then one blob per text file. GitHub sends the bytes base64, so a
-  // file that is not text never lands in the VFS as garbage.
-  function dpPullGithub() {
-    var repo = String(byId('dp-repo').value || '').trim();
-    if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(repo)) return Promise.reject(new Error('REPOSITORY\nUse owner/repo'));
-    deploy.repo = repo;
-    return dpJson('/repos/' + repo).then(function (info) {
-      var branch = (info && info.default_branch) || 'main';
-      dpSetStatus('READING ' + repo + ' AT ' + branch + '...');
-      return dpJson('/repos/' + repo + '/git/trees/' + encodeURIComponent(branch) + '?recursive=1').then(function (tree) {
-        var list = ((tree && tree.tree) || []).filter(function (node) {
-          return node.type === 'blob' && dpTextPath(node.path) && (!node.size || node.size < 512 * 1024);
-        });
-        var done = [];
-        return dpEach(list, function (node) {
-          return dpJson('/repos/' + repo + '/git/blobs/' + node.sha).then(function (blob) {
-            var text = blob && blob.encoding === 'base64' ? b64ToText(blob.content) : ((blob && blob.content) || '');
-            done.push({ path: node.path, text: text });
-          });
-        }, function (index, total) { dpSetStatus('PULLING ' + index + '/' + total + ' FILES...'); }).then(function () {
-          return dpApply(done);
-        });
+  function dpReadGithub(plan) {
+    var done = [];
+    return dpEach(plan.items, function (node) {
+      return dpJson('/repos/' + plan.repo + '/git/blobs/' + node.sha).then(function (blob) {
+        var text = blob && blob.encoding === 'base64' ? b64ToText(blob.content) : ((blob && blob.content) || '');
+        done.push({ path: node.path, text: text });
       });
+    }, function (index, total) { dpSetStatus('PULLING ' + index + '/' + total + ' FILES...'); }).then(function () {
+      return dpApply(done);
     });
   }
   function textToB64(text) {
@@ -2667,7 +2929,7 @@ Everything is in RAM. Nothing survives the tab.
     for (var i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
     return btoa(binary);
   }
-  function dpPullVercel() {
+  function dpListVercel() {
     // Without a project the API would hand back the newest deployment of the whole account.
     if (!deploy.target) return Promise.reject(new Error('PICK A PROJECT FIRST'));
     var query = '?projectId=' + encodeURIComponent(deploy.target) + '&limit=1';
@@ -2675,31 +2937,96 @@ Everything is in RAM. Nothing survives the tab.
       var latest = (data && data.deployments && data.deployments[0]) || null;
       if (!latest) throw new Error('NO DEPLOYMENTS FOR THIS PROJECT');
       return dpJson('/v6/deployments/' + latest.uid + '/files').then(function (tree) {
-        var list = [];
+        var items = [];
+        var total = 0;
         (function walk(nodes, prefix) {
           (nodes || []).forEach(function (node) {
             var path = prefix + node.name;
             if (node.type === 'directory') walk(node.children, path + '/');
-            else if (node.type === 'file' && node.uid && dpTextPath(path)) list.push({ path: path, uid: node.uid });
+            else if (node.type === 'file' && node.uid) {
+              total += 1;
+              if (dpTextPath(path)) items.push({ path: path, uid: node.uid });
+            }
           });
         })(Array.isArray(tree) ? tree : [tree], '');
-        var done = [];
-        return dpEach(list, function (file) {
-          return dpFetch('/v8/deployments/' + latest.uid + '/files/' + file.uid).then(function (raw) {
-            var text;
-            try {
-              var parsed = JSON.parse(raw);
-              text = b64ToText(typeof parsed === 'string' ? parsed : (parsed && parsed.data) || '');
-            } catch (error) {
-              text = b64ToText(raw);
-            }
-            done.push({ path: file.path, text: text });
-          });
-        }, function (index, total) { dpSetStatus('PULLING ' + index + '/' + total + ' FILES...'); }).then(function () {
-          return dpApply(done);
-        });
+        return { provider: 'vercel', uid: latest.uid, items: items, skipped: total - items.length };
       });
     });
+  }
+  function dpReadVercel(plan) {
+    var done = [];
+    return dpEach(plan.items, function (file) {
+      return dpFetch('/v8/deployments/' + plan.uid + '/files/' + file.uid).then(function (raw) {
+        var text;
+        try {
+          var parsed = JSON.parse(raw);
+          text = b64ToText(typeof parsed === 'string' ? parsed : (parsed && parsed.data) || '');
+        } catch (error) {
+          text = b64ToText(raw);
+        }
+        done.push({ path: file.path, text: text });
+      });
+    }, function (index, total) { dpSetStatus('PULLING ' + index + '/' + total + ' FILES...'); }).then(function () {
+      return dpApply(done);
+    });
+  }
+  // Delete asks first, then calls the provider. The workspace files are never touched.
+  function dpRemove() {
+    if (deploy.busy || deploy.pending) return;
+    if (!dpToken()) { toast('CONNECT TO ' + dpLabel() + ' FIRST\nPaste a token and press CONNECT.', 'warn'); return; }
+    if (deploy.provider === 'github') {
+      var repo = dpRepo();
+      deploy.repo = repo;
+      if (!dpRepoOk(repo)) { toast('TYPE OWNER/REPO FIRST\nThe repository to delete.', 'warn'); byId('dp-repo').focus(); return; }
+      openDialog({
+        title: 'DELETE REPOSITORY',
+        message: 'Delete ' + repo + ' on GitHub? This cannot be undone.\nThe token needs Administration: Read and write (fine-grained) or the delete_repo scope (classic).\n\nYour workspace files stay as they are.',
+        okText: 'DELETE REPO',
+        danger: true
+      }).then(function (ok) {
+        if (ok) dpRunRemove('github', { repo: repo }, repo);
+      });
+      return;
+    }
+    if (!deploy.target) { toast('PICK A ' + dpNoun() + ' FIRST\nNothing is selected to delete.', 'warn'); return; }
+    var found = deploy.targets.filter(function (item) { return item.id === deploy.target; })[0];
+    var name = (found && found.name) || deploy.target;
+    var provider = deploy.provider;
+    openDialog({
+      title: 'DELETE ' + dpNoun(),
+      message: 'Delete ' + name + ' on ' + dpLabel() + '? This cannot be undone.\n\nYour workspace files stay as they are.',
+      okText: 'DELETE ' + dpNoun(),
+      danger: true
+    }).then(function (ok) {
+      if (ok) dpRunRemove(provider, { id: deploy.target, name: name }, name);
+    });
+  }
+  function dpRunRemove(provider, target, name) {
+    if (deploy.busy) return;
+    var label = DEPLOY_PROVIDERS[provider].label;
+    dpBusy(true);
+    setStatus('DELETING ' + name + ' ON ' + label + '...', 'warn');
+    dpSetStatus('DELETING ' + name + '...');
+    var job;
+    if (provider === 'github') job = dpFetch('/repos/' + target.repo, { method: 'DELETE' }).then(function () { return true; });
+    else if (provider === 'netlify') job = dpFetch('/sites/' + encodeURIComponent(target.id), { method: 'DELETE' }).then(function () { return true; });
+    else job = dpFetch('/v9/projects/' + encodeURIComponent(target.id), { method: 'DELETE' }).then(function () { return true; });
+    job.then(function () {
+      if (provider === deploy.provider) {
+        if (provider === 'github') { deploy.repo = ''; deploy.branch = ''; deploy.branchDefault = ''; byId('dp-repo').value = ''; byId('dp-branches').innerHTML = ''; }
+        else { deploy.target = ''; deploy.targets = []; deploy.lastAuto = ''; byId('dp-target').innerHTML = ''; byId('dp-name').value = ''; }
+        dpSetLive('');
+      }
+      setStatus('DELETED ' + name + ' ON ' + label, 'ok');
+      dpSetStatus('DELETED ' + name);
+      toast('DELETED ' + name + '\nThe workspace files are unchanged.', 'ok');
+      addChatNote(label + ' DELETE · ' + name);
+      return dpLoadTargets().then(function () { dpSetStatus('DELETED ' + name); });
+    }).catch(function (error) {
+      setStatus('DELETE FAILED', 'err');
+      dpSetStatus('DELETE FAILED');
+      toast('DELETE FAILED\n' + readError(error), 'err');
+    }).finally(function () { dpBusy(false); });
   }
   function closeMenu() {
     byId('app-menu').hidden = true;
@@ -2743,6 +3070,16 @@ Everything is in RAM. Nothing survives the tab.
     byId('dp-target').addEventListener('change', dpTargetChanged);
     byId('dp-deploy').addEventListener('click', dpDeploy);
     byId('dp-pull').addEventListener('click', dpPull);
+    byId('dp-pull-confirm').addEventListener('click', dpPullConfirm);
+    byId('dp-pull-cancel').addEventListener('click', dpPullCancel);
+    byId('dp-remove').addEventListener('click', dpRemove);
+    byId('dp-repo').addEventListener('change', function () { deploy.repo = dpRepo(); dpLoadBranches(); });
+    byId('dp-branch').addEventListener('change', function () { deploy.branch = dpBranch(); });
+    byId('dp-github-mode').addEventListener('change', function () {
+      deploy.mode = byId('dp-github-mode').value;
+      dpSyncProvider();
+    });
+    byId('dp-ignore').addEventListener('input', function () { deploy.ignore = byId('dp-ignore').value; });
   }
 
   /* ---------- chat rendering ---------- */

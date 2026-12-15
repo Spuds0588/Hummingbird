@@ -8,7 +8,7 @@ install steps, screenshots, and FAQ. That page is the product site; the bookmark
 **A whole IDE in one bookmark. Leave no trace when you are done.**
 
 Hummingbird is a full code editor with an AI agent, delivered as one bookmarklet. It is a very
-small agentic IDE: 174 KiB of HTML, 46 KiB over the wire, no dependencies.
+small agentic IDE: 191 KiB of HTML, 50 KiB over the wire, no dependencies.
 There is no install, no account, and no server. You drag a bookmark, click it on any page,
 and the whole IDE boots in a new tab. Files live in RAM and the API key lives in RAM.
 Closing the tab is the only cleanup step there is.
@@ -32,7 +32,7 @@ stands on: your work lives in RAM and nowhere else.
 ## Why it is different
 
 - **Nothing to install.** The whole program is one HTML file, carried inside the bookmark.
-  About 174 KiB, and it works on a page you already have open.
+  About 191 KiB, and it works on a page you already have open.
 - **Nothing to clean up.** No cookies, no browser storage, no service worker, no database,
   no analytics. Close the tab and the files, the chat, and the key are gone.
 - **Nothing to trust with your data.** No host server, no account, no telemetry. The model
@@ -129,23 +129,40 @@ and read it back.
 
 | Service | DEPLOY sends | PULL reads |
 | --- | --- | --- |
-| GITHUB | the bundled app as one HTML file to a path | every text file of the repository |
+| GITHUB | the bundle as one HTML file, or every workspace file at its path | every text file of the repository or a named branch |
 | NETLIFY | a zip of every workspace file | the files of the latest deploy |
 | VERCEL | every file, inline | the files of the latest deployment |
 
-1. Pick the service, paste a token, and press **CONNECT**. The panel shows who you are.
+1. Pick the service, paste a token, and press **CONNECT**. The panel shows who you are, and a link
+   opens the provider token page to manage or revoke the token.
    - GitHub: <https://github.com/settings/personal-access-tokens/new> with **Contents: Read and write**.
    - Netlify: <https://app.netlify.com/user/applications#personal-access-tokens>.
    - Vercel: <https://vercel.com/account/tokens>.
 2. Pick a repository, site, or project, or type a name for a new one.
-3. **DEPLOY** sends. **PULL** brings the files back into the workspace.
+3. **DEPLOY** sends. **PULL** shows what will change, then **CONFIRM PULL** writes it.
 
-For GitHub, a push writes the bundled single-file HTML to the path you give (`index.html` by
-default). The pull reads the default branch: it lists the tree, then reads each text file.
+GitHub has two push modes under **PUSH AS**. **BUNDLE** writes the single-file HTML to the path
+you give (`index.html` by default). **PROJECT FILES** sends every workspace file to its own path,
+one commit per file, with an existing file's `sha` sent so GitHub accepts the update. The
+**BRANCH** field lists the repository branches; leave it empty for the default branch or type a
+name for push and pull. The **DELETE REPO** button asks first, then deletes the repository (the
+token needs Administration: Read and write, or the `delete_repo` scope).
 
-Pull keeps text files and skips images, other binaries, and files over 512 KB. It never deletes a
-file from the workspace. Each token stays in memory, is never saved, and never goes into a clone.
-**DISCONNECT** drops it.
+**IGNORE PATTERNS** is one list, comma or space separated. `*` stays in one folder, `**` crosses
+folders, `?` is one character. A pattern with no slash matches the file name at any depth. It
+filters what DEPLOY sends for GitHub project files, Netlify and Vercel. For example:
+`node_modules/**, *.log, .env`.
+
+PULL reads the files first and shows a preview: how many are new, how many will be replaced, what
+is skipped, and the paths. Nothing is written until you press **CONFIRM PULL**. **CANCEL** or
+Escape leaves the workspace untouched. It reads text files (dotfiles such as `.gitignore`
+include) and skips images, other binaries, and files over 512 KB. It never deletes a file from the
+workspace, and it keeps unsaved editor text in the open file. Each token stays in memory, is
+never saved, and never goes into a clone. **DISCONNECT** drops it from memory; to revoke it at the
+provider, use the token link.
+
+**DELETE SITE** and **DELETE PROJECT** work the same way as DELETE REPO: a confirm dialog first,
+then the provider call. Workspace files are never touched.
 
 A busy model is not an error at once. A 429, a 5xx, or a dropped request is retried twice, and
 the chat says `BUSY · 429 · RETRY 1/2` while it waits. STOP cancels the wait.
@@ -182,7 +199,7 @@ Paths are relative. The app validates them and writes straight into the in-memor
 
 ```bash
 npm run build   # index.html, dist/page, dist/bookmarklet.txt
-npm test        # 223 static checks on the app, the page, and the build output
+npm test        # 231 static checks on the app, the page, and the build output
 ```
 
 The app has zero dependencies. Node is used only for the build and the tests.

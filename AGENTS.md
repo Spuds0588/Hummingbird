@@ -92,6 +92,26 @@ There is no download, no fallback file, and no second delivery path.
   dotfiles such as `.gitignore` and `.env` as text, never deletes from the VFS, and skips a file
   that has unsaved editor text (the chat says so). No token reaches a clone. Vercel pull needs a
   picked project, so it never reads another project's deployment. Escape closes the panel.
+- GitHub deploy modes: `deploy.mode` is `bundle` (contents API, one file at `#dp-path`) or
+  `files` (one contents PUT per workspace file at its path, each with its own commit message and
+  the existing `sha` when there is one). `#dp-branch` is optional; empty means the default branch,
+  and a typed name is sent as `branch` on PUT and `?ref=` on the sha lookup. Pull reads the same
+  branch (or the default) through `git/trees/{branch}?recursive=1`. Branch names are only a
+  datalist hint (`dpLoadBranches`); a wrong name is reported by the API call itself.
+- Pull is two-phase everywhere: `dpListGithub` / `dpListNetlify` / `dpListVercel` return a plan
+  `{ items, skipped }` and `dpShowPullPreview` shows `+ NEW` / `~ REPLACED` (and the unsaved-editor
+  warning). Only `dpPullConfirm` calls `dpReadGithub` / `dpReadNetlify` / `dpReadVercel` and
+  `dpApply`. `deploy.pending` holds the plan; close, cancel, sign-out and provider switch clear it.
+- Ignore rules: `#dp-ignore` is stored in `deploy.ignore`; `dpGlobRe` turns a glob into a regex
+  (`**` crosses folders, `*` does not, `?` is one char, a trailing `/` means `/**`), and
+  `dpIgnored` matches the full path, plus the file name when the pattern has no slash. Applied in
+  `dpDeploy` for GitHub files mode, Netlify and Vercel.
+- Delete: `#dp-remove` asks with `openDialog` (danger) first, then `dpRunRemove` sends DELETE to
+  `/repos/{owner}/{repo}`, `/sites/{id}` or `/v9/projects/{id}` and reloads the list. Workspace
+  files stay. The signed-in panel links the provider token page (`#dp-token-settings`) because
+  no provider lets a PAT revoke itself; DISCONNECT only drops the token from memory.
+- The live URL from a deploy is a real link (`#dp-live-link`, `target=_blank rel=noopener`); set
+  only through `dpSetLive` and cleared on provider switch, sign-out and a new deploy.
 - Ollama auto-detect: on boot with no key set, the app asks `127.0.0.1:11434` and
   `localhost:11434` for `/api/tags` and uses the first answer. It is a loopback request only.
   The CONFIG checkbox turns it off.
