@@ -122,7 +122,8 @@ The public page does not run the app. The bookmarklet is the only way to start t
 - [x] 8.26 Theme picker in CONFIG: accent hex input, optional background, derived palette, contrast guard.
 - [x] 8.25 PREVIEW panel: runs the bundle in a sandboxed frame, with RELOAD and TAB.
 - [x] 8.24 GitHub push through a stateless relay and the device flow. Tested end to end with a
-      stub, in the real bookmarklet frame. Netlify and Vercel are still open.
+      stub, in the real bookmarklet frame. Netlify and Vercel are still open. (Superseded: the relay
+      and device flow are gone, all three now live in DEPLOY, and the live tests are in Phase 9.)
 - [x] 8.23 Anthropic and OpenAI providers (browser calls, no proxy), and Ollama auto-detect on
       loopback at boot. Tested in the bookmarklet frame.
 - [x] 8.22 Bookmarklet fires again. The payload is base64 and the build rejects a backslash or a
@@ -144,6 +145,11 @@ The public page does not run the app. The bookmarklet is the only way to start t
       omnibox, bookmarks bar with normal bookmarks, a drop caret, and a mouse cursor. The click
       drawing embeds the real app screenshot in the window it opens. Site palette is broken here
       on purpose.
+- [x] 8.37 A busy model is waited for: `runStream()` retries a 429, a 5xx, and a dropped fetch
+      twice, honours `Retry-After`, and STOP cancels the wait. Tested with a stubbed fetch.
+- [x] 8.38 The top bar is CONFIG, PREVIEW, MENU. BUNDLE, CLONE, DEPLOY and HELP sit in the menu.
+- [x] 8.39 DEPLOY sends the workspace to GitHub, Netlify or Vercel and pulls it back. One panel,
+      provider dropdown, token per service in memory. Tested with a stubbed API only.
 - [x] 8.13 New logo mark: hummingbird silhouette from SVG Repo (icon 3466, Birds Silhouette,
       SVG Repo License). Used in the header, the favicon, `assets/logo.svg`, the README, and the
       social card. Credit in `CREDITS.md`, in the page footer, and in the smoke test.

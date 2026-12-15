@@ -2,6 +2,18 @@
 
 Dated log. Newest change at the top of its day. One entry per meaningful change, with the reason.
 
+## 2026-12-15
+
+### Notes name the live tests, and the docs catch up
+- `todo.md` gets a Phase 9 for the tests that need a real credential: DEPLOY and PULL on GitHub,
+  Netlify and Vercel, a real OpenRouter reply and the retry probe, the Ollama permission prompt,
+  and a re-drag of the bookmarklet. Each one stays unchecked until the owner supplies a token.
+- Docs corrected after the menu change and the deploy work: the README menu list no longer names
+  GITHUB, the page size is 172 KiB (45 KiB gzipped), and the test count is 216. The README now
+  says how to run the OpenRouter probe and that a busy model is retried twice.
+- `home.html` feature line now names GitHub, Netlify and Vercel. `AGENTS.md` gains a retry note and
+  says Phase 9 waits on real tokens.
+
 ## 2026-12-14
 
 ### GitHub moves into DEPLOY, and PULL works on all three

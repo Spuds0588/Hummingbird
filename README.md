@@ -8,7 +8,7 @@ install steps, screenshots, and FAQ. That page is the product site; the bookmark
 **A whole IDE in one bookmark. Leave no trace when you are done.**
 
 Hummingbird is a full code editor with an AI agent, delivered as one bookmarklet. It is a very
-small agentic IDE: 128 KB of HTML, 34 KB over the wire, no dependencies.
+small agentic IDE: 172 KiB of HTML, 45 KiB over the wire, no dependencies.
 There is no install, no account, and no server. You drag a bookmark, click it on any page,
 and the whole IDE boots in a new tab. Files live in RAM and the API key lives in RAM.
 Closing the tab is the only cleanup step there is.
@@ -32,7 +32,7 @@ stands on: your work lives in RAM and nowhere else.
 ## Why it is different
 
 - **Nothing to install.** The whole program is one HTML file, carried inside the bookmark.
-  About 98 KiB, and it works on a page you already have open.
+  About 172 KiB, and it works on a page you already have open.
 - **Nothing to clean up.** No cookies, no browser storage, no service worker, no database,
   no analytics. Close the tab and the files, the chat, and the key are gone.
 - **Nothing to trust with your data.** No host server, no account, no telemetry. The model
@@ -64,7 +64,7 @@ stands on: your work lives in RAM and nowhere else.
   the files back to keep working. The token lives in memory and no server is involved.
 - **CLONE.** Downloads the IDE with your files and chat inside it. Open it later to pick up where
   you stopped. The API key is never included.
-- **A short top bar.** CONFIG, PREVIEW, and MENU. BUNDLE, CLONE, GITHUB, DEPLOY, and HELP sit in the
+- **A short top bar.** CONFIG, PREVIEW, and MENU. BUNDLE, CLONE, DEPLOY, and HELP sit in the
   menu, which closes on a pick, Escape, or a click outside it.
 
 ## Quick start
@@ -147,6 +147,18 @@ Pull keeps text files and skips images, other binaries, and files over 512 KB. I
 file from the workspace. Each token stays in memory, is never saved, and never goes into a clone.
 **DISCONNECT** drops it.
 
+A busy model is not an error at once. A 429, a 5xx, or a dropped request is retried twice, and
+the chat says `BUSY · 429 · RETRY 1/2` while it waits. STOP cancels the wait.
+
+None of this has run against a real account here: no GitHub, Netlify, or Vercel token is on this
+machine. The live tests still owed are listed in Phase 9 of `todo.md`. Then run the retry probe:
+
+```bash
+OPENROUTER_API_KEY=sk-or-... node test/openrouter-probe.mjs 3
+```
+
+It prints each free model, the status, the time, and any `Retry-After`, and never prints the key.
+
 Errors name the cause and the fix: `AUTH 401` for a bad key, `PAYMENT 402` for a paid model on a
 free account, `RATE LIMIT 429` when a free model is busy. A failed send puts your prompt back in
 the composer, so SEND retries it.
@@ -170,7 +182,7 @@ Paths are relative. The app validates them and writes straight into the in-memor
 
 ```bash
 npm run build   # index.html, dist/page, dist/bookmarklet.txt
-npm test        # 118 static checks on the app, the page, and the build output
+npm test        # 216 static checks on the app, the page, and the build output
 ```
 
 The app has zero dependencies. Node is used only for the build and the tests.
@@ -209,6 +221,7 @@ that page back.
 | `_config.yml` | GitHub Pages settings. Keeps `src`, `test`, and the build files off the site. |
 | `build.js` | Builds `index.html`, `dist/`, and the bookmarklet. |
 | `test/smoke.js` | Static checks. No dependencies. |
+| `test/openrouter-probe.mjs` | Terminal probe for a real OpenRouter key: free models, status, `Retry-After`. |
 | `assets/logo.svg` | Hummingbird mark. Used by this README, the page header, and the favicon. |
 | `assets/social-card.png` | 1200x630 image for link previews. |
 | `assets/shots/*.png` | Screenshots of the running app, used on the page. |

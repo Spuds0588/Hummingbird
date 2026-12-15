@@ -70,9 +70,13 @@ There is no download, no fallback file, and no second delivery path.
   or it refuses a browser call. Google takes the key in the `x-goog-api-key` header, never in the
   URL, and streams SSE from `:streamGenerateContent?alt=sse`. OpenAI, Anthropic, and Google all
   answer CORS (Google echoes the origin, including `null`), so no proxy is needed, and a server in
-  the middle would be a record of the session, which the product avoids. OpenAI sends no CORS
+  the middle would be a record of the session, which the product avoids.   OpenAI sends no CORS
   header on an error answer, so a rejected key arrives as a failed fetch; `streamOpenAI` rewrites
   that message.
+- Retry: `runStream()` retries a 429 (honouring `Retry-After`), a 5xx, and a dropped fetch, twice
+  at most and only while no text has arrived. `waitFor()` sleeps in one-second steps and STOP
+  aborts the wait. The chat shows a `BUSY` note per retry. A streaming reply is never restarted
+  half way.
 - GitHub: the user pastes a personal access token (fine-grained with Contents read and write, or a
   classic token with `repo`). `api.github.com` sends the CORS header, so the browser calls it
   direct: no relay, no OAuth app, no server, nothing to deploy. The token lives in `github.token`
@@ -198,4 +202,6 @@ Never add a download link for the app, an offline copy, or a second install path
 
 ## v1 done
 
-All Phase 1-5 tasks in `todo.md` are checked, `npm test` passes, and `history.md` has the story.
+All Phase 1-8 tasks in `todo.md` are checked, `npm test` passes, and `history.md` has the story.
+Phase 9 lists the tests that need a real token or a real Ollama daemon. They stay unchecked until
+the owner supplies a credential, and each one is run by the owner or with their help.
