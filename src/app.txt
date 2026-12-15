@@ -962,8 +962,7 @@ kbd { font-family: var(--mono); }
         <li><span class="kbd">CTRL+ENTER</span> sends. <span class="kbd">STOP</span> aborts a stream.</li>
         <li><span class="kbd">PREVIEW</span> runs the project in a panel, with the same inline bundle that BUNDLE downloads. <span class="kbd">TAB</span> opens it in a new tab.</li>
         <li><span class="kbd">MENU</span> holds BUNDLE, CLONE, DEPLOY and HELP. It closes on a pick, on <span class="kbd">ESC</span>, or on a click outside.</li>
-        <li><span class="kbd">DEPLOY</span> covers GitHub, Netlify and Vercel: each one sends the project and can pull it back.</li>
-        <li><span class="kbd">DEPLOY</span> sends the workspace to Netlify (a zip of the files) or Vercel (the files inline). <span class="kbd">PULL</span> reads the latest deploy back into the workspace.</li>
+        <li><span class="kbd">DEPLOY</span> covers GitHub, Netlify and Vercel: each one sends the project and can pull it back. GitHub pushes the bundle as one HTML file; Netlify takes a zip of the workspace; Vercel takes the files inline. <span class="kbd">PULL</span> reads the text files back, skips binaries, and never deletes from the workspace.</li>
       </ul>
       <h3>EXPORT</h3>
       <ul>
@@ -2166,6 +2165,7 @@ Everything is in RAM. Nothing survives the tab.
     repo: '',
     path: 'index.html',
     message: 'Hummingbird: push the bundle',
+    lastAuto: '',
     busy: false
   };
 
@@ -2215,7 +2215,9 @@ Everything is in RAM. Nothing survives the tab.
     deploy.who[deploy.provider] = '';
     deploy.targets = [];
     deploy.target = '';
+    deploy.lastAuto = '';
     byId('dp-target').innerHTML = '';
+    byId('dp-repos').innerHTML = '';
     dpSetSignedIn(false);
     dpSetStatus('DISCONNECTED');
     setStatus(dpLabel() + ' DISCONNECTED', 'warn');
@@ -2225,7 +2227,9 @@ Everything is in RAM. Nothing survives the tab.
     deploy.provider = byId('dp-provider').value;
     deploy.target = '';
     deploy.targets = [];
+    deploy.lastAuto = '';
     byId('dp-target').innerHTML = '';
+    byId('dp-repos').innerHTML = '';
     byId('dp-token').value = '';
     byId('dp-name').value = '';
     dpSyncProvider();
@@ -2280,6 +2284,7 @@ Everything is in RAM. Nothing survives the tab.
     if (!token) { toast('PASTE A ' + dpLabel() + ' TOKEN FIRST\nAccount settings, then tokens.', 'warn'); byId('dp-token').focus(); return; }
     deploy.tokens[deploy.provider] = token;
     setStatus('CHECKING THE ' + dpLabel() + ' TOKEN...', 'warn');
+    dpSetStatus('CHECKING THE ' + dpLabel() + ' TOKEN...');
     dpVerify().then(function () {
       byId('dp-token').value = '';
       dpSetSignedIn(true);
@@ -2291,6 +2296,7 @@ Everything is in RAM. Nothing survives the tab.
       deploy.who[deploy.provider] = '';
       dpSetSignedIn(false);
       setStatus('TOKEN REJECTED', 'err');
+      dpSetStatus('TOKEN REJECTED');
       toast('TOKEN REJECTED\n' + readError(error), 'err');
     });
   }
@@ -2362,12 +2368,27 @@ Everything is in RAM. Nothing survives the tab.
     var select = byId('dp-target');
     deploy.target = select.value;
     var found = deploy.targets.filter(function (item) { return item.id === select.value; })[0];
-    if (found && !byId('dp-name').value.trim()) byId('dp-name').value = found.name;
+    var field = byId('dp-name');
+    if (found) {
+      // Picking an existing site or project sets the name too. The deploy uses the name for
+      // Vercel, so an old typed name must not win over the picked project.
+      field.value = found.name;
+      deploy.lastAuto = found.name;
+      return;
+    }
+    // Back to NEW: drop a name that only came from the site picked a moment ago.
+    if (!deploy.target && field.value.trim() && field.value.trim() === deploy.lastAuto) {
+      field.value = '';
+      deploy.lastAuto = '';
+    }
   }
   function dpTextPath(path) {
     var name = String(path).split('/').pop();
     if (!name) return false;
     if (name.indexOf('.') === -1) return true;
+    // Dotfiles such as .gitignore, .env, .env.local and .prettierrc are text. A leading dot is
+    // not an extension, so only skip them for a known binary type.
+    if (name.charAt(0) === '.' && !/\.(png|jpe?g|gif|webp|avif|heic|ico|bmp|tiff?|pdf|zip|gz|tgz|tar|7z|rar|woff2?|ttf|otf|eot|mp3|mp4|m4a|mov|webm|wav|ogg|wasm|exe|dll|so|dylib|class|jar|psd|ai|sqlite|db|bin)$/i.test(name)) return true;
     return /\.(html?|css|js|mjs|cjs|json|txt|md|markdown|svg|xml|csv|tsv|ya?ml|toml|ini|ts|tsx|jsx|map|webmanifest)$/i.test(name);
   }
   function dpEach(list, step, progress) {
@@ -2521,12 +2542,14 @@ Everything is in RAM. Nothing survives the tab.
   }
   function dpDeployGithub() {
     var repo = String(byId('dp-repo').value || '').trim();
-    var target = String(byId('dp-path').value || '').trim() || 'index.html';
+    var rawPath = String(byId('dp-path').value || '').trim();
     var message = String(byId('dp-message').value || '').trim() || 'Hummingbird: push the bundle';
     if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(repo)) return Promise.reject(new Error('REPOSITORY\nUse owner/repo'));
+    var target = rawPath.split('/').filter(function (part) { return part && part !== '.'; }).join('/') || 'index.html';
     deploy.repo = repo;
     deploy.path = target;
     deploy.message = message;
+    byId('dp-path').value = target;
     var bundle = bundleProject();
     if (!bundle || !bundle.html) return Promise.reject(new Error('BUNDLE FAILED'));
     var endpoint = '/repos/' + repo + '/contents/' + target.split('/').map(encodeURIComponent).join('/');
@@ -2546,17 +2569,24 @@ Everything is in RAM. Nothing survives the tab.
     });
   }
   function dpApply(pulled) {
-    pulled.forEach(function (item) { vfs[item.path] = item.text; });
+    // Keep unsaved editor text: a pull must not throw away work the user has not saved yet.
+    var keep = (dirty && activeFile !== null) ? activeFile : null;
+    var applied = pulled.filter(function (item) { return item.path !== keep; });
+    applied.forEach(function (item) { vfs[item.path] = item.text; });
     updateMeta();
     renderTree();
-    if (activeFile !== null && pulled.some(function (item) { return item.path === activeFile; })) {
+    if (activeFile !== null && applied.some(function (item) { return item.path === activeFile; })) {
       byId('editor').value = vfs[activeFile];
       dirty = false;
       updateGutter();
       updatePos();
       updateTab();
     }
-    if (activeFile === null && pulled.length) openFile(pulled[0].path);
+    if (activeFile === null && applied.length) openFile(applied[0].path);
+    if (keep && pulled.some(function (item) { return item.path === keep; })) {
+      addChatNote('PULL SKIPPED ' + keep + ' · UNSAVED EDITS IN THE EDITOR · SAVE OR UNDO THEM, THEN PULL AGAIN');
+    }
+    return applied.map(function (item) { return item.path; });
   }
   function dpPull() {
     if (deploy.busy) return;
@@ -2602,8 +2632,7 @@ Everything is in RAM. Nothing survives the tab.
           done.push({ path: String(file.path).replace(/^\/+/, ''), text: text });
         });
       }, function (index, total) { dpSetStatus('PULLING ' + index + '/' + total + ' FILES...'); }).then(function () {
-        dpApply(done);
-        return done.map(function (item) { return item.path; });
+        return dpApply(done);
       });
     });
   }
@@ -2627,8 +2656,7 @@ Everything is in RAM. Nothing survives the tab.
             done.push({ path: node.path, text: text });
           });
         }, function (index, total) { dpSetStatus('PULLING ' + index + '/' + total + ' FILES...'); }).then(function () {
-          dpApply(done);
-          return done.map(function (item) { return item.path; });
+          return dpApply(done);
         });
       });
     });
@@ -2640,7 +2668,9 @@ Everything is in RAM. Nothing survives the tab.
     return btoa(binary);
   }
   function dpPullVercel() {
-    var query = deploy.target ? '?projectId=' + encodeURIComponent(deploy.target) + '&limit=1' : '?limit=1';
+    // Without a project the API would hand back the newest deployment of the whole account.
+    if (!deploy.target) return Promise.reject(new Error('PICK A PROJECT FIRST'));
+    var query = '?projectId=' + encodeURIComponent(deploy.target) + '&limit=1';
     return dpJson('/v7/deployments' + query).then(function (data) {
       var latest = (data && data.deployments && data.deployments[0]) || null;
       if (!latest) throw new Error('NO DEPLOYMENTS FOR THIS PROJECT');
@@ -2666,8 +2696,7 @@ Everything is in RAM. Nothing survives the tab.
             done.push({ path: file.path, text: text });
           });
         }, function (index, total) { dpSetStatus('PULLING ' + index + '/' + total + ' FILES...'); }).then(function () {
-          dpApply(done);
-          return done.map(function (item) { return item.path; });
+          return dpApply(done);
         });
       });
     });
@@ -3497,7 +3526,11 @@ Everything is in RAM. Nothing survives the tab.
   function runStream(streamFn, messages, onDelta, signal, contentSoFar) {
     var attempt = 0;
     function go() {
-      return streamFn(messages, onDelta, signal).catch(function (error) {
+      // Wrap the call so a provider function that throws before it returns a promise still lands
+      // in the catch below and can be retried instead of locking the composer.
+      return Promise.resolve().then(function () {
+        return streamFn(messages, onDelta, signal);
+      }).catch(function (error) {
         if (error && error.name === 'AbortError') throw error;
         if (attempt >= RETRY_MAX || !isRetryable(error)) throw error;
         if (contentSoFar && contentSoFar().trim()) throw error;
@@ -3872,6 +3905,7 @@ Everything is in RAM. Nothing survives the tab.
       if (event.key === 'Escape') {
         if (!byId('mention-menu').hidden) { closeMentions(); return; }
         if (!byId('app-menu').hidden) { closeMenu(); return; }
+        if (!byId('deploy-modal').hidden) { dpClose(); return; }
         if (!byId('preview-pane').hidden) { closePreview(); return; }
         if (!byId('config-modal').hidden) { closeConfig(); return; }
         if (!byId('help-modal').hidden) { byId('help-modal').hidden = true; return; }

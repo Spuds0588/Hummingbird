@@ -185,3 +185,31 @@ pass here is the only proof that the panel works against the service.
 - [ ] The Ollama permission prompt on `https://spuds0588.github.io/Hummingbird/ollama.html`.
       The local test install is gone, so this waits for a daemon somewhere.
 - [ ] Re-drag the bookmarklet after a pass, so the bar holds the current build.
+
+## Phase 10 — Found in the 2026-12-15 browser pass (fixed)
+
+- [x] Dotfiles (`.gitignore`, `.env`, `.env.local`) were skipped by PULL. They now count as text,
+      and only a known binary extension under a leading dot is skipped.
+- [x] Escape did not close the DEPLOY panel. It does now, like CONFIG and HELP.
+- [x] Picking a site or project left an old typed name in the name field, so Vercel deployed to
+      the wrong project. Pick sets the name; NEW clears a name that came from the pick only.
+- [x] Vercel PULL with no project selected read the newest deployment of the whole account. It
+      now asks for a project first.
+- [x] PULL threw away unsaved editor text in the open file. It now skips that file and says so.
+- [x] A GitHub path with a leading slash made a double slash in the URL and in the link. The
+      path is normalized and shown back in the field.
+- [x] The HELP panel had an old duplicate DEPLOY line that named only Netlify and Vercel.
+- [x] CONNECT left the panel status at READY after a rejected token. It shows CHECKING then
+      TOKEN REJECTED.
+- [x] A provider function that throws before returning a promise locked the composer. The retry
+      loop now catches it.
+
+## Ideas (not started)
+
+- GitHub DEPLOY sends one bundled HTML file, not the workspace files. A file-per-path push
+  (like Vercel) would let a repo be edited in place. It needs a decision first.
+- GitHub always uses the default branch. No branch picker for push or pull.
+- PULL replaces clean files with no warning. A preview or confirm step would help.
+- The live URL in the DEPLOY panel is text only, not a clickable link.
+- No way to revoke a token or delete a site or project from the panel.
+- Netlify and Vercel upload every workspace file. There are no ignore rules.

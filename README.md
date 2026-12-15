@@ -8,7 +8,7 @@ install steps, screenshots, and FAQ. That page is the product site; the bookmark
 **A whole IDE in one bookmark. Leave no trace when you are done.**
 
 Hummingbird is a full code editor with an AI agent, delivered as one bookmarklet. It is a very
-small agentic IDE: 172 KiB of HTML, 45 KiB over the wire, no dependencies.
+small agentic IDE: 174 KiB of HTML, 46 KiB over the wire, no dependencies.
 There is no install, no account, and no server. You drag a bookmark, click it on any page,
 and the whole IDE boots in a new tab. Files live in RAM and the API key lives in RAM.
 Closing the tab is the only cleanup step there is.
@@ -32,7 +32,7 @@ stands on: your work lives in RAM and nowhere else.
 ## Why it is different
 
 - **Nothing to install.** The whole program is one HTML file, carried inside the bookmark.
-  About 172 KiB, and it works on a page you already have open.
+  About 174 KiB, and it works on a page you already have open.
 - **Nothing to clean up.** No cookies, no browser storage, no service worker, no database,
   no analytics. Close the tab and the files, the chat, and the key are gone.
 - **Nothing to trust with your data.** No host server, no account, no telemetry. The model
@@ -182,7 +182,7 @@ Paths are relative. The app validates them and writes straight into the in-memor
 
 ```bash
 npm run build   # index.html, dist/page, dist/bookmarklet.txt
-npm test        # 216 static checks on the app, the page, and the build output
+npm test        # 223 static checks on the app, the page, and the build output
 ```
 
 The app has zero dependencies. Node is used only for the build and the tests.

@@ -4,6 +4,30 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 
 ## 2026-12-15
 
+### Browser pass on DEPLOY, PULL and retry finds nine bugs
+- Drove the app in headless Chrome with a stubbed network: 43 checks on the DEPLOY panel,
+  25 on the retry path, 23 on the rest of the UI. Nine bugs fixed.
+- PULL skipped dotfiles (`.gitignore`, `.env`, `.env.local`). `dpTextPath()` now treats a leading
+  dot as text unless the name ends in a known binary type.
+- Escape did not close the DEPLOY panel. It does now, in the same handler as CONFIG and HELP.
+- Picking a site or project left an earlier typed name in place, so a Vercel deploy went to the
+  wrong project. Picking now sets the name, and going back to NEW clears a name that only came
+  from the pick.
+- Vercel PULL with no project read the newest deployment of the whole account (`?limit=1`). It
+  now refuses until a project is picked.
+- PULL replaced the open file even when the editor held unsaved text. `dpApply()` now skips that
+  file, keeps the edits, and adds a chat note. It also returns the paths it really wrote.
+- A GitHub path with a leading slash produced `contents//...` and a double slash in the link.
+  The path is normalized and written back to the field.
+- HELP had an old duplicate DEPLOY line that named only Netlify and Vercel.
+- CONNECT left the modal status at READY after a rejected token; it shows CHECKING, then TOKEN
+  REJECTED. DISCONNECT and a provider switch also clear the repo suggestions now.
+- `runStream()` wraps the provider call in `Promise.resolve().then(...)`, so a provider function
+  that throws before returning a promise is retried instead of locking the composer.
+- Checked CORS for real from an `Origin: null` preflight: all three APIs answer
+  `access-control-allow-origin: *` and allow the authorization header. Still no real token, so
+  the live tests stay in Phase 9 of `todo.md`. Ideas that need a decision are listed after it.
+
 ### Notes name the live tests, and the docs catch up
 - `todo.md` gets a Phase 9 for the tests that need a real credential: DEPLOY and PULL on GitHub,
   Netlify and Vercel, a real OpenRouter reply and the retry probe, the Ollama permission prompt,

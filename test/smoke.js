@@ -277,6 +277,8 @@ check('the wait honours retry-after and cancels on STOP', app.includes('retry-af
 check('only 429, 5xx and a dead network are retried', app.includes('error.status === 429') && app.includes('error.status === 503') && app.includes('Failed to fetch'));
 check('the error keeps the status for the retry', app.includes('function httpError') && app.includes('error.retryAfter = retryAfterOf'));
 check('a partial reply is never restarted', app.includes('contentSoFar().trim()'));
+check('a provider that throws before returning a promise is still retried', app.includes('return streamFn(messages, onDelta, signal);') && /Promise\.resolve\(\)\.then\(function \(\) \{\s*return streamFn/.test(app));
+check('the deploy panel shows checking and rejected in the modal', app.includes("dpSetStatus('CHECKING THE ' + dpLabel() + ' TOKEN...')") && app.includes("dpSetStatus('TOKEN REJECTED')"));
 check('the openrouter probe never prints the key', probe.includes('OPENROUTER_API_KEY') && !/console\.log\(key/.test(probe));
 check('the ollama model list comes from the machine', app.includes('function fillOllamaModels') && app.includes('<datalist id="ol-models"></datalist>'));
 check('Chrome skips the boot probe', app.includes('if (needsOllamaHelper()) return;'));
@@ -305,6 +307,11 @@ check('netlify gets a zip upload', app.includes("'Content-Type': 'application/zi
 check('vercel gets the files inline', app.includes('/v13/deployments') && app.includes('textToB64(String(item.text'));
 check('pull reads a netlify file raw', app.includes('application/vnd.bitballoon.v1.raw'));
 check('pull reads a vercel file by id', app.includes('/v8/deployments/') && app.includes('b64ToText'));
+check('pull reads dotfiles as text', app.includes("name.charAt(0) === '.'") && app.includes('PULL SKIPPED'));
+check('a pull never throws away unsaved editor edits', app.includes('var keep = (dirty && activeFile !== null) ? activeFile : null;'));
+check('escape closes the deploy panel', app.includes("if (!byId('deploy-modal').hidden) { dpClose(); return; }"));
+check('a vercel pull needs a picked project', app.includes("if (!deploy.target) return Promise.reject(new Error('PICK A PROJECT FIRST'));"));
+check('picking a target sets the name field', app.includes('field.value = found.name;'));
 check('the deploy token stays out of a clone', !/JSON\.stringify\(deploy|deploy\.tokens\s*[,}]/.test(app));
 check('the deploy token is memory only', app.includes("tokens: { github: '', netlify: '', vercel: '' }") && !/localStorage|sessionStorage/.test(app));
 

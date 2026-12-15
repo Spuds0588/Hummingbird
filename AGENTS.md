@@ -88,8 +88,10 @@ There is no download, no fallback file, and no second delivery path.
   default branch with `git/trees` then `git/blobs`; Netlify takes one POST of a stored zip made by
   `zipStore()` (local headers, central directory, end record, CRC32) and reads a file back with the
   raw media type; Vercel takes the files inline as base64 in `POST /v13/deployments` and reads them
-  through `/v8/deployments/{id}/files/{uid}`. Pull skips binaries and files over 512 KB, never
-  deletes from the VFS, and no token reaches a clone.
+  through `/v8/deployments/{id}/files/{uid}`. Pull skips binaries and files over 512 KB, keeps
+  dotfiles such as `.gitignore` and `.env` as text, never deletes from the VFS, and skips a file
+  that has unsaved editor text (the chat says so). No token reaches a clone. Vercel pull needs a
+  picked project, so it never reads another project's deployment. Escape closes the panel.
 - Ollama auto-detect: on boot with no key set, the app asks `127.0.0.1:11434` and
   `localhost:11434` for `/api/tags` and uses the first answer. It is a loopback request only.
   The CONFIG checkbox turns it off.
