@@ -171,6 +171,27 @@ The public page does not run the app. The bookmarklet is the only way to start t
 - Not tested: a real OpenRouter account, a real local Ollama model, Safari/Firefox, and a real
   GitHub, Netlify or Vercel token.
 
+## Phase 14 — On-device models (built 2026-12-16)
+
+- [x] New `model.html` helper page loads Transformers.js from jsDelivr and a Hugging Face model,
+      runs it on the device with WebGPU or WASM, and streams tokens to the app. The library and
+      weights stay out of the bookmarklet.
+- [x] App: BROWSER (ON-DEVICE) provider, model field with three onnx-community choices, helper
+      button, provider label, STOP, error hint, and clone/restore of the model name.
+- [x] Smoke tests cover the helper page, the CDN import, no app storage, abort, and no model
+      library in the app. Page copy and README name the option.
+- [x] Headed Chromium tests with real models and tuning (2026-12-16): 0.5B WebGPU wrote
+      `note.txt` in 6-8 s after a 33-36 s load and passed STOP (stopped in 12.8 s, follow-up OK in
+      3.5 s); 0.5B CPU q8 wrote `note.txt` in 33 s (first token 30 s) with live streaming after a
+      35 s load; 1.5B WebGPU wrote `note.txt` in 266 s (first token 264 s on the old Intel iGPU)
+      after a 69 s load; Qwen3 0.6B CPU wrote `note.txt` in 57 s after a 35 s load with no thinking
+      output. Qwen3 0.6B WebGPU loaded in 38 s but gave no tokens after 5.5 minutes on this old
+      Intel GPU, so that run was stopped. Fixed along the way: WebGPU adapter check, explicit WASM
+      q8 fallback, WASM worker proxy for live streaming and STOP, TextStreamer binding, ping
+      watchdog while busy, progress throttle, abort during load, compact browser prompt and
+      history, and Qwen3 `enable_thinking: false`. Download is 0.55 GB with WebGPU or 0.64 GB on
+      the CPU for the 0.5B model.
+
 ## Phase 13 — Bookmarklet size (built 2026-12-15)
 
 - [x] Gzip the app payload in `build.js` and inflate it in the bookmarklet shell with

@@ -32,19 +32,19 @@
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","@id":"https://spuds0588.github.io/Hummingbird/#website","url":"https://spuds0588.github.io/Hummingbird/","name":"Hummingbird","alternateName":"Hummingbird IDE","description":"Ephemeral browser IDE and AI agent harness in one bookmarklet.","inLanguage":"en","publisher":{"@id":"https://spuds0588.github.io/Hummingbird/#org"}},
 {"@type":"Organization","@id":"https://spuds0588.github.io/Hummingbird/#org","name":"Hummingbird","url":"https://spuds0588.github.io/Hummingbird/","logo":"https://spuds0588.github.io/Hummingbird/assets/logo.svg","sameAs":["https://github.com/Spuds0588/Hummingbird"]},
-{"@type":"SoftwareApplication","@id":"https://spuds0588.github.io/Hummingbird/#software","name":"Hummingbird","alternateName":"Hummingbird IDE","applicationCategory":"DeveloperApplication","applicationSubCategory":"Integrated development environment","operatingSystem":"Any modern browser","browserRequirements":"Requires JavaScript","softwareVersion":"1.0.0","url":"https://spuds0588.github.io/Hummingbird/","image":"https://spuds0588.github.io/Hummingbird/assets/social-card.png","description":"An ephemeral browser IDE and AI agent harness delivered as one bookmarklet. Files live in an in-memory virtual file system. Nothing is written to a server, to a browser store, or to disk unless you export it.","isAccessibleForFree":true,"license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["In-memory virtual file system","Text editor with line numbers","Streaming from OpenRouter, Anthropic, OpenAI or Google with your own key","Local Ollama streaming","@ file context","Agent file writes with write: blocks","Single-file bundle export","Self-cloning workspace","Bookmarklet install, no account"],"sameAs":["https://github.com/Spuds0588/Hummingbird"],"publisher":{"@id":"https://spuds0588.github.io/Hummingbird/#org"}},
+{"@type":"SoftwareApplication","@id":"https://spuds0588.github.io/Hummingbird/#software","name":"Hummingbird","alternateName":"Hummingbird IDE","applicationCategory":"DeveloperApplication","applicationSubCategory":"Integrated development environment","operatingSystem":"Any modern browser","browserRequirements":"Requires JavaScript","softwareVersion":"1.0.0","url":"https://spuds0588.github.io/Hummingbird/","image":"https://spuds0588.github.io/Hummingbird/assets/social-card.png","description":"An ephemeral browser IDE and AI agent harness delivered as one bookmarklet. Files live in an in-memory virtual file system. Nothing is written to a server, to a browser store, or to disk unless you export it.","isAccessibleForFree":true,"license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["In-memory virtual file system","Text editor with line numbers","Streaming from OpenRouter, Anthropic, OpenAI or Google with your own key","Local Ollama streaming","On-device Hugging Face models in the browser","@ file context","Agent file writes with write: blocks","Single-file bundle export","Self-cloning workspace","Bookmarklet install, no account"],"sameAs":["https://github.com/Spuds0588/Hummingbird"],"publisher":{"@id":"https://spuds0588.github.io/Hummingbird/#org"}},
 {"@type":"HowTo","name":"How to install Hummingbird","description":"Install the Hummingbird bookmarklet and run an ephemeral IDE in a new tab.","totalTime":"PT1M","step":[
 {"@type":"HowToStep","position":1,"name":"Drag the Hummingbird IDE button to the bookmarks bar","text":"Drag the button named Hummingbird IDE on this page to your bookmarks bar. If the drag is blocked, press COPY SCRIPT and paste the script as the address of a new bookmark."},
 {"@type":"HowToStep","position":2,"name":"Open any page","text":"Open any web page, or a blank tab. The bookmark works on every site."},
 {"@type":"HowToStep","position":3,"name":"Click the bookmark","text":"A new tab opens with the full IDE and boots itself. If the browser blocks the new tab, the current page is replaced instead."},
-{"@type":"HowToStep","position":4,"name":"Connect a model","text":"Open CONFIG, pick a provider from the dropdown, and paste a key. For a local Ollama, the app finds the models on your machine."}]},
+{"@type":"HowToStep","position":4,"name":"Connect a model","text":"Open CONFIG and pick a provider. Paste a key for a hosted API, use a local Ollama daemon, or press OPEN MODEL HELPER to run a Hugging Face model on your device."}]},
 {"@type":"FAQPage","@id":"https://spuds0588.github.io/Hummingbird/#faq","mainEntity":[
 {"@type":"Question","name":"Is there a hosted version of Hummingbird?","acceptedAnswer":{"@type":"Answer","text":"No. This site only hands you the bookmarklet. The IDE runs from a data: iframe inside your own browser, so there is no hosted copy of your workspace and no server to trust."}},
-{"@type":"Question","name":"Do I need an account or a server?","acceptedAnswer":{"@type":"Answer","text":"No. There is no backend and no sign-up. You bring the model: an OpenRouter key, or a local Ollama daemon on your own machine."}},
+{"@type":"Question","name":"Do I need an account or a server?","acceptedAnswer":{"@type":"Answer","text":"No. There is no backend and no sign-up. You bring the model: an OpenRouter key, a local Ollama daemon, or a small Hugging Face model that runs on your device in a helper window."}},
 {"@type":"Question","name":"Where do my API keys live?","acceptedAnswer":{"@type":"Answer","text":"In JavaScript memory only. A key is never written to a file, a clone, an export, a log, or a URL. Close the tab and the key is gone."}},
-{"@type":"Question","name":"Is my code sent anywhere?","acceptedAnswer":{"@type":"Answer","text":"Only the chat message you send goes out, to the provider you pick: OpenRouter, or your own Ollama. Files stay in the tab until you attach them to a prompt with @."}},
+{"@type":"Question","name":"Is my code sent anywhere?","acceptedAnswer":{"@type":"Answer","text":"Only the chat message you send goes out, to the provider you pick: OpenRouter or another hosted API, your own Ollama, or the on-device helper. Files stay in the tab until you attach them to a prompt with @."}},
 {"@type":"Question","name":"What happens when I close the tab?","acceptedAnswer":{"@type":"Answer","text":"The workspace is deleted. The virtual file system is memory only. Use CLONE to download a copy with your files and chat, or BUNDLE to export one HTML file."}},
-{"@type":"Question","name":"Does Hummingbird work offline?","acceptedAnswer":{"@type":"Answer","text":"Yes for editing, bundling, and cloning. Model calls need either a network connection to OpenRouter or a local Ollama daemon at localhost:11434."}}]}
+{"@type":"Question","name":"Does Hummingbird work offline?","acceptedAnswer":{"@type":"Answer","text":"Yes for editing, bundling, and cloning. A hosted model needs a network connection, and a browser model needs one download. After that the browser model runs on your device."}}]}
 ]}
 </script>
 <style>
@@ -424,7 +424,7 @@ footer a:hover { color: var(--green); }
       <ul class="features">
         <li><strong>Volatile file tree.</strong> Create, rename, and delete files. Import a folder by picker or drag and drop.</li>
         <li><strong>Real editor.</strong> Line numbers, Tab to indent, Shift+Tab to dedent, Ctrl+S to save, clear unsaved marks.</li>
-        <li><strong>Streaming model.</strong> OpenRouter, Anthropic, OpenAI or Google with your own key, or a local Ollama. Tokens arrive as they are made.</li>
+        <li><strong>Streaming model.</strong> OpenRouter, Anthropic, OpenAI or Google with your own key, a local Ollama, or a Hugging Face model that runs on your device. Tokens arrive as they are made.</li>
         <li><strong><code>@</code> file context.</strong> Type <code>@</code>, pick a file, and its contents join the request.</li>
         <li><strong>Agent writes.</strong> The model replies with <code>write:path</code> blocks and Hummingbird updates the files.</li>
         <li><strong>Bundle.</strong> Inline the project CSS and JavaScript into one downloadable HTML file.</li>
@@ -445,7 +445,7 @@ footer a:hover { color: var(--green); }
         </details>
         <details>
           <summary>Do I need an account or a server?</summary>
-          <p>No. There is no backend and no sign-up. You bring the model: an OpenRouter key, or a local Ollama daemon on your own machine.</p>
+          <p>No. There is no backend and no sign-up. You bring the model: an OpenRouter key, a local Ollama daemon, or a small Hugging Face model that runs on your device in a helper window.</p>
         </details>
         <details>
           <summary>Where do my API keys live?</summary>
@@ -453,7 +453,7 @@ footer a:hover { color: var(--green); }
         </details>
         <details>
           <summary>Is my code sent anywhere?</summary>
-          <p>Only the chat message you send goes out, to the provider you pick: OpenRouter, or your own Ollama. Files stay in the tab until you attach them to a prompt with <code>@</code>.</p>
+          <p>Only the chat message you send goes out, to the provider you pick: OpenRouter or another hosted API, your own Ollama, or the on-device helper. Files stay in the tab until you attach them to a prompt with <code>@</code>.</p>
         </details>
         <details>
           <summary>What happens when I close the tab?</summary>
@@ -461,7 +461,7 @@ footer a:hover { color: var(--green); }
         </details>
         <details>
           <summary>Does Hummingbird work offline?</summary>
-          <p>Yes for editing, bundling, and cloning. Model calls need either a network connection to OpenRouter or a local Ollama daemon at <code>localhost:11434</code>.</p>
+          <p>Yes for editing, bundling, and cloning. A hosted model needs a network connection, and a browser model needs one download. After that the browser model runs on your device.</p>
         </details>
       </div>
       <noscript>

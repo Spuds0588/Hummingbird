@@ -4,6 +4,58 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 
 ## 2026-12-16
 
+### Headed Chromium tests for the browser model options
+- Ran the built bookmarklet in headed Chromium with real downloads and generation for the three
+  browser model choices, then tuned the helper and app from the results.
+- Default 0.5B `onnx-community/Qwen2.5-Coder-0.5B-Instruct` on WebGPU: load 33-36 s (about 25 s
+  download and 8-10 s compile), first chat 6-8 s, live streaming, wrote `note.txt` with `hello\n`.
+  STOP test passed: clicked STOP at 12.1 s during `[ WRITING index.html ... ]`, app returned to
+  `STREAM STOPPED` in 12.8 s, helper `READY · WEBGPU`, and `Say OK.` answered `OK` in 3.5 s.
+- 0.5B on the CPU fallback (WASM q8): load 35 s, chat 33.3 s with first token at 30.3 s, live
+  streaming, wrote `note.txt` with `hello\n`. Earlier CPU runs took 44 s and did not stream live.
+- 1.5B `onnx-community/Qwen2.5-Coder-1.5B-Instruct` on WebGPU: load 69 s, chat 266 s with first
+  token at 263.7 s on this machine's old Intel iGPU, live streaming, wrote `note.txt` with
+  `hello\n`. The long first token is shader compile on the old integrated GPU.
+- Qwen3 `onnx-community/Qwen3-0.6B-ONNX` on CPU: load 35 s, chat 56.5 s with first token at 52.2 s,
+  live streaming, wrote `note.txt` with `Hello\n`, and no visible thinking output. On WebGPU it
+  loaded in 38 s but gave no tokens after 5.5 minutes on this old Intel GPU; the run was stopped.
+- Fixes from the tests: check `navigator.gpu.requestAdapter()` before trying WebGPU; set
+  `device: 'wasm'` and q8 explicitly for the CPU fallback (v4 defaults to WebGPU when `device` is
+  omitted, and q4 was unusable on WASM); set `env.backends.onnx.wasm.proxy = true` so WASM runs in
+  a worker and streams live; fix the `TextStreamer` name collision that broke streaming; skip the
+  ping watchdog while loading or active so it no longer closes the helper during load; throttle
+  progress to whole percents; show `STARTING THE MODEL...` at 100%; ignore STOP that arrives
+  during load; disable Qwen3 thinking with `tokenizer_encode_kwargs: { enable_thinking: false }`.
+- App tuning: the browser provider now sends a short browser-specific system prompt and only the
+  last 4 messages (capped at 3000 chars) to cut CPU prefill. CONFIG copy now gives 0.55 GB with
+  WebGPU or 0.64 GB on the CPU for the 0.5B model. README and AGENTS cover the backends and limits.
+- Smoke test checks the q4f16 WebGPU build, the q8 WASM fallback, the worker proxy, and Qwen3
+  thinking off. Recaptured all four shots in `assets/shots/` from the built bookmarklet after the
+  CONFIG copy changed: `workspace.png`, `config.png` (now shows BROWSER selected), `todo-app.png`
+  (driven with a stubbed Ollama NDJSON reply; UI, parser and VFS writes are real), and `boot.png`.
+
+### On-device models with Transformers.js
+- Owner asked for local agentic workflows in the browser, with Hugging Face models on the device,
+  loaded as separate libraries so the bookmarklet stays small. Added a BROWSER (ON-DEVICE)
+  provider and a new `model.html` helper page.
+- The helper imports Transformers.js from jsDelivr (`@huggingface/transformers@4`) and the weights
+  from Hugging Face, runs text generation with WebGPU (`q4f16`) or WASM (`q4`), and streams tokens
+  back with `postMessage`. It keeps the same token check, ping/pong, and abort path as the Ollama
+  helper. `env.useBrowserCache = false` keeps the helper free of app storage.
+- The app gains `browserModel`, a model field with three small onnx-community choices, an OPEN
+  MODEL HELPER button, provider label, error hint, clone/restore of the model name, and a
+  `streamBrowser` path. No library or weight is in `src/app.txt`; the bookmarklet size is
+  unchanged in kind.
+- The helper downloads about 0.6 GB (WebGPU, q4f16) or 0.9 GB (CPU, q4) for the default 0.5B model on first use. Not tested against a
+  real model here: this machine has no WebGPU session to drive, and the download is large.
+- README, AGENTS, home page feature list and FAQ now name the browser option. Smoke tests check
+  the helper page, its CDN import, the abort path, and that the app holds no model library.
+- Recaptured all four shots in `assets/shots/` from the built bookmarklet after the CONFIG
+  provider list changed: `workspace.png`, `config.png`, `todo-app.png`, `boot.png`.
+- Checked in headless Chromium: the BROWSER option shows its fields, the default model name, the
+  OPEN MODEL HELPER button, and the label `BROWSER / Qwen2.5-Coder-0.5B-Instruct`. 249 static
+  checks pass. A real model download was not run.
+
 ### Home page says bookmarklet, not "one HTML file"
 - Owner caught that the page still called the IDE "one HTML file" that runs. The meta description,
   keywords, Open Graph and Twitter descriptions, WebSite and SoftwareApplication JSON-LD, the

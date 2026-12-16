@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hummingbird · on-device model helper</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<style>
+  :root { --green: #3dff8a; --dim: #7fbf95; --line: #1d452e; --bg: #050807; --panel: #0a1c11; --amber: #ffc857; --red: #ff6b6b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: #cdffdc;
+    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 18px;
+  }
+  h1 { margin: 0 0 4px; font-size: 13px; letter-spacing: .18em; color: var(--green); }
+  .sub { margin: 0 0 14px; color: var(--dim); font-size: 11px; letter-spacing: .08em; }
+  p { margin: 0 0 10px; }
+  .state {
+    margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--dim); font-size: 11px; letter-spacing: .12em;
+  }
+  .state.ok { color: var(--green); border-color: #2a6b45; }
+  .state.warn { color: var(--amber); }
+  .state.err { color: var(--red); border-color: #5a2222; }
+  .bar { height: 6px; margin: 0 0 12px; border: 1px solid var(--line); background: var(--panel); }
+  .bar span { display: block; height: 100%; width: 0; background: var(--green); transition: width .2s; }
+  button {
+    display: block; width: 100%; padding: 11px 12px; margin: 0 0 12px;
+    border: 1px solid var(--green); background: var(--green); color: #02140a;
+    font: inherit; font-size: 11px; letter-spacing: .12em; cursor: pointer;
+  }
+  button:disabled { background: transparent; color: var(--dim); border-color: var(--line); cursor: default; }
+  .note { color: var(--dim); font-size: 11px; }
+  .log {
+    margin: 12px 0 0; padding: 8px 10px; max-height: 160px; overflow: auto;
+    border: 1px solid var(--line); background: #030805; color: var(--dim);
+    font-size: 10px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+  }
+  code { color: var(--green); }
+</style>
+</head>
+<body>
+<h1>ON-DEVICE MODEL HELPER</h1>
+<p class="sub">Runs a Hugging Face model on this device for Hummingbird</p>
+
+<p>This window loads <code>Transformers.js</code> from jsDelivr and the model weights from
+Hugging Face. The model runs here, on your device, and the tokens go back to Hummingbird.
+The library is not part of the bookmarklet, so the app stays small.</p>
+
+<p class="state" id="state">WAITING FOR THE APP</p>
+<div class="bar"><span id="fill"></span></div>
+
+<button id="load" type="button">LOAD THE MODEL</button>
+
+<p class="note" id="note">The first load downloads the model. A 0.5B model is about
+0.55 GB with WebGPU, or 0.64 GB on the CPU. Keep this window open while you work, and close it when
+you are done. The helper keeps no app storage: a reload loads the model again.</p>
+
+<pre class="log" id="log"></pre>
+
+<script type="module">
+const CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4';
+const MAX_TOKENS = 1024;
+
+const token = (location.hash.match(/[#&]t=([A-Za-z0-9_-]+)/) || [])[1] || '';
+let wantedModel = (location.hash.match(/[#&]m=([^&]*)/) || [])[1] || '';
+try { wantedModel = decodeURIComponent(wantedModel); } catch (error) { wantedModel = ''; }
+
+const openerWin = window.opener;
+const stateEl = document.getElementById('state');
+const fillEl = document.getElementById('fill');
+const noteEl = document.getElementById('note');
+const logEl = document.getElementById('log');
+const loadBtn = document.getElementById('load');
+
+let lib = null;
+let pipe = null;
+let pipeModel = '';
+let backend = '';
+let loading = null;
+let active = null;
+let ponged = false;
+let lastFile = '';
+
+function post(message) {
+  if (!openerWin || openerWin.closed) return;
+  message.hb = 1;
+  message.token = token;
+  try { openerWin.postMessage(message, '*'); } catch (error) {}
+}
+
+function setState(text, kind) {
+  stateEl.textContent = text;
+  stateEl.className = 'state' + (kind ? ' ' + kind : '');
+}
+
+function setBar(percent) {
+  fillEl.style.width = Math.max(0, Math.min(100, Number(percent) || 0)) + '%';
+}
+
+function logLine(text) {
+  const line = String(text || '');
+  logEl.textContent = (logEl.textContent ? logEl.textContent + '\n' : '') + line;
+  const lines = logEl.textContent.split('\n');
+  if (lines.length > 40) logEl.textContent = lines.slice(-40).join('\n');
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+async function ensureLib() {
+  if (lib) return lib;
+  setState('LOADING THE LIBRARY...', 'warn');
+  logLine('importing transformers.js from jsDelivr');
+  lib = await import(CDN);
+  // The product promises no app storage. Do not open the Cache API.
+  lib.env.allowLocalModels = false;
+  lib.env.useBrowserCache = false;
+  lib.env.useWasmCache = false;
+  // Run WASM inference in the runtime's worker so this window can stream tokens and take STOP.
+  try { lib.env.backends.onnx.wasm.proxy = true; } catch (error) {}
+  logLine('transformers.js ' + lib.env.version);
+  return lib;
+}
+
+let lastPercent = -1;
+function progress(info) {
+  if (!info || info.status !== 'progress_total') return;
+  const percent = Math.max(0, Math.min(100, typeof info.progress === 'number' ? info.progress : 0));
+  const rounded = Math.round(percent);
+  // The downloader reports every chunk. Update the page and the app once per percent.
+  if (rounded === lastPercent) return;
+  lastPercent = rounded;
+  if (info.file) lastFile = String(info.file);
+  setBar(percent);
+  setState(rounded >= 100 ? 'STARTING THE MODEL...' : 'DOWNLOADING ' + rounded + '%', 'warn');
+  post({ type: 'progress', progress: percent, file: info.file || '' });
+}
+
+async function hasWebGpu() {
+  if (!navigator.gpu) return false;
+  try {
+    return !!(await navigator.gpu.requestAdapter());
+  } catch (error) {
+    return false;
+  }
+}
+
+async function loadModel(model) {
+  if (pipe && pipeModel === model) return pipe;
+  if (loading) return loading;
+  loading = (async function () {
+    const t = await ensureLib();
+    const target = String(model || wantedModel || '').trim();
+    if (!target) throw new Error('NO MODEL NAME');
+    lastPercent = -1;
+    lastFile = '';
+    setState('LOADING ' + target + '...', 'warn');
+    logLine('loading ' + target);
+    // Check for an adapter first. A browser can expose navigator.gpu with no adapter;
+    // pipeline(device: webgpu) would download the q4f16 weights and fail after.
+    if (await hasWebGpu()) {
+      try {
+        pipe = await t.pipeline('text-generation', target, {
+          device: 'webgpu',
+          dtype: 'q4f16',
+          progress_callback: progress
+        });
+        backend = 'WEBGPU';
+      } catch (error) {
+        pipe = null;
+        logLine('webgpu failed: ' + (error && error.message ? error.message : String(error)));
+      }
+    } else {
+      logLine('no webgpu adapter, using cpu');
+    }
+    if (!pipe) {
+      backend = 'CPU / WASM';
+      lastPercent = -1;
+      setState('LOADING CPU MODEL...', 'warn');
+      // q8 is the WASM-optimized build: smaller and much faster than q4 on the CPU.
+      pipe = await t.pipeline('text-generation', target, {
+        device: 'wasm',
+        dtype: 'q8',
+        progress_callback: progress
+      });
+    }
+    pipeModel = target;
+    wantedModel = target;
+    setBar(100);
+    setState('MODEL READY · ' + backend, 'ok');
+    noteEl.textContent = 'Model ' + target + ' is on this device. Keep this window open while you work. The model is held in memory only.';
+    logLine('ready on ' + backend);
+    post({ type: 'loaded', model: target, backend: backend });
+    return pipe;
+  })();
+  try {
+    return await loading;
+  } finally {
+    loading = null;
+  }
+}
+
+function finalText(output, messages) {
+  if (!output || !output[0]) return '';
+  const generated = output[0].generated_text;
+  if (Array.isArray(generated)) {
+    const last = generated[generated.length - 1];
+    return last && typeof last.content === 'string' ? last.content : '';
+  }
+  if (typeof generated === 'string') {
+    const prompt = messages.map(function (message) { return message.content; }).join('\n');
+    return generated.startsWith(prompt) ? generated.slice(prompt.length) : generated;
+  }
+  return '';
+}
+
+async function generate(data) {
+  const id = data.id;
+  if (active) {
+    post({ type: 'error', id: id, message: 'THE MODEL IS BUSY. Wait for the current answer or press STOP.' });
+    return;
+  }
+  active = { id: id, aborted: false };
+  let sent = false;
+  try {
+    await loadModel(data.model || wantedModel);
+    if (active && active.aborted) {
+      post({ type: 'done', id: id, aborted: true });
+      setState('READY · ' + backend, 'ok');
+      return;
+    }
+    const messages = Array.isArray(data.messages) ? data.messages : [];
+    setState('GENERATING ON THIS DEVICE', 'warn');
+    const streamer = new lib.TextStreamer(pipe.tokenizer, {
+      skip_prompt: true,
+      skip_special_tokens: true,
+      callback_function: function (text) {
+        if (active && active.aborted) throw new Error('ABORTED');
+        if (!text) return;
+        sent = true;
+        post({ type: 'chunk', id: id, text: text });
+      }
+    });
+    const options = {
+      max_new_tokens: MAX_TOKENS,
+      do_sample: false,
+      streamer: streamer
+    };
+    // Qwen3 can spend the whole budget on hidden reasoning. The IDE wants the answer and files.
+    if (/qwen3/i.test(pipeModel || '')) options.tokenizer_encode_kwargs = { enable_thinking: false };
+    const output = await pipe(messages, options);
+    if (active && active.aborted) {
+      post({ type: 'done', id: id, aborted: true });
+    } else {
+      if (!sent) {
+        const text = finalText(output, messages);
+        if (text) post({ type: 'chunk', id: id, text: text });
+      }
+      post({ type: 'done', id: id });
+    }
+    setState('READY · ' + backend, 'ok');
+  } catch (error) {
+    if (active && active.aborted) {
+      post({ type: 'done', id: id, aborted: true });
+      setState('READY · ' + backend, 'ok');
+    } else {
+      post({ type: 'error', id: id, message: (error && error.message) || String(error) });
+      setState('READY · LAST CALL FAILED', 'warn');
+      logLine('generation failed: ' + ((error && error.message) || String(error)));
+    }
+  } finally {
+    if (active && active.id === id) active = null;
+  }
+}
+
+loadBtn.addEventListener('click', function () {
+  loadModel(wantedModel).catch(function (error) {
+    setState('MODEL LOAD FAILED', 'err');
+    noteEl.textContent = (error && error.message) || String(error);
+    logLine('load failed: ' + noteEl.textContent);
+    post({ type: 'loaderror', message: noteEl.textContent });
+  });
+});
+
+window.addEventListener('message', function (event) {
+  if (event.source !== openerWin) return;
+  const data = event.data;
+  if (!data || data.hb !== 1 || data.token !== token) return;
+  if (data.type === 'bye') { window.close(); return; }
+  if (data.type === 'pong') { ponged = true; return; }
+  if (data.type === 'abort') {
+    if (active) active.aborted = true;
+    return;
+  }
+  if (data.type === 'chat') generate(data);
+});
+
+setInterval(function () {
+  if (!openerWin || openerWin.closed) {
+    setState('HUMMINGBIRD CLOSED', 'err');
+    noteEl.textContent = 'You can close this window.';
+    loadBtn.disabled = true;
+  }
+}, 1500);
+
+// A reloaded app keeps the window object but gets a new token. Close after two missed pings.
+// Loading a model or generating can keep this tab busy for a long time: never count that as a miss.
+let missed = 0;
+setInterval(function () {
+  if (!openerWin || openerWin.closed) return;
+  ponged = false;
+  post({ type: 'ping', n: Date.now() });
+  setTimeout(function () {
+    if (ponged || loading || active) { missed = 0; return; }
+    missed += 1;
+    if (missed >= 2) window.close();
+  }, 5000);
+}, 20000);
+
+post({ type: 'ready' });
+</script>
+</body>
+</html>

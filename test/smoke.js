@@ -270,7 +270,7 @@ try {
 }
 /* ---------- providers ---------- */
 
-check('app offers five providers in one dropdown', ['openrouter', 'ollama', 'anthropic', 'openai', 'google'].every(function (p) { return app.includes('<option value="' + p + '">'); }) && app.includes('id="cfg-provider"'));
+check('app offers six providers in one dropdown', ['openrouter', 'ollama', 'browser', 'anthropic', 'openai', 'google'].every(function (p) { return app.includes('<option value="' + p + '">'); }) && app.includes('id="cfg-provider"'));
 check('google streams over sse', app.includes(':streamGenerateContent?alt=sse'));
 check('the app opens the ollama helper page', app.includes("'ollama.html#t='"));
 check('the app listens for helper messages', app.includes("data.token !== ollamaHelper.token"));
@@ -284,6 +284,18 @@ check('a second OPEN reuses the live helper window', app.includes('THE OLLAMA HE
 check('the app sends Chromium 142 and up through the helper', app.includes('function needsOllamaHelper') && app.includes('= 142'));
 check('the helper reads the permission state', helper.includes('loopback-network') && helper.includes('permissionState'));
 check('the helper closes itself when the app is gone', helper.includes("type: 'ping'") && app.includes("data.type === 'ping'"));
+check('the app opens the model helper page', app.includes("'model.html#t='"));
+check('the app streams from the browser model helper', app.includes('function streamBrowser') && app.includes("browser: streamBrowser") && app.includes('function sendBrowserChat'));
+const modelHelper = read('model.html');
+check('the model helper page exists', modelHelper.includes('ON-DEVICE MODEL HELPER') && modelHelper.includes('postMessage'));
+check('the model helper loads transformers.js from a cdn', /cdn\.jsdelivr\.net\/npm\/@huggingface\/transformers@4/.test(modelHelper));
+check('the model helper loads a hugging face model', modelHelper.includes("pipeline('text-generation'") && modelHelper.includes("device: 'webgpu'") && modelHelper.includes("dtype: 'q4f16'") && modelHelper.includes("device: 'wasm'") && modelHelper.includes("dtype: 'q8'"));
+check('the model helper keeps no app storage', !/localStorage|sessionStorage|indexedDB|document\.cookie|caches\.open/.test(modelHelper) && modelHelper.includes('useBrowserCache = false'));
+check('the model helper streams and can stop', modelHelper.includes('TextStreamer') && modelHelper.includes("'abort'") && modelHelper.includes("type: 'chunk'") && modelHelper.includes('wasm.proxy = true') && modelHelper.includes('enable_thinking: false'));
+check('the model helper is not the app', !modelHelper.includes('id="boot-screen"') && !modelHelper.includes('id="app"'));
+check('the bookmarklet holds no model library', !app.includes('@huggingface/transformers') && !app.includes('cdn.jsdelivr.net'));
+check('the app names the model helper in config', app.includes('id="cfg-br-model"') && app.includes('id="br-helper"') && app.includes('OPEN MODEL HELPER'));
+check('the page names the on-device model option', /on-device/i.test(page) && /Hugging Face model/i.test(page));
 check('the app picks an installed ollama model', app.includes('function pickOllamaModel') && app.includes('OLLAMA HAS NO MODEL'));
 check('a busy model is retried twice', app.includes('RETRY_MAX = 2') && app.includes('function runStream') && app.includes('RETRY '));
 check('the wait honours retry-after and cancels on STOP', app.includes('retry-after') && app.includes('function waitFor') && app.includes("signal.addEventListener('abort', onAbort)"));

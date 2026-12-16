@@ -55,6 +55,7 @@ There is no download, no fallback file, and no second delivery path.
 | `build.js` | Node build. Makes `index.html` and the bookmarklet. It writes no app file to `dist/`. |
 | `version.json` | The released version. The app reads it after boot to spot a newer release. |
 | `ollama.html` | The helper page for local Ollama in Chrome. Static, served by Pages at `/ollama.html`. Waits for one click, calls loopback only, and passes the stream to the app with `postMessage`. Not the app: no boot screen, no editor. |
+| `model.html` | The helper page for an on-device Hugging Face model. Static, served by Pages at `/model.html`. Loads Transformers.js from jsDelivr and the weights from Hugging Face, runs the model, and passes tokens to the app with `postMessage`. Not the app: no boot screen, no editor. |
 | `test/smoke.js` | Static checks on the app and the build output. No dependencies. |
 | `todo.md` | Phased task list and status. Update it as work lands. |
 | `history.md` | Dated log of changes and decisions. One entry per meaningful change. |
@@ -65,8 +66,8 @@ There is no download, no fallback file, and no second delivery path.
 - `activeFile` + `editor` textarea hold the open file. Edits mark the file dirty.
   Save (Ctrl+S) or switching files writes the text back to the VFS.
 - Chat is an array of `{role, content}` plus rendered log nodes. History is memory only.
-- Provider config: `openrouter`, `anthropic`, `openai`, `google`, or `ollama`, each with its own
-  key and model in memory. Anthropic needs the `anthropic-dangerous-direct-browser-access` header
+- Provider config: `openrouter`, `anthropic`, `openai`, `google`, `ollama`, or `browser`, each with
+  its own key and model in memory. `browser` has no key. Anthropic needs the `anthropic-dangerous-direct-browser-access` header
   or it refuses a browser call. Google takes the key in the `x-goog-api-key` header, never in the
   URL, and streams SSE from `:streamGenerateContent?alt=sse`. OpenAI, Anthropic, and Google all
   answer CORS (Google echoes the origin, including `null`), so no proxy is needed, and a server in
@@ -115,6 +116,21 @@ There is no download, no fallback file, and no second delivery path.
 - Ollama auto-detect: on boot with no key set, the app asks `127.0.0.1:11434` and
   `localhost:11434` for `/api/tags` and uses the first answer. It is a loopback request only.
   The CONFIG checkbox turns it off.
+- Browser model: the library and weights are far too large for the bookmarklet, and the app may
+  load no outside script. `model.html` is a normal page on the site: it imports Transformers.js
+  from jsDelivr, loads a Hugging Face model, runs it with WebGPU or WASM, and streams tokens back
+  with `postMessage`. `env.useBrowserCache = false` keeps the no-storage rule; keep the window
+  open. The app opens it on the first send, or from CONFIG with OPEN MODEL HELPER. A model change
+  is sent with each chat and the helper loads the new one. STOP sets an abort flag, and the
+  streamer throws on the next token.
+- Browser model backends: check `navigator.gpu.requestAdapter()` before trying WebGPU, because a
+  browser can expose `navigator.gpu` with no adapter. WebGPU uses q4f16; the CPU fallback sets
+  `device: 'wasm'` and q8 explicitly (v4 defaults to WebGPU when `device` is omitted). Set
+  `env.backends.onnx.wasm.proxy = true` so WASM inference runs in a worker: the helper window stays
+  responsive, tokens stream live, and STOP reaches the helper. The ping watchdog ignores missed
+  pongs while `loading` or `active`, because model load and generation can stall the tab. Qwen3
+  runs with `enable_thinking: false`. The browser provider gets a short system prompt and only the
+  last 4 messages (capped at 3000 chars) to keep CPU prefill small.
 - Chrome 142+ blocks a loopback call and asks for a permission a `data:` iframe can never get.
   `needsOllamaHelper()` spots Chromium 142 and up, and the first send opens `ollama.html` in a
   popup. The helper reads `navigator.permissions` for `loopback-network` and connects on its own
