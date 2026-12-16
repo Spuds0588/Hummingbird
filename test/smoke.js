@@ -53,6 +53,7 @@ function contrast(css, fgVar, bgVar) {
 console.log('HUMMINGBIRD smoke tests\n');
 
 const app = read('src/app.txt');
+const exporters = read('exporters.js');
 const probe = read('test/openrouter-probe.mjs');
 const home = read('home.html');
 const page = read('index.html');
@@ -339,10 +340,11 @@ check('the app calls only known hosts', (app.match(/https?:\/\/[a-z0-9.:-]+/gi) 
 }));
 check('the deploy panel offers netlify and vercel', app.includes('id="dp-provider"') && app.includes('<option value="vercel">VERCEL</option>'));
 check('the top bar keeps three actions and a menu', (app.match(/<div class="top-actions">[\s\S]*?<\/div>/) || [''])[0].split('<button').length - 1 === 4 && app.includes('id="btn-menu"'));
-check('the secondary actions live in the menu', /<div class="menu" id="app-menu"[\s\S]{0,1600}id="btn-deploy"[\s\S]{0,400}id="btn-help"/.test(app));
+check('the secondary actions live in the menu', /<div class="menu" id="app-menu"[\s\S]{0,2600}id="btn-deploy"[\s\S]{0,400}id="btn-help"/.test(app));
 check('the menu closes on escape and on a pick', app.includes('function closeMenu') && app.includes('function toggleMenu') && app.includes("if (event.target.closest('button')) closeMenu();"));
-check('deploy builds a zip in the app', app.includes('function zipStore') && app.includes('function crc32') && app.includes('0x06054b50'));
-check('netlify gets a zip upload', app.includes("'Content-Type': 'application/zip'"));
+check('zip and mhtml exporters load from the site on demand', !app.includes('function zipStore') && !app.includes('function crc32') && app.includes("LIVE_URL + 'exporters.js'") && app.includes('function loadExporters') && app.includes('function doZip') && app.includes('function doMhtml') && app.includes('id="btn-zip"') && app.includes('id="btn-mhtml"'));
+check('exporters module holds zip and mhtml builders', exporters.includes('function zipStore') && exporters.includes('function crc32') && exporters.includes('0x06054b50') && exporters.includes('function buildMhtml') && exporters.includes('multipart/related'));
+check('netlify gets a zip upload', app.includes("'Content-Type': 'application/zip'") && app.includes('loadExporters().then(function (E) {'));
 check('vercel gets the files inline', app.includes('/v13/deployments') && app.includes('textToB64(String(item.text'));
 check('pull reads a netlify file raw', app.includes('application/vnd.bitballoon.v1.raw'));
 check('pull reads a vercel file by id', app.includes('/v8/deployments/') && app.includes('b64ToText'));
@@ -400,17 +402,35 @@ check('app has a preview pane', app.includes('id="preview-pane"') && app.include
 check('preview runs the bundle', /function buildPreview[\s\S]{0,400}bundleProject\(\)/.test(app) && /function previewProject[\s\S]{0,300}buildPreview\(\)/.test(app));
 check('preview frame is sandboxed', /id="preview-frame"[^>]*sandbox="[^"]*allow-scripts/.test(app) && !/id="preview-frame"[^>]*allow-same-origin/.test(app));
 check('preview can open in a tab', app.includes('URL.createObjectURL(new Blob([bundle.html]'));
+const previewTabCode = (app.match(/function previewInTab\(\)[\s\S]*?\n  \}/) || [''])[0];
+check('TAB preview opens a usable blob tab and clears opener', previewTabCode.includes("window.open(url, '_blank')") && previewTabCode.includes('tab.opener = null') && !previewTabCode.includes("'noopener'"), previewTabCode.slice(0, 140));
+check('TAB preview keeps the noopener fix note', !/window\.open\(url, '_blank', 'noopener'\)/.test(app));
 
 /* ---------- templates and lazy runtimes ---------- */
 
 const templates = JSON.parse(read('templates.json'));
-check('project templates cover vanilla, react, angularjs and bookmarklet', ['vanilla', 'react', 'angularjs', 'bookmarklet'].every(function (id) { return app.includes('\n    ' + id + ': {'); }) && app.includes('var PROJECT_TEMPLATES') && ['react', 'angularjs', 'bookmarklet'].every(function (id) { return templates[id] && templates[id].files && Object.keys(templates[id].files).length > 0; }));
-check('templates load from the site only when picked', app.includes('templates.json') && app.includes('function loadTemplates') && app.includes('function chooseTemplate') && app.includes('function startTemplate') && !app.includes('HUMMINGBIRD REACT TEMPLATE') && !app.includes('HUMMINGBIRD ANGULARJS TEMPLATE') && !app.includes('HUMMINGBIRD BOOKMARKLET OK'));
-check('template starters are in the menu', ['vanilla', 'react', 'angularjs', 'bookmarklet'].every(function (id) { return app.includes('data-template="' + id + '"'); }) && app.includes("event.target.closest('[data-template]')"));
+const templateIds = ['vanilla', 'react', 'angularjs', 'bookmarklet', 'python', 'c', 'cpp', 'rust', 'typescript'];
+const templateMap = (app.match(/var PROJECT_TEMPLATES = \{[\s\S]*?\n  \};/) || [''])[0];
+check('project templates cover all starters', templateIds.every(function (id) { return templateMap.includes(id + ': {'); }) && app.includes('var PROJECT_TEMPLATES') && templateIds.filter(function (id) { return id !== 'vanilla'; }).every(function (id) { return templates[id] && templates[id].files && Object.keys(templates[id].files).length > 0; }));
+check('templates load from the site only when picked', app.includes('templates.json') && app.includes('function loadTemplates') && app.includes('function chooseTemplate') && app.includes('function startTemplate') && !app.includes('HUMMINGBIRD REACT TEMPLATE') && !app.includes('HUMMINGBIRD ANGULARJS TEMPLATE') && !app.includes('HUMMINGBIRD BOOKMARKLET OK') && !app.includes('HUMMINGBIRD PYTHON TEMPLATE') && !app.includes('HUMMINGBIRD RUST TEMPLATE'));
+check('template starters are in the menu', templateIds.every(function (id) { return app.includes('data-template="' + id + '"'); }) && app.includes("event.target.closest('[data-template]')"));
 check('starting a template replaces the VFS and clears chat', /function startTemplate[\s\S]{0,1600}vfs = \{\}/.test(app) && /function startTemplate[\s\S]{0,1800}chat = \[\]/.test(app));
 check('react template uses jsx and lazy react runtime', templates.react.files['app.jsx'].includes('useState') && templates.react.files['index.html'].includes('type="text/babel"') && app.includes('function reactRuntimeSnippet') && app.includes('https://esm.sh/react@18.3.1') && app.includes('@babel/standalone@7.26.4'));
 check('angularjs template uses ng-app and lazy angularjs runtime', templates.angularjs.files['index.html'].includes('ng-app="hbApp"') && app.includes('function angularjsRuntimeSnippet') && app.includes('angularjs/1.8.3/angular.min.js'));
-check('preview and bundle inject runtimes only for the project kind', app.includes('function projectKind') && /if \(kind === 'react'/.test(app) && /if \(kind === 'angularjs'/.test(app));
+check('preview and bundle inject runtimes only for the project kind', app.includes('function projectKind') && /if \(kind === 'react'/.test(app) && /if \(kind === 'angularjs'/.test(app) && app.includes('LANGUAGE_RUNTIMES[kind]'));
+check('file deploys inject lazy runtimes for react, angularjs and wasm languages', app.includes('function withProjectRuntime') && app.includes('if (!bundled) files = withProjectRuntime(files);') && /function withProjectRuntime[\s\S]{0,1400}reactRuntimeSnippet/.test(app) && /function withProjectRuntime[\s\S]{0,1400}angularjsRuntimeSnippet/.test(app) && /function withProjectRuntime[\s\S]{0,600}languageRuntimeSnippet/.test(app));
+check('language templates use lazy runtime scripts and source files', ['python', 'c', 'cpp', 'rust', 'typescript'].every(function (id) {
+  const files = templates[id].files;
+  const html = files['index.html'];
+  return html.includes('https://spuds0588.github.io/Hummingbird/runtimes/') && html.includes('id="hb-source"') && html.includes('id="hb-out"');
+}) && templates.python.files['main.py'].includes('print(') && templates.c.files['main.c'].includes('#include <stdio.h>') && templates.cpp.files['main.cpp'].includes('#include <iostream>') && templates.rust.files['main.rs'].includes('fn main()') && templates.typescript.files['main.ts'].includes('const total: number'));
+check('language runtimes live outside the bookmarklet', ['python', 'clang', 'esbuild', 'rust'].every(function (name) { return fs.existsSync(path.join(ROOT, 'runtimes', name + '.js')); }) && !app.includes('loadPyodide') && !app.includes('browsercc') && !app.includes('esbuild-wasm') && !app.includes('weblings'));
+check('app maps language kinds to lazy runtimes', app.includes('var LANGUAGE_RUNTIMES') && app.includes("python: { file: 'python.js' }") && app.includes("c: { file: 'clang.js', lang: 'c' }") && app.includes("cpp: { file: 'clang.js', lang: 'cpp' }") && app.includes("rust: { file: 'rust.js' }") && app.includes("typescript: { file: 'esbuild.js' }") && app.includes('function languageRuntimeSnippet') && app.includes('function injectBody'));
+check('runtimes read the source and report status', ['python', 'clang', 'esbuild', 'rust'].every(function (name) { const rt = read('runtimes/' + name + '.js'); return rt.includes('hb-source') && rt.includes('hb-out') && rt.includes('hbRuntime'); }));
+check('language runtimes decode escaped script tags in inlined source', ['python', 'clang', 'esbuild', 'rust'].every(function (name) { const rt = read('runtimes/' + name + '.js'); return rt.includes("new RegExp(") && rt.includes("'</script')") && !rt.includes("'</script>')"); }));
+check('clang and rust runtimes treat non-zero exits and traps as errors with output', ['clang', 'rust'].every(function (name) { const rt = read('runtimes/' + name + '.js'); return rt.includes('EXIT CODE ') && rt.includes("dataset.hbRuntime = (runError || exitCode) ? 'error' : 'ok'") && rt.includes('runError = (error && error.message) || String(error)'); }));
+check('python and typescript runtimes keep output printed before an error', read('runtimes/python.js').includes("(out.textContent || '') + 'ERROR: '") && read('runtimes/python.js').includes("File \"<exec>\"") && read('runtimes/esbuild.js').includes('fail(error, lines.length ? lines.join') && read('runtimes/esbuild.js').includes("new Function('console', result.code)(fakeConsole)"));
+check('mhtml export notes chromium disables scripts', app.includes('Chromium opens it with scripts off') && exporters.includes('disables script'));
 check('the base app holds no framework library body', !app.includes('Babel.transform') && !app.includes('transform-react-jsx'));
 check('bookmarklet builder wraps, encodes and writes install html', app.includes('function encodeBookmarklet') && app.includes('function buildBookmarkletInstall') && app.includes('function doBookmarklet') && app.includes('id="btn-bookmarklet"') && app.includes('void function () {') && app.includes('bookmarkleter rules') && app.includes("vfs['install.html'] = result.html") && app.includes('draggable="true"'));
 check('bookmarklet encoder covers bookmarkleter special characters', app.includes('function encodeBookmarklet') && app.includes("wrapped.replace(/[%<>#@\" &?") && app.includes('encodeURIComponent(ch)'));

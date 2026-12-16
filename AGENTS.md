@@ -20,9 +20,10 @@ There is no download, no fallback file, and no second delivery path.
    The extension is `.txt` on purpose: it must never open as a page in a browser.
    The app boots with no external assets, fonts, CDNs, frameworks, images, or build step, and
    the base bookmarklet carries no framework library body. The only outside resources are
-   lazy project features: templates from `templates.json` when a template is picked, and preview
+   lazy project features: templates from `templates.json` when a template is picked, preview
    runtimes injected only when a project kind needs them (React from esm.sh/unpkg, AngularJS from
-   ajax.googleapis.com). They must never load on boot. The favicon is an inline SVG data URI.
+   ajax.googleapis.com, WASM toolchains via `runtimes/*.js`), and `exporters.js` for ZIP/MHTML
+   export or Netlify deploy. They must never load on boot. The favicon is an inline SVG data URI.
    `index.html` is the public page and must never ship the app: no boot screen, no editor,
    no way to run a session there. `build.js` stops if the page holds app markup.
    The app is delivered only inside the bookmarklet. Do not publish it as a page.
@@ -60,7 +61,9 @@ There is no download, no fallback file, and no second delivery path.
 | `ollama.html` | The helper page for local Ollama in Chrome. Static, served by Pages at `/ollama.html`. Waits for one click, calls loopback only, and passes the stream to the app with `postMessage`. Not the app: no boot screen, no editor. |
 | `model.html` | The helper page for an on-device Hugging Face model. Static, served by Pages at `/model.html`. Loads Transformers.js from jsDelivr and the weights from Hugging Face, runs the model, and passes tokens to the app with `postMessage`. Not the app: no boot screen, no editor. |
 | `nano.html` | The helper page for Google Nano, Chrome's built-in Gemini Nano. Static, served by Pages at `/nano.html`. Uses the `LanguageModel` Prompt API in a secure top-level page and passes tokens to the app with `postMessage`. Not the app: no boot screen, no editor. |
-| `templates.json` | External project templates for React, AngularJS and Bookmarklet, served from the site root. `loadTemplates()` fetches it once when a template is picked; the base bookmarklet holds only the Vanilla starter. |
+| `templates.json` | External project templates for React, AngularJS, Bookmarklet, Python, C, C++, Rust and TypeScript, served from the site root. `loadTemplates()` fetches it once when a template is picked; the base bookmarklet holds only the Vanilla starter. |
+| `exporters.js` | Lazy ZIP and MHTML exporter module, served from the site root. `loadExporters()` fetches it on demand for MENU > ZIP, MENU > MHTML and Netlify deploy; the base bookmarklet has no inline zip or MHTML code. |
+| `runtimes/` | Lazy WASM runtime scripts served from the site root: `python.js` (Pyodide), `clang.js` (C/C++ via browsercc + WASI shim), `esbuild.js` (TypeScript via esbuild-wasm), `rust.js` (Weblings rustc + sysroot + WASI shim). Templates reference `https://spuds0588.github.io/Hummingbird/runtimes/<name>.js`; nothing loads until the project runs. |
 | `test/smoke.js` | Static checks on the app and the build output. No dependencies. |
 | `todo.md` | Phased task list and status. Update it as work lands. |
 | `history.md` | Dated log of changes and decisions. One entry per meaningful change. |
@@ -97,7 +100,8 @@ There is no download, no fallback file, and no second delivery path.
   (`deploy.tokens`), a picker for each, DEPLOY and PULL. All three APIs send the CORS header, so
   the browser calls them direct. GitHub pushes the bundle through the contents API and pulls the
   default branch with `git/trees` then `git/blobs`; Netlify takes one POST of a stored zip made by
-  `zipStore()` (local headers, central directory, end record, CRC32) and reads a file back with the
+  `HB_EXPORTERS.zipStore()` from the lazy `exporters.js` module (local headers, central directory,
+  end record, CRC32) and reads a file back with the
   raw media type; Vercel takes the files inline as base64 in `POST /v13/deployments` and reads them
   through `/v8/deployments/{id}/files/{uid}`. Pull skips binaries and files over 512 KB, keeps
   dotfiles such as `.gitignore` and `.env` as text, never deletes from the VFS, and skips a file
@@ -168,10 +172,13 @@ There is no download, no fallback file, and no second delivery path.
   `WROTE` markers.
 - `previewProject()`, `previewInTab()` and `dpDeploy()` call `commitActive(true)` first, so the
   preview and every deploy send the unsaved editor text, like BUNDLE and CLONE already did.
-- Templates: `PROJECT_TEMPLATES` holds only labels and open paths. Vanilla uses the built-in `TEMPLATES`; React, AngularJS and Bookmarklet come from `templates.json` through `loadTemplates()` and `startTemplate()`. NEVER embed external template bodies or framework libraries in `src/app.txt`; on boot no template fetch and no runtime script occurs.
-- Project kinds: `projectKind()` detects `bookmarklet` (`bookmarklet.js` with no `index.html`), `angularjs` (`ng-app` or `angular.module`), or `react` (`.jsx`/`.tsx` or React imports), else Vanilla. `buildPreview()` / `bundleProject()` inject the React import map + Babel script or the AngularJS script only for that kind. Modern Angular is not built in: its browser compiler creates blob URLs that the sandboxed `about:srcdoc` preview frame blocks; a top-level helper page is the future bridge.
+- Templates: `PROJECT_TEMPLATES` holds only labels and open paths. Vanilla uses the built-in `TEMPLATES`; React, AngularJS, Bookmarklet, Python, C, C++, Rust and TypeScript come from `templates.json` through `loadTemplates()` and `startTemplate()`. NEVER embed external template bodies, framework libraries or WASM toolchain code in `src/app.txt`; on boot no template fetch and no runtime script occurs.
+- Project kinds: `projectKind()` detects `bookmarklet` (`bookmarklet.js` with no `index.html`), `angularjs` (`ng-app` or `angular.module`), `react` (`.jsx`/`.tsx` or React imports), then source extensions: `.py` -> `python`, `.cpp/.cc/.cxx/.hpp` -> `cpp`, `.c` -> `c`, `.rs` -> `rust`, `.ts` -> `typescript`, else Vanilla. `buildPreview()` / `bundleProject()` inject the React import map + Babel script, the AngularJS script, or the language runtime script only for that kind. Modern Angular is not built in: its browser compiler creates blob URLs that the sandboxed `about:srcdoc` preview frame blocks; a top-level helper page is the future bridge.
+- WASM language projects: templates include `<script type="text/plain" id="hb-source" data-file="main.ext" src="main.ext"></script>` plus `<script src="https://spuds0588.github.io/Hummingbird/runtimes/<name>.js">` (clang.js also uses `data-lang="c"` or `"cpp"`). `bundleProject()` inlines the local source script; `withProjectRuntime(files)` inlines it for file deploys, ZIP and MHTML. `LANGUAGE_RUNTIMES` maps kinds to runtime files. Runtimes write output into `#hb-out` and set `document.body.dataset.hbRuntime` to `ok` or `error`. A non-zero WASI exit code or a runtime trap counts as `error` and keeps the printed output. Each runtime decodes the escaped `</script` tag (`<\/script`) back to `</script` before compiling or running the inlined source. Pyodide, browsercc, esbuild-wasm and Weblings rustc are external and never in the bookmarklet.
+- Exporters: MENU > ZIP downloads `project.zip`; MENU > MHTML downloads `project.mhtml` (static snapshot; Chromium disables scripts in MHTML). Both and Netlify deploy call `loadExporters()`, which loads `LIVE_URL + 'exporters.js'` once on demand and resolves `window.HB_EXPORTERS = { crc32, zipStore, buildMhtml }`. Keep zip/CRC/MHTML code out of `src/app.txt`; the bookmarklet stays under 80 KiB.
 - Bookmarklet builder: `encodeBookmarklet()` wraps source in `void function () {...}();` and percent-encodes `% < > # @ " space & ? \ CR LF TAB` per bookmarkleter, prefixing `javascript:`. `buildBookmarkletInstall()` reads the name from `bookmarklet.json` (fallback `My Bookmarklet`) and writes a self-contained `install.html` with a draggable link. `doBookmarklet()` writes it to the VFS and downloads it. No library is loaded for this.
 - Bundle: read `index.html` from the VFS, inline relative `<link rel=stylesheet>` and `<script src>`. Bookmarklet projects bundle to `install.html` instead.
+- File deploys (Netlify zip, Vercel inline, GitHub files) call `withProjectRuntime(files)` so React gets the import map + Babel script, AngularJS gets its CDN script, and WASM language projects get their inline source and lazy runtime script in the deployed `index.html`. Without this, the raw template files do not run. GitHub bundle mode already gets it from `bundleProject()`.
 - Glyphs: the app may only use ASCII plus `· — ↑ █ »`. Windows fonts do not carry the quadrant
   blocks and triangles (`▚ ▸ ▾`), so they showed as boxes in the header. The brand mark is the real
   logo: an inline `<symbol id="hb-bird">` with `<use>`, never a font character. `npm test` fails on
@@ -182,7 +189,9 @@ There is no download, no fallback file, and no second delivery path.
   accent: they mean warning and error. Reset removes the inline properties.
 - Preview: render that same bundle into `#preview-frame` with `srcdoc`. The frame is sandboxed with
   `allow-scripts` and no `allow-same-origin`, so the project cannot reach the IDE. TAB opens the
-  bundle from a blob URL.
+  bundle from a blob URL with `window.open(url, '_blank')` and then sets `tab.opener = null`. Do not
+  pass `noopener` to `window.open`: Chromium opens a blank tab for an opaque-origin `blob:` URL that
+  way. The opener is still cleared right after the open.
 - Clone: serialize the live document, inject `vfs` + chat + provider/model (never the key)
   into `<script type="application/json" id="hb-boot">`, download it.
 - `window.HB` exposes a few pure functions for tests (parse, bundle, clone). Not UI.

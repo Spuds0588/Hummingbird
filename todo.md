@@ -76,8 +76,9 @@ The public page does not run the app. The bookmarklet is the only way to start t
 - [x] 9.3 Detect project kind and inject lazy preview/bundle runtimes: React 18 + Babel via esm.sh/unpkg, AngularJS 1.8.3 via ajax.googleapis.com. Nothing loads on boot.
 - [x] 9.4 Bookmarklet builder: wrap in an IIFE, encode with bookmarkleter URL rules, read `bookmarklet.json` name, write and download `install.html` with a draggable link.
 - [x] 9.5 Browser test against the built bookmarklet: no boot fetch/runtime; React and AngularJS previews render and update state; bookmarklet install page, encoder and download work.
+- [x] 9.8 Headed Chromium agent and export tests: all four templates built through agent write blocks, previews and state updates, TAB preview, bundle download/open, clone restore, GitHub bundle/files, Netlify zip, Vercel inline, and bookmarklet install click. Fixed file-deploy runtime injection and the blank TAB preview.
 - [ ] 9.6 Modern Angular (v17+) preview: needs a helper-page bridge because the sandboxed preview frame blocks the compiler's blob URLs.
-- [ ] 9.7 Future research: Python/MicroPython/Pyodide and PyScript work via WASM; C/C++ snippets via Clang WASM; Rust needs a helper/wasm toolchain; Tauri scaffold/export only, no in-browser Rust build; Bun bundling via esbuild-wasm with a runtime helper/export. Revisit memory and sandbox limits before adding.
+- [x] 9.7 WASM language templates and lazy toolchains: Python (Pyodide), C/C++ (browsercc Clang/LLD + WASI shim), Rust (Weblings rustc + sysroot + WASI shim) and TypeScript (esbuild-wasm). Runtimes live in `runtimes/` and load only when the project runs. Tauri is deferred: a front-end-only build needs a separate WASM compiler/bundler project.
 
 ## Phase 8 — Sales page, no hosted app
 - [x] 8.1 Split the app from the page: the IDE is `src/app.html`; `home.html` is the page source; `build.js` makes `index.html`.

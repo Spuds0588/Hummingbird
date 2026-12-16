@@ -428,9 +428,10 @@ footer a:hover { color: var(--green); }
         <li><strong>Streaming model.</strong> OpenRouter, Anthropic, OpenAI or Google with your own key, a local Ollama, a Hugging Face model that runs on your device, or Google Nano built into Chrome. Tokens arrive as they are made.</li>
         <li><strong><code>@</code> file context.</strong> Type <code>@</code>, pick a file, and its contents join the request.</li>
         <li><strong>Agent writes.</strong> The model replies with <code>write:path</code> blocks and Hummingbird updates the files.</li>
-        <li><strong>Templates and preview.</strong> Start Vanilla JS, React, AngularJS or Bookmarklet projects from the menu. React and AngularJS runtimes load from CDNs only when a project needs them; external templates load only when picked.</li>
+        <li><strong>Templates and preview.</strong> Start Vanilla JS, React, AngularJS, Bookmarklet, Python, C, C++, Rust or TypeScript projects from the menu. React, AngularJS and WASM toolchains load from CDNs only when a project needs them; external templates load only when picked.</li>
         <li><strong>Bookmarklet builder.</strong> Write a bookmarklet.js, then encode it with bookmarkleter's URL rules into a shareable install HTML file with a draggable link.</li>
         <li><strong>Bundle.</strong> Inline the project CSS and JavaScript into one downloadable HTML file.</li>
+        <li><strong>ZIP and MHTML.</strong> Download every file as project.zip, or save a single-file static project.mhtml archive. Chromium opens MHTML with scripts off. The exporter code loads only on demand.</li>
         <li><strong>Clone.</strong> Download the IDE with your files and chat inside it. The API key is never included.</li>
         <li><strong>Deploy.</strong> Send the project to GitHub, Netlify or Vercel with a token, then pull the files back into the workspace.</li>
         <li><strong>Zero dependencies.</strong> Vanilla JavaScript and CSS, one bookmarklet of about {{SIZE}} KiB. The base bookmarklet carries no project runtime.</li>
@@ -464,7 +465,7 @@ footer a:hover { color: var(--green); }
         </details>
         <details>
           <summary>Does Hummingbird work offline?</summary>
-          <p>Yes for editing, bundling, and cloning. A hosted model needs a network connection, and a browser model needs one download. After that the browser model runs on your device. External project templates and React/AngularJS preview runtimes need a network connection the first time they load.</p>
+          <p>Yes for editing, bundling, and cloning. A hosted model needs a network connection, and a browser model needs one download. After that the browser model runs on your device. External project templates, React/AngularJS runtimes, WASM toolchains and the lazy ZIP/MHTML exporter need a network connection the first time they load.</p>
         </details>
       </div>
       <noscript>

@@ -62,21 +62,28 @@ stands on: your work lives in RAM and nowhere else.
   CONFIG can turn the check off.
 - **Theme.** Pick an accent in CONFIG and the text, panels, and lines follow it. Background stays
   near black unless you pick one. Warnings stay amber and errors stay red.
-- **Project templates.** Start a Vanilla JS, React, AngularJS or Bookmarklet project from MENU.
-  Vanilla is built in; React, AngularJS and Bookmarklet templates load from `templates.json`
-  on the site only when picked.
+- **Project templates.** Start Vanilla JS, React, AngularJS, Bookmarklet, Python, C, C++, Rust or
+  TypeScript from MENU. Vanilla is built in; the other templates load from `templates.json` on the
+  site only when picked. Python uses Pyodide, C and C++ use Clang/LLD via browsercc, Rust uses the
+  Weblings rustc WASM toolchain, and TypeScript uses esbuild-wasm. Tauri is not supported.
 - **PREVIEW.** Runs the project in a panel inside the editor column, with the same inline bundle
-  that BUNDLE downloads. RELOAD renders again and TAB opens it in a new tab. React and AngularJS
-  runtimes load from CDNs only for projects that need them.
+  that BUNDLE downloads. RELOAD renders again and TAB opens it in a new tab. React, AngularJS and
+  WASM language runtimes load from CDNs only for projects that need them; the first preview of a
+  WASM project downloads its toolchain.
+- **ZIP and MHTML.** MENU > ZIP downloads every workspace file as `project.zip`. MENU > MHTML saves
+  `project.mhtml`, a single-file web archive snapshot. The exporter code lives in `exporters.js`
+  and loads only when an export or Netlify deploy needs it. Chromium opens MHTML as a static page
+  with scripts disabled; it is not an interactive app bundle.
 - **Bookmarklet builder.** Write `bookmarklet.js`; MENU > BOOKMARKLET wraps it, URL-encodes it
   with bookmarkleter's rules, writes `install.html` to the VFS and downloads it. Drag the link on
   that page to install it or share the HTML file.
 - **DEPLOY.** One panel for GitHub, Netlify and Vercel. Send the project with a token, then pull
-  the files back to keep working. The token lives in memory and no server is involved.
+  the files back to keep working. File deploys inject the lazy React or AngularJS runtime into
+  `index.html`, so the deployed site runs. The token lives in memory and no server is involved.
 - **CLONE.** Downloads the IDE with your files and chat inside it. Open it later to pick up where
   you stopped. The API key is never included.
-- **A short top bar.** CONFIG, PREVIEW, and MENU. Template starters, BUNDLE, CLONE, DEPLOY,
-  HELP and BOOKMARKLET sit in the menu, which closes on a pick, Escape, or a click outside it.
+- **A short top bar.** CONFIG, PREVIEW, and MENU. Template starters, BUNDLE, ZIP, MHTML, CLONE,
+  DEPLOY, HELP and BOOKMARKLET sit in the menu, which closes on a pick, Escape, or a click outside it.
 
 ## Quick start
 
@@ -252,9 +259,18 @@ that page back.
 - No binary files, no shell, no packages, no server processes.
 - The bundler inlines relative `<link rel="stylesheet">` and `<script src>` tags. It does not
   resolve ES module imports, images, or fonts.
+- ZIP is a stored (uncompressed) archive of every workspace file. Netlify deploy uses the same
+  lazy exporter module to build its upload zip; GitHub pushes the bundle or the files, and Vercel
+  takes the files inline. MHTML is a static snapshot; Chromium blocks scripts inside MHTML files.
 - React preview and bundle load React 18, `@babel/standalone` and an import map from esm.sh and
   unpkg only when a React project runs. AngularJS loads 1.8.3 from ajax.googleapis.com only when
-  an AngularJS project runs. The base bookmarklet carries neither library.
+  an AngularJS project runs. Python loads Pyodide from jsDelivr, C/C++ load browsercc and a WASI
+  shim from jsDelivr, TypeScript loads esbuild-wasm from jsDelivr, and Rust loads the Weblings
+  rustc WASM compiler and sysroot (about 159 MB on first run). The base bookmarklet carries none
+  of these libraries or toolchains. C++ uses browsercc's Clang with WASI, so exceptions and
+  threads are not available. The TypeScript runtime strips types from one file and does not
+  type-check or resolve imports. A WASM program that exits with a non-zero code or traps shows
+  its output and an error.
 - Modern Angular (v17+) is not built in yet. Its browser compiler needs blob URLs that the
   sandboxed preview frame blocks; use AngularJS, or wait for a helper-page bridge.
 - A large workspace or a long chat makes the clone file large.
@@ -281,7 +297,9 @@ that page back.
 | `ollama.html` | Helper page for local Ollama in Chrome. Static, no app. |
 | `model.html` | Helper page for a Hugging Face model on the device. Loads Transformers.js and the weights at run time; no app. |
 | `nano.html` | Helper page for Google Nano (Chrome's built-in Gemini Nano). Uses the `LanguageModel` API in a secure page; no app. |
-| `templates.json` | External project templates for React, AngularJS and Bookmarklet. Fetched only when a template is picked; not in the bookmarklet. |
+| `templates.json` | External project templates for React, AngularJS, Bookmarklet, Python, C, C++, Rust and TypeScript. Fetched only when a template is picked; not in the bookmarklet. |
+| `exporters.js` | Lazy ZIP and MHTML exporter module. Loaded on demand for MENU > ZIP, MENU > MHTML and Netlify deploy; not in the bookmarklet. |
+| `runtimes/` | Lazy WASM project runtimes: `python.js` (Pyodide), `clang.js` (C and C++ via browsercc), `esbuild.js` (TypeScript) and `rust.js` (Weblings rustc). Loaded only by project previews, bundles and exports that need them. |
 | `test/smoke.js` | Static checks. No dependencies. |
 | `test/openrouter-probe.mjs` | Terminal probe for a real OpenRouter key: free models, status, `Retry-After`. |
 | `assets/logo.svg` | Hummingbird mark. Used by this README, the page header, and the favicon. |

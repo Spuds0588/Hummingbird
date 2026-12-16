@@ -185,6 +185,8 @@ kbd { font-family: var(--mono); }
   right: 14px;
   z-index: 70;
   min-width: 236px;
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
   padding: 5px;
   background: var(--panel);
   border: 1px solid var(--line2);
@@ -772,7 +774,14 @@ kbd { font-family: var(--mono); }
       <button type="button" role="menuitem" data-template="react" title="Start a React project">NEW REACT <span class="menu-hint">REACT 18 + JSX</span></button>
       <button type="button" role="menuitem" data-template="angularjs" title="Start an AngularJS project">NEW ANGULARJS <span class="menu-hint">ANGULARJS 1.8</span></button>
       <button type="button" role="menuitem" data-template="bookmarklet" title="Start a bookmarklet project">NEW BOOKMARKLET <span class="menu-hint">JS -> INSTALL HTML</span></button>
+      <button type="button" role="menuitem" data-template="python">NEW PYTHON</button>
+      <button type="button" role="menuitem" data-template="c">NEW C</button>
+      <button type="button" role="menuitem" data-template="cpp">NEW C++</button>
+      <button type="button" role="menuitem" data-template="rust">NEW RUST</button>
+      <button type="button" role="menuitem" data-template="typescript">NEW TYPESCRIPT</button>
       <button type="button" role="menuitem" id="btn-bundle" title="Inline CSS and JS into one downloadable HTML file">BUNDLE <span class="menu-hint">ONE HTML FILE</span></button>
+      <button type="button" role="menuitem" id="btn-zip">ZIP</button>
+      <button type="button" role="menuitem" id="btn-mhtml">MHTML</button>
       <button type="button" role="menuitem" id="btn-clone" title="Download a self-restoring copy of this workspace">CLONE <span class="menu-hint">A COPY THAT BOOTS</span></button>
       <button type="button" role="menuitem" id="btn-deploy" title="Push to GitHub, or deploy to Netlify or Vercel">DEPLOY <span class="menu-hint">GITHUB · NETLIFY · VERCEL</span></button>
       <button type="button" role="menuitem" id="btn-help" title="Help">HELP <span class="menu-hint">KEYS AND FORMAT</span></button>
@@ -1061,38 +1070,36 @@ kbd { font-family: var(--mono); }
       <h3>WHAT IS THIS</h3>
       <p>A serverless, single-file browser IDE and AI coding agent. The whole program is one HTML file. It runs in a <code>data:</code> iframe with a <code>null</code> origin, so the host page cannot see it. There is no server, no account, and no persistence.</p>
       <h3>FILES</h3>
-      <p>Click a folder to open it; the breadcrumbs above the tree show where you are and jump back. Right-click the tree to create a file, upload a folder, rename or delete a file. You can also drag a folder onto the sidebar. Binary and very large files are skipped.</p>
+      <p>Click a folder to open it; breadcrumbs jump back. Right-click to create, upload, rename or delete. Drag a folder onto the sidebar. Binary and very large files are skipped.</p>
       <h3>EDITOR</h3>
       <ul>
-        <li><span class="kbd">TAB</span> inserts 4 spaces. <span class="kbd">SHIFT+TAB</span> dedents.</li>
-        <li><span class="kbd">CTRL+S</span> saves the open file to the VFS. Switching files auto-saves.</li>
-        <li>The status line shows line and column, line count, and saved state.</li>
+        <li><span class="kbd">TAB</span> inserts 4 spaces; <span class="kbd">SHIFT+TAB</span> dedents. <span class="kbd">CTRL+S</span> saves the open file; switching files saves it too.</li>
+        <li>The status line shows line, column, line count, and saved state.</li>
       </ul>
       <h3>AGENT</h3>
       <ul>
-        <li>Open <span class="kbd">CONFIG</span> and pick OpenRouter, Anthropic, OpenAI, Google, or a local Ollama.</li>
-        <li>With no key set, the app looks for Ollama on <span class="kbd">localhost:11434</span> at boot and uses it when it answers.</li>
-        <li>Type <span class="kbd">@</span> in the prompt to attach a file. Its contents are inlined for that request.</li>
-        <li>Ask for a change. The agent replies with fenced <code>write:path</code> blocks. The app writes those files into the VFS automatically.</li>
-        <li><span class="kbd">CTRL+ENTER</span> sends. <span class="kbd">STOP</span> aborts a stream.</li>
-        <li><span class="kbd">PREVIEW</span> runs the project in a panel, with the same inline bundle that BUNDLE downloads. <span class="kbd">TAB</span> opens it in a new tab. React and AngularJS runtimes load from CDNs only when the project needs them.</li>
-        <li><span class="kbd">MENU</span> holds the template starters, BUNDLE, CLONE, DEPLOY, HELP and BOOKMARKLET.</li>
-        <li><span class="kbd">NEW</span> starts a Vanilla JS, React, AngularJS or Bookmarklet project. A new template replaces the VFS and clears the chat after a confirm. External templates load when picked.</li>
-        <li><span class="kbd">BOOKMARKLET</span> wraps <code>bookmarklet.js</code> in an IIFE, URL-encodes it with the bookmarkleter rules, writes <code>install.html</code> to the VFS and downloads it.</li>
-        <li><span class="kbd">DEPLOY</span> covers GitHub, Netlify and Vercel. GitHub pushes the bundle or every file to a branch; Netlify takes a zip; Vercel takes files inline. IGNORE PATTERNS drop paths such as <code>node_modules/**</code>.</li>
-        <li><span class="kbd">PULL</span> reads text files back, skips binaries and files over 512 KB, shows changes, and writes only after CONFIRM PULL. <span class="kbd">DELETE</span> removes a deploy after a confirm; DISCONNECT drops the token from memory.</li>
+        <li>Open <span class="kbd">CONFIG</span> and pick a provider. With no key set, the app uses Ollama on <span class="kbd">localhost:11434</span> if it answers.</li>
+        <li>Type <span class="kbd">@</span> to attach a file. Ask for a change; fenced <code>write:path</code> blocks update the VFS. <span class="kbd">CTRL+ENTER</span> sends; <span class="kbd">STOP</span> aborts.</li>
+        <li><span class="kbd">PREVIEW</span> runs the project in a panel with the same bundle; <span class="kbd">TAB</span> opens it in a new tab. React, AngularJS and WASM runtimes load from CDNs only when needed.</li>
+        <li><span class="kbd">MENU</span> holds templates, BUNDLE, ZIP, MHTML, CLONE, DEPLOY, HELP and BOOKMARKLET.</li>
+        <li><span class="kbd">NEW</span> starts Vanilla JS, React, AngularJS, Bookmarklet, Python, C, C++, Rust or TypeScript; it replaces the VFS and clears chat after a confirm. External templates load when picked.</li>
+        <li><span class="kbd">BOOKMARKLET</span> wraps <code>bookmarklet.js</code> in an IIFE, encodes it with bookmarkleter rules, writes <code>install.html</code> and downloads it.</li>
+        <li><span class="kbd">DEPLOY</span> covers GitHub, Netlify and Vercel. GitHub pushes the bundle or each file to a branch; Netlify takes a zip; Vercel takes files inline. IGNORE PATTERNS drop paths such as <code>node_modules/**</code>.</li>
+        <li><span class="kbd">PULL</span> reads text files back, skips binaries and files over 512 KB, shows changes, and writes only after CONFIRM PULL. <span class="kbd">DELETE</span> removes a deploy after a confirm; DISCONNECT drops the token.</li>
       </ul>
       <h3>EXPORT</h3>
       <ul>
         <li><span class="kbd">BUNDLE</span> finds <code>index.html</code> in the VFS and inlines its relative stylesheets and scripts into one downloadable file.</li>
+        <li><span class="kbd">ZIP</span> downloads every file as <code>project.zip</code>; the exporter loads on demand.</li>
+        <li><span class="kbd">MHTML</span> saves <code>project.mhtml</code>, a static archive; Chromium opens it with scripts off.</li>
         <li><span class="kbd">CLONE</span> downloads a copy of this IDE with your files and chat embedded. Open it later to resume. The API key is never included.</li>
       </ul>
       <h3>LIMITS</h3>
       <ul>
-        <li>VFS is memory only. Closing or reloading the tab destroys it. Download a clone to keep work.</li>
-        <li>No binary files, no shell, no package installs, no server code.</li>
-        <li>The bundle engine handles relative CSS and script tags. It does not rewrite ES module imports or images.</li>
-        <li>Local Ollama needs the daemon running and CORS enabled. In Chrome, the helper window opens by itself; allow local network access there once.</li>
+        <li>VFS is memory only. Download a clone to keep work.</li>
+        <li>No binary files, shell, package installs, or server code.</li>
+        <li>The bundle engine handles relative CSS and script tags, not ES module imports or images.</li>
+        <li>Local Ollama needs CORS enabled. In Chrome, allow local network access in the helper window once.</li>
       </ul>
       <h3>PRIVACY</h3>
       <p>No cookies, no browser storage, no analytics, no external assets. Your prompt goes only to the provider you chose. A clone contains files and chat; inspect it before you share it.</p>
@@ -1244,7 +1251,8 @@ Everything is in RAM. Nothing survives the tab.
     vanilla: { label: 'VANILLA JS', open: 'index.html', files: TEMPLATES },
     react: { label: 'REACT', open: 'app.jsx' },
     angularjs: { label: 'ANGULARJS', open: 'app.js' },
-    bookmarklet: { label: 'BOOKMARKLET', open: 'bookmarklet.js' }
+    bookmarklet: { label: 'BOOKMARKLET', open: 'bookmarklet.js' },
+    python: { open: 'main.py' }, c: { open: 'main.c' }, cpp: { open: 'main.cpp' }, rust: { open: 'main.rs' }, typescript: { open: 'main.ts' }
   };
   var TEMPLATES_URL = 'https://spuds0588.github.io/Hummingbird/templates.json';
   var templatesCache = null;
@@ -2440,6 +2448,7 @@ Everything is in RAM. Nothing survives the tab.
     babel: 'https://unpkg.com/@babel/standalone@7.26.4/babel.min.js'
   };
   var ANGULARJS_RUNTIME = 'https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js';
+  var LANGUAGE_RUNTIMES = { python: { file: 'python.js' }, c: { file: 'clang.js', lang: 'c' }, cpp: { file: 'clang.js', lang: 'cpp' }, rust: { file: 'rust.js' }, typescript: { file: 'esbuild.js' } };
 
   function projectKind() {
     if (has(vfs, 'bookmarklet.js') && !has(vfs, 'index.html')) return 'bookmarklet';
@@ -2450,6 +2459,11 @@ Everything is in RAM. Nothing survives the tab.
       paths.some(function (path) { return /\.(js|jsx|ts|tsx)$/i.test(path) && /(?:from\s+|require\(\s*|import\s+)['"]react(?:\/[^'"]*)?['"]/.test(vfs[path]); });
     if (react) return 'react';
     if (paths.some(function (path) { return /\bng-app\s*=/.test(vfs[path]) || /angular\.module\s*\(/.test(vfs[path]); })) return 'angularjs';
+    var exts = { py: 'python', c: 'c', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', hpp: 'cpp', rs: 'rust', ts: 'typescript' };
+    for (var i = 0; i < paths.length; i += 1) {
+      var ext = /\.([^./]+)$/.exec(paths[i]);
+      if (ext && exts[ext[1].toLowerCase()]) return exts[ext[1].toLowerCase()];
+    }
     return 'vanilla';
   }
   function injectHead(html, snippet) {
@@ -2461,6 +2475,39 @@ Everything is in RAM. Nothing survives the tab.
   }
   function angularjsRuntimeSnippet() {
     return '<script src="' + ANGULARJS_RUNTIME + '"><\/script>';
+  }
+  function languageRuntimeSnippet(kind) {
+    var item = LANGUAGE_RUNTIMES[kind];
+    return '<script src="' + LIVE_URL + 'runtimes/' + item.file + '"' + (item.lang ? ' data-lang="' + item.lang + '"' : '') + '><\/script>';
+  }
+  function injectBody(html, snippet) {
+    if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, snippet + '\n</body>');
+    return html + '\n' + snippet;
+  }
+  function withProjectRuntime(files) {
+    var k = projectKind();
+    if (LANGUAGE_RUNTIMES[k]) {
+      var s = languageRuntimeSnippet(k);
+      return files.map(function (f) {
+        if (f.path !== 'index.html') return f;
+        var h = String(f.text || '').replace(/<script\b([^>]*type=["']text\/plain["'][^>]*)>([\s\S]*?)<\/script>/gi, function (tag, attrs) {
+          var p = resolveRelative(getAttr(tag, 'src'));
+          if (!p || !has(vfs, p)) return tag;
+          var a = attrs.replace(/\s+src\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, '');
+          return '<script' + a + '>\n' + String(vfs[p]).replace(/<\/script/gi, '<\\/script') + '\n<\/script>';
+        });
+        if (h.indexOf('runtimes/' + LANGUAGE_RUNTIMES[k].file) === -1) h = injectBody(h, s);
+        return { path: 'index.html', text: h };
+      });
+    }
+    var s = k === 'react' ? reactRuntimeSnippet() : k === 'angularjs' ? angularjsRuntimeSnippet() : '';
+    if (!s) return files;
+    return files.map(function (f) {
+      if (f.path !== 'index.html') return f;
+      var h = String(f.text || '');
+      if (k === 'react' ? /babel\.min\.js/i.test(h) : /angular(?:\.min)?\.js/i.test(h)) return f;
+      return { path: 'index.html', text: injectHead(h, s) };
+    });
   }
   function buildPreview() {
     var kind = projectKind();
@@ -2507,7 +2554,8 @@ Everything is in RAM. Nothing survives the tab.
       return;
     }
     var url = URL.createObjectURL(new Blob([bundle.html], { type: 'text/html' }));
-    window.open(url, '_blank', 'noopener');
+    var tab = window.open(url, '_blank');
+    if (tab) { try { tab.opener = null; } catch (error) {} }
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
   }
   function wirePreview() {
@@ -2910,73 +2958,6 @@ Everything is in RAM. Nothing survives the tab.
     for (var i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
     return new TextDecoder().decode(bytes);
   }
-  var CRC_TABLE = (function () {
-    var table = new Uint32Array(256);
-    for (var n = 0; n < 256; n += 1) {
-      var c = n;
-      for (var k = 0; k < 8; k += 1) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-      table[n] = c >>> 0;
-    }
-    return table;
-  })();
-  function crc32(bytes) {
-    var crc = 0xFFFFFFFF;
-    for (var i = 0; i < bytes.length; i += 1) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
-    return (crc ^ 0xFFFFFFFF) >>> 0;
-  }
-  // A stored zip. Netlify unzips it on its side, so deflate is not needed and the app carries no
-  // zip library: local headers, then the central directory, then the end record.
-  function zipStore(files) {
-    var encoder = new TextEncoder();
-    var parts = [];
-    var central = [];
-    var offset = 0;
-    files.forEach(function (file) {
-      var name = encoder.encode(String(file.path).replace(/^\/+/, ''));
-      var data = encoder.encode(String(file.text == null ? '' : file.text));
-      var sum = crc32(data);
-      var local = new Uint8Array(30 + name.length);
-      var lv = new DataView(local.buffer);
-      lv.setUint32(0, 0x04034b50, true);
-      lv.setUint16(4, 20, true);
-      lv.setUint16(6, 0x0800, true);
-      lv.setUint16(12, 0x0021, true);
-      lv.setUint32(14, sum, true);
-      lv.setUint32(18, data.length, true);
-      lv.setUint32(22, data.length, true);
-      lv.setUint16(26, name.length, true);
-      local.set(name, 30);
-      parts.push(local, data);
-      var entry = new Uint8Array(46 + name.length);
-      var cv = new DataView(entry.buffer);
-      cv.setUint32(0, 0x02014b50, true);
-      cv.setUint16(4, 20, true);
-      cv.setUint16(6, 20, true);
-      cv.setUint16(8, 0x0800, true);
-      cv.setUint16(14, 0x0021, true);
-      cv.setUint32(16, sum, true);
-      cv.setUint32(20, data.length, true);
-      cv.setUint32(24, data.length, true);
-      cv.setUint16(28, name.length, true);
-      cv.setUint32(42, offset, true);
-      entry.set(name, 46);
-      central.push(entry);
-      offset += local.length + data.length;
-    });
-    var directorySize = central.reduce(function (total, entry) { return total + entry.length; }, 0);
-    var end = new Uint8Array(22);
-    var ev = new DataView(end.buffer);
-    ev.setUint32(0, 0x06054b50, true);
-    ev.setUint16(8, files.length, true);
-    ev.setUint16(10, files.length, true);
-    ev.setUint32(12, directorySize, true);
-    ev.setUint32(16, offset, true);
-    var all = parts.concat(central, [end]);
-    var out = new Uint8Array(all.reduce(function (total, part) { return total + part.length; }, 0));
-    var at = 0;
-    all.forEach(function (part) { out.set(part, at); at += part.length; });
-    return out;
-  }
   function dpBusy(on) {
     deploy.busy = on;
     byId('dp-deploy').disabled = on;
@@ -3001,6 +2982,7 @@ Everything is in RAM. Nothing survives the tab.
     var ignored = all.length - files.length;
     var bundled = deploy.provider === 'github' && deploy.mode !== 'files';
     if (!bundled && !files.length) { toast('EVERY FILE IS IGNORED\nRemove a pattern to deploy something.', 'warn'); return; }
+    if (!bundled) files = withProjectRuntime(files);
     var name = byId('dp-name').value.trim();
     deploy.name = name;
     var skipped = bundled ? 0 : ignored;
@@ -3035,15 +3017,17 @@ Everything is in RAM. Nothing survives the tab.
         })
       : Promise.reject(new Error('PICK A SITE OR TYPE A NAME FOR A NEW ONE')));
     return site.then(function (siteId) {
-      var zip = zipStore(files);
-      dpSetStatus('UPLOADING ' + Math.max(1, Math.round(zip.length / 1024)) + ' KB AS A ZIP...');
-      return dpJson('/sites/' + siteId + '/deploys', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/zip' },
-        body: zip
-      }).then(function (result) {
-        var url = (result && (result.deploy_ssl_url || result.ssl_url || result.url)) || '';
-        return { id: result && result.id, url: url };
+      return loadExporters().then(function (E) {
+        var zip = E.zipStore(files);
+        dpSetStatus('UPLOADING ' + Math.max(1, Math.round(zip.length / 1024)) + ' KB AS A ZIP...');
+        return dpJson('/sites/' + siteId + '/deploys', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/zip' },
+          body: zip
+        }).then(function (result) {
+          var url = (result && (result.deploy_ssl_url || result.ssl_url || result.url)) || '';
+          return { id: result && result.id, url: url };
+        });
       });
     });
   }
@@ -3453,11 +3437,6 @@ Everything is in RAM. Nothing survives the tab.
     });
   }
 
-  // Find every write block. A closing fence is a line of backticks alone. A fenced example inside
-  // the file (a README with a ```bash block) must survive, so a fence with a language name opens
-  // a nested block and its closing fence does not end the write. A bare fence closes the write
-  // only when it is the last bare fence before the next write block or the end of the reply;
-  // otherwise it opens a nested code block (plain fences belong inside files, not in the prose).
   function agentWriteBlocks(raw) {
     var source = normalizeAgentFences(raw);
     var blocks = [];
@@ -4017,10 +3996,6 @@ Everything is in RAM. Nothing survives the tab.
     return needsOllamaHelper() || !!(ollamaHelper.win && !ollamaHelper.win.closed);
   }
 
-  // Ollama answers 404 for a name that is not pulled. Pick one that is: exact, then the same name
-  // with a tag (`llama3.2` finds `llama3.2:3b`), then a name that starts with it, then the first.
-  // The list in CONFIG comes from the machine, not from a guess. Ollama names carry a tag
-  // (`llama3.2:3b`), so a fixed list of bare names was never right.
   function fillOllamaModels(models) {
     var list = byId('ol-models');
     if (!list || !models || !models.length) return;
@@ -4046,10 +4021,6 @@ Everything is in RAM. Nothing survives the tab.
     return models[0];
   }
 
-  // Chrome refuses a call from this data: iframe to localhost, and no setting changes that. The
-  // helper is a normal page on the site: it can ask for local network access once, then pass the
-  // stream back here with postMessage. The app stays on data: and the helper is not a proxy for
-  // anything but loopback.
   function openOllamaHelper() {
     // A second press must not mint a token the open window does not know.
     if (ollamaHelper.win && !ollamaHelper.win.closed) {
@@ -4245,10 +4216,6 @@ Everything is in RAM. Nothing survives the tab.
 
   var browserHelper = { win: null, token: '', seq: 0, ready: false, waiting: {}, loadedModel: '' };
 
-  // A browser model cannot live in the bookmarklet: the library is megabytes, and the app may load
-  // no outside script. So a normal page on the site loads Transformers.js from jsDelivr and the
-  // weights from Hugging Face, runs the model on this device, and passes tokens back with
-  // postMessage. Nothing but the prompt reaches the helper, and the helper is not a proxy.
   function openBrowserHelper() {
     if (browserHelper.win && !browserHelper.win.closed) {
       try { browserHelper.win.focus(); } catch (error) {}
@@ -4359,9 +4326,6 @@ Everything is in RAM. Nothing survives the tab.
 
   var nanoHelper = { win: null, token: '', seq: 0, ready: false, supported: true, availability: '', waiting: {} };
 
-  // Chrome's Gemini Nano is built in, but the Prompt API needs a secure top-level page. The data:
-  // iframe cannot call it, so a normal page on the site opens the model in a helper window and
-  // passes tokens back with postMessage. Chrome downloads and manages the model itself.
   function openNanoHelper() {
     if (!isChromeBrowser()) {
       toast('GOOGLE NANO NEEDS CHROME\nOpen Hummingbird in desktop Google Chrome 148 or later.', 'warn');
@@ -4694,6 +4658,23 @@ Everything is in RAM. Nothing survives the tab.
   }
 
   /* ---------- exports ---------- */
+  var exportersPromise = null;
+  function loadExporters() {
+    if (window.HB_EXPORTERS) return Promise.resolve(window.HB_EXPORTERS);
+    if (!exportersPromise) {
+      exportersPromise = new Promise(function (resolve, reject) {
+        var script = document.createElement('script');
+        script.src = LIVE_URL + 'exporters.js';
+        script.onload = function () {
+          if (window.HB_EXPORTERS) resolve(window.HB_EXPORTERS);
+          else reject(new Error('EXPORTER FAILED'));
+        };
+        script.onerror = function () { exportersPromise = null; reject(new Error('EXPORTER FAILED')); };
+        document.head.appendChild(script);
+      });
+    }
+    return exportersPromise;
+  }
   function downloadFile(name, content, type) {
     var blob = new Blob([content], { type: type || 'text/plain;charset=utf-8' });
     var url = URL.createObjectURL(blob);
@@ -4760,6 +4741,7 @@ Everything is in RAM. Nothing survives the tab.
     });
     if (kind === 'react' && !/babel\.min\.js/i.test(html)) html = injectHead(html, reactRuntimeSnippet());
     if (kind === 'angularjs' && !/angular(?:\.min)?\.js/i.test(html)) html = injectHead(html, angularjsRuntimeSnippet());
+    if (LANGUAGE_RUNTIMES[kind] && html.indexOf('runtimes/' + LANGUAGE_RUNTIMES[kind].file) === -1) html = injectBody(html, languageRuntimeSnippet(kind));
     return { html: html, inlined: inlined, skipped: skipped, kind: kind };
   }
 
@@ -4774,6 +4756,28 @@ Everything is in RAM. Nothing survives the tab.
       setStatus('BUNDLE FAILED', 'err');
       toast(error.message, 'err');
     }
+  }
+
+  function exportJob(label, ext, type, run) {
+    commitActive(true);
+    var files = withProjectRuntime(Object.keys(vfs).sort().map(function (path) { return { path: path, text: vfs[path] }; }));
+    if (!files.length) { toast('NOTHING TO EXPORT\nThe workspace has no files.', 'warn'); return; }
+    setStatus('BUILDING ' + label + '...', 'warn');
+    loadExporters().then(function (E) {
+      var r = run(E, files);
+      var size = downloadFile('project.' + ext, r.out, type);
+      setStatus(label + ' READY · ' + fmtBytes(size), 'ok');
+      toast(label + ' READY · ' + fmtBytes(size) + '\n' + r.note, 'ok');
+    }).catch(function (error) {
+      setStatus(label + ' FAILED', 'err');
+      toast(label + ' FAILED\n' + readError(error), 'err');
+    });
+  }
+  function doZip() {
+    exportJob('ZIP', 'zip', 'application/zip', function (E, files) { return { out: E.zipStore(files), note: files.length + ' files' }; });
+  }
+  function doMhtml() {
+    exportJob('MHTML', 'mhtml', 'multipart/related', function (E, files) { return { out: E.buildMhtml(files), note: 'Static archive. Chromium opens it with scripts off.' }; });
   }
 
   /* ---------- bookmarklet builder ---------- */
@@ -5169,6 +5173,8 @@ Everything is in RAM. Nothing survives the tab.
       if (card) chooseTemplate(card.dataset.template);
     });
     byId('btn-bundle').addEventListener('click', doBundle);
+    byId('btn-zip').addEventListener('click', doZip);
+    byId('btn-mhtml').addEventListener('click', doMhtml);
     byId('btn-clone').addEventListener('click', doClone);
     byId('btn-bookmarklet').addEventListener('click', doBookmarklet);
     byId('btn-files').addEventListener('click', function () { document.body.classList.toggle('files-open'); });
