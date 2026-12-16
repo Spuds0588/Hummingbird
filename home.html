@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Hummingbird — ephemeral browser IDE and AI agent, installed as a bookmarklet</title>
-<meta name="description" content="The world's smallest IDE: an ephemeral browser IDE and AI agent in one HTML file. Drag the bookmarklet to your bookmarks bar and open a workspace in a fresh tab. No server, no storage.">
-<meta name="keywords" content="ephemeral IDE, serverless IDE, browser IDE, AI coding agent, bookmarklet IDE, single HTML file IDE, OpenRouter, Anthropic, OpenAI, Gemini, Ollama, no install, no storage, zero infrastructure">
+<meta name="description" content="The world's smallest IDE: an ephemeral browser IDE and AI agent in one bookmarklet. Drag the bookmarklet to your bookmarks bar and open a workspace in a fresh tab. No server, no storage.">
+<meta name="keywords" content="ephemeral IDE, serverless IDE, browser IDE, AI coding agent, bookmarklet IDE, single bookmarklet IDE, OpenRouter, Anthropic, OpenAI, Gemini, Ollama, no install, no storage, zero infrastructure">
 <meta name="author" content="Spuds0588">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <meta name="theme-color" content="#050a07">
@@ -14,7 +14,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hummingbird">
 <meta property="og:title" content="Hummingbird — ephemeral browser IDE and AI agent">
-<meta property="og:description" content="One HTML file, started from a bookmarklet. Files live in RAM. Close the tab and the workspace is gone.">
+<meta property="og:description" content="The whole IDE in one bookmarklet. Files live in RAM. Close the tab and the workspace is gone.">
 <meta property="og:url" content="https://spuds0588.github.io/Hummingbird/">
 <meta property="og:image" content="https://spuds0588.github.io/Hummingbird/assets/social-card.png">
 <meta property="og:image:type" content="image/png">
@@ -24,15 +24,15 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Hummingbird — ephemeral browser IDE and AI agent">
-<meta name="twitter:description" content="One HTML file, started from a bookmarklet. Files live in RAM. Close the tab and the workspace is gone.">
+<meta name="twitter:description" content="The whole IDE in one bookmarklet. Files live in RAM. Close the tab and the workspace is gone.">
 <meta name="twitter:image" content="https://spuds0588.github.io/Hummingbird/assets/social-card.png">
 <meta name="twitter:image:alt" content="The Hummingbird logo beside its name and three key features">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2216%22%20fill%3D%22%2304100a%22%2F%3E%3Csvg%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2272%22%20height%3D%2272%22%20viewBox%3D%220%200%20379.777%20379.777%22%3E%3Cpath%20fill%3D%22%2346ff85%22%20d%3D%22M366.314%2C97.749c-0.129-1.144-1.544-1.144-2.389-1.144c-6.758%2C0-37.499%2C4.942-62.82%2C13.081%20c-1.638%2C0.527-2.923%2C0.783-3.928%2C0.783c-1.961%2C0-2.722-0.928-4.254-3.029c-1.848-2.533-4.379-6.001-11.174-8.914%20c-2.804-1.202-6.057-1.812-9.667-1.812c-14.221%2C0-32.199%2C9.312-42.749%2C22.142c-0.066%2C0.08-0.103%2C0.096-0.107%2C0.096%20c-0.913%2C0-4.089-3.564-9.577-17.062c-4.013-9.87-8.136-22.368-10.504-31.842c-3.553-14.212-13.878-34.195-20.71-47.417%20c-2.915-5.642-5.218-10.098-5.797-11.836c-0.447-1.339-1.15-2.019-2.091-2.019c-0.604%2C0-1.184%2C0.3-1.773%2C0.917%20c-6.658%2C6.983-20.269%2C65.253-19.417%2C83.132c0.699%2C14.682%2C12.291%2C24.61%2C17.861%2C29.381c0.659%2C0.564%2C1.363%2C1.167%2C1.911%2C1.67%20c-2.964-1.06-9.171-6.137-17.406-12.873c-11.881-9.718-29.836-24.403-54.152-40.453c-34.064-22.484-55.885-44.77-68.922-58.084%20C29.964%2C3.599%2C26.338%2C0%2C23.791%2C0c-0.605%2C0-1.707%2C0.227-2.278%2C1.75c-2.924%2C7.798%2C0.754%2C88.419%2C37.074%2C132.002%20c20.279%2C24.335%2C46.136%2C36.829%2C63.246%2C45.097c9.859%2C4.764%2C17.647%2C8.527%2C18.851%2C12.058c0.273%2C0.803%2C0.203%2C1.573-0.223%2C2.425%20c-1.619%2C3.238-4.439%2C7.193-8.011%2C12.202c-9.829%2C13.783-24.682%2C34.613-35.555%2C69.335c-4.886%2C15.601-55.963%2C70.253-69.247%2C83.537%20c-0.648%2C0.648-15.847%2C15.917-14.06%2C20.229c0.142%2C0.344%2C0.613%2C1.143%2C1.908%2C1.143c3.176%2C0%2C11.554-5.442%2C24.902-16.195%20c17.47-14.073%2C29.399-25.848%2C38.11-34.452c8.477-8.374%2C13.784-13.596%2C17.427-14.161c-0.333%2C1.784-1.385%2C6.367-4.576%2C17.926%20c-0.077%2C0.279-0.238%2C0.938%2C0.127%2C1.418l0.355%2C0.576h0.495c0.001%2C0%2C0.002%2C0%2C0.003%2C0c0.773%2C0%2C1.172-0.618%2C4.53-4.786%20c10.244-12.714%2C41.417-51.561%2C84.722-60.067c25.376-4.985%2C56.886-28.519%2C68.008-63.854c16.822-53.439%2C30.902-87.056%2C105.176-104.081%20C366.502%2C99.413%2C366.428%2C98.751%2C366.314%2C97.749z%22%2F%3E%3C%2Fsvg%3E%3C%2Fsvg%3E">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"WebSite","@id":"https://spuds0588.github.io/Hummingbird/#website","url":"https://spuds0588.github.io/Hummingbird/","name":"Hummingbird","alternateName":"Hummingbird IDE","description":"Ephemeral browser IDE and AI agent harness in one HTML file.","inLanguage":"en","publisher":{"@id":"https://spuds0588.github.io/Hummingbird/#org"}},
+{"@type":"WebSite","@id":"https://spuds0588.github.io/Hummingbird/#website","url":"https://spuds0588.github.io/Hummingbird/","name":"Hummingbird","alternateName":"Hummingbird IDE","description":"Ephemeral browser IDE and AI agent harness in one bookmarklet.","inLanguage":"en","publisher":{"@id":"https://spuds0588.github.io/Hummingbird/#org"}},
 {"@type":"Organization","@id":"https://spuds0588.github.io/Hummingbird/#org","name":"Hummingbird","url":"https://spuds0588.github.io/Hummingbird/","logo":"https://spuds0588.github.io/Hummingbird/assets/logo.svg","sameAs":["https://github.com/Spuds0588/Hummingbird"]},
-{"@type":"SoftwareApplication","@id":"https://spuds0588.github.io/Hummingbird/#software","name":"Hummingbird","alternateName":"Hummingbird IDE","applicationCategory":"DeveloperApplication","applicationSubCategory":"Integrated development environment","operatingSystem":"Any modern browser","browserRequirements":"Requires JavaScript","softwareVersion":"1.0.0","url":"https://spuds0588.github.io/Hummingbird/","image":"https://spuds0588.github.io/Hummingbird/assets/social-card.png","description":"An ephemeral browser IDE and AI agent harness in one HTML file, installed as a bookmarklet. Files live in an in-memory virtual file system. Nothing is written to a server, to a browser store, or to disk unless you export it.","isAccessibleForFree":true,"license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["In-memory virtual file system","Text editor with line numbers","Streaming from OpenRouter, Anthropic, OpenAI or Google with your own key","Local Ollama streaming","@ file context","Agent file writes with write: blocks","Single-file bundle export","Self-cloning workspace","Bookmarklet install, no account"],"sameAs":["https://github.com/Spuds0588/Hummingbird"],"publisher":{"@id":"https://spuds0588.github.io/Hummingbird/#org"}},
+{"@type":"SoftwareApplication","@id":"https://spuds0588.github.io/Hummingbird/#software","name":"Hummingbird","alternateName":"Hummingbird IDE","applicationCategory":"DeveloperApplication","applicationSubCategory":"Integrated development environment","operatingSystem":"Any modern browser","browserRequirements":"Requires JavaScript","softwareVersion":"1.0.0","url":"https://spuds0588.github.io/Hummingbird/","image":"https://spuds0588.github.io/Hummingbird/assets/social-card.png","description":"An ephemeral browser IDE and AI agent harness delivered as one bookmarklet. Files live in an in-memory virtual file system. Nothing is written to a server, to a browser store, or to disk unless you export it.","isAccessibleForFree":true,"license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["In-memory virtual file system","Text editor with line numbers","Streaming from OpenRouter, Anthropic, OpenAI or Google with your own key","Local Ollama streaming","@ file context","Agent file writes with write: blocks","Single-file bundle export","Self-cloning workspace","Bookmarklet install, no account"],"sameAs":["https://github.com/Spuds0588/Hummingbird"],"publisher":{"@id":"https://spuds0588.github.io/Hummingbird/#org"}},
 {"@type":"HowTo","name":"How to install Hummingbird","description":"Install the Hummingbird bookmarklet and run an ephemeral IDE in a new tab.","totalTime":"PT1M","step":[
 {"@type":"HowToStep","position":1,"name":"Drag the Hummingbird IDE button to the bookmarks bar","text":"Drag the button named Hummingbird IDE on this page to your bookmarks bar. If the drag is blocked, press COPY SCRIPT and paste the script as the address of a new bookmark."},
 {"@type":"HowToStep","position":2,"name":"Open any page","text":"Open any web page, or a blank tab. The bookmark works on every site."},
@@ -375,13 +375,13 @@ footer a:hover { color: var(--green); }
     <div class="wrap">
       <h2>Why ephemeral is the point</h2>
       <p>A hosted IDE keeps a copy of your work on someone else's machine. Hummingbird does not.
-      The whole program is one HTML file that runs inside a sandboxed frame in your tab.
+      The whole program is one bookmarklet that runs inside a sandboxed frame in your tab.
       There is no backend to sign in to, and no store to leak.</p>
       <div class="cards">
         <div class="card">
           <span class="num">01</span>
           <h3>No server</h3>
-          <p>One HTML file, no install, no backend. The bookmarklet opens the app in a <code>data:</code> frame with a null origin. The page you came from cannot read it.</p>
+          <p>One bookmarklet, no install, no backend. It opens the app in a <code>data:</code> frame with a null origin. The page you came from cannot read it.</p>
         </div>
         <div class="card">
           <span class="num">02</span>
@@ -430,7 +430,7 @@ footer a:hover { color: var(--green); }
         <li><strong>Bundle.</strong> Inline the project CSS and JavaScript into one downloadable HTML file.</li>
         <li><strong>Clone.</strong> Download the IDE with your files and chat inside it. The API key is never included.</li>
         <li><strong>Deploy.</strong> Send the project to GitHub, Netlify or Vercel with a token, then pull the files back into the workspace.</li>
-        <li><strong>Zero dependencies.</strong> Vanilla JavaScript and CSS, one file, a bookmarklet of about {{SIZE}} KiB.</li>
+        <li><strong>Zero dependencies.</strong> Vanilla JavaScript and CSS, one bookmarklet of about {{SIZE}} KiB.</li>
       </ul>
     </div>
   </section>

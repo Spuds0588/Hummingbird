@@ -159,6 +159,10 @@ There is no download, no fallback file, and no second delivery path.
 - Screenshots: capture the built bookmarklet in Chromium, never a mock and never `src/app.txt` opened
   as a page. Click the button on the page, then shoot the IDE in its `data:` frame. Save under `assets/shots/`.
   The app boots itself, so a capture only has to wait for the IDE.
+- After any UI change in the app (layout, header, labels, panels, start screen, chat markers,
+  status bar), recapture every screenshot in `assets/shots/` from the built bookmarklet before you
+  commit. The home page, README and install drawing must show the current app, not an old build.
+  Say in `history.md` that the shots were refreshed.
 - A session shot (the agent building a todo app) is driven the same way: a short script clicks CONFIG,
   picks a provider, types the prompt, and sends. A stubbed reply stands in for the network so the
   capture needs no key and no paid call. The UI, the stream parser, and the file writes are real.

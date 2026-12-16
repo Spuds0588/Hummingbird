@@ -32,7 +32,7 @@ stands on: your work lives in RAM and nowhere else.
 
 ## Why it is different
 
-- **Nothing to install.** The whole program is one HTML file, carried inside the bookmark.
+- **Nothing to install.** The whole program is one bookmarklet.
   About 70 KiB in the bookmarks bar, and it works on a page you already have open.
 - **Nothing to clean up.** No cookies, no browser storage, no service worker, no database,
   no analytics. Close the tab and the files, the chat, and the key are gone.
@@ -201,7 +201,7 @@ Paths are relative. The app validates them and writes straight into the in-memor
 
 ```bash
 npm run build   # index.html, dist/page, dist/bookmarklet.txt
-npm test        # 236 static checks on the app, the page, and the build output
+npm test        # 238 static checks on the app, the page, and the build output
 ```
 
 The app has zero dependencies. Node is used only for the build and the tests.

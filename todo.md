@@ -182,6 +182,10 @@ The public page does not run the app. The bookmarklet is the only way to start t
       README, then changed the wording to "the world's smallest IDE" (2026-12-16).
 - [x] Mobile home page fix: top bar and hero keep the wrap side padding, small-screen spacing and
       type at 600px, no horizontal overflow at 390px or 320px (2026-12-16).
+- [x] Refreshed all four `assets/shots/` screenshots from the built bookmarklet (2026-12-16).
+      AGENTS.md now says to recapture them after any app UI change.
+- [x] Home page metadata, JSON-LD and copy changed from "one HTML file" to "one bookmarklet"
+      (2026-12-16).
 
 ## Phase 12 — Found in the 2026-12-15 full-cycle browser tests (fixed)
 

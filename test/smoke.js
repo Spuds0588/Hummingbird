@@ -201,6 +201,13 @@ check('page sets a mobile viewport meta', page.includes('<meta name="viewport" c
 const cssRule = function (name) { return (home.match(new RegExp('\\.' + name + ' \\{([^}]*)\\}')) || [])[1] || ''; };
 check('wrap has side padding', /padding:\s*0 22px/.test(cssRule('wrap')) || /padding-left:\s*22px/.test(cssRule('wrap')));
 check('top bar and hero keep the wrap side padding', cssRule('bar-in').length > 0 && cssRule('hero').length > 0 && !/\bpadding\s*:/.test(cssRule('bar-in')) && !/\bpadding\s*:/.test(cssRule('hero')));
+const siteNode = ldNode('WebSite') || {};
+const appNode = ldNode('SoftwareApplication') || {};
+check('page descriptions call it a bookmarklet, not an HTML file',
+  /bookmarklet/i.test(desc) && !/HTML file/i.test(desc) &&
+  /bookmarklet/i.test(siteNode.description || '') && !/HTML file/i.test(siteNode.description || '') &&
+  /bookmarklet/i.test(appNode.description || '') && !/HTML file/i.test(appNode.description || ''));
+check('page says the whole program is one bookmarklet', /The whole program is one bookmarklet/.test(page) && !/One HTML file/.test(page) && !/single HTML file IDE/i.test(page));
 
 /* ---------- contrast ---------- */
 check('page body text is at least 7:1 on the background', contrast(home, 'ink-soft', 'bg') >= 7, contrast(home, 'ink-soft', 'bg').toFixed(2) + ':1');

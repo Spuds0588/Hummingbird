@@ -4,6 +4,29 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 
 ## 2026-12-16
 
+### Home page says bookmarklet, not "one HTML file"
+- Owner caught that the page still called the IDE "one HTML file" that runs. The meta description,
+  keywords, Open Graph and Twitter descriptions, WebSite and SoftwareApplication JSON-LD, the
+  "Why ephemeral" paragraph, the No server card and the Zero dependencies bullet now say one
+  bookmarklet. BUNDLE and CLONE lines still say HTML file because those exports are one HTML file.
+  README's "one HTML file, carried inside the bookmark" line now says one bookmarklet.
+- Smoke test checks the metadata and visible copy name the bookmarklet. 238 checks pass.
+
+### Screenshots refreshed from the built bookmarklet
+- Replaced all four shots in `assets/shots/` (1440x900): `workspace.png`, `config.png`,
+  `todo-app.png` and `boot.png`. The old shots predated the short top bar, the bird-mark logo,
+  the AGENT v1.1 start screen and the "world's smallest" wording.
+- Captured in headless Chromium from the built page: the capture clicked the real install-drag
+  bookmarklet link and shot the IDE inside its `data:` iframe. `todo-app.png` came from a real UI
+  session (CONFIG, provider Ollama, model `qwen2.5-coder:7b`, prompt, send, file tree click).
+  The reply came from a stubbed Ollama NDJSON stream in the capture script; no key and no paid
+  call. The UI, stream parser, write blocks and VFS writes are real. `boot.png` was captured
+  mid-boot with the log interval slowed in the capture session.
+- `home.html` and `index.html` needed no edit: the same four paths are used by the hero, the
+  install drawing, the gallery and the README. AGENTS.md now requires recapturing every shot
+  after any app UI change.
+
+
 ### Home page mobile layout fixed
 - On mobile, the top bar and hero ran flush to both screen edges with no side padding. `.bar-in` and
   `.hero` used the `padding` shorthand with `0` sides, which overrode `.wrap`'s 22px side padding.
