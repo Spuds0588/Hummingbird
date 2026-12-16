@@ -7,8 +7,9 @@ install steps, screenshots, and FAQ. That page is the product site; the bookmark
 
 **A whole IDE in one bookmark. Leave no trace when you are done.**
 
-Hummingbird is a full code editor with an AI agent, delivered as one bookmarklet. It is a very
-small agentic IDE: 191 KiB of HTML, 50 KiB over the wire, no dependencies.
+Hummingbird is a full code editor with an AI agent, delivered as one bookmarklet. It is the
+world's smallest agentic IDE: a bookmarklet of about 70 KiB (194 KiB of HTML, 50 KiB gzipped), no
+dependencies.
 There is no install, no account, and no server. You drag a bookmark, click it on any page,
 and the whole IDE boots in a new tab. Files live in RAM and the API key lives in RAM.
 Closing the tab is the only cleanup step there is.
@@ -32,7 +33,7 @@ stands on: your work lives in RAM and nowhere else.
 ## Why it is different
 
 - **Nothing to install.** The whole program is one HTML file, carried inside the bookmark.
-  About 191 KiB, and it works on a page you already have open.
+  About 70 KiB in the bookmarks bar, and it works on a page you already have open.
 - **Nothing to clean up.** No cookies, no browser storage, no service worker, no database,
   no analytics. Close the tab and the files, the chat, and the key are gone.
 - **Nothing to trust with your data.** No host server, no account, no telemetry. The model
@@ -50,7 +51,8 @@ stands on: your work lives in RAM and nowhere else.
   when it answers. Replies stream as they are made.
 - **`@` file context.** Type `@` in the prompt, pick a file, and its contents join that request.
 - **Agent writes.** The model answers with fenced `write:path` blocks. Hummingbird parses them
-  and updates the files. The chat shows `» WROTE path · path`.
+  and updates the files. A fenced example inside a written file, such as a README code block,
+  stays in the file. The chat shows `» WROTE path · path`.
 - **BUNDLE.** Inlines the project's relative CSS and JS into one downloadable HTML file that
   opens with no network.
 - **Update check.** After boot the app reads `version.json` from the repository. If a newer release
@@ -199,7 +201,7 @@ Paths are relative. The app validates them and writes straight into the in-memor
 
 ```bash
 npm run build   # index.html, dist/page, dist/bookmarklet.txt
-npm test        # 231 static checks on the app, the page, and the build output
+npm test        # 236 static checks on the app, the page, and the build output
 ```
 
 The app has zero dependencies. Node is used only for the build and the tests.

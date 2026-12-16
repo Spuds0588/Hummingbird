@@ -9,6 +9,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
 const ROOT = __dirname;
 const APP = path.join(ROOT, 'src', 'app.txt');
@@ -17,6 +18,7 @@ const OUT = path.join(ROOT, 'index.html');
 const DIST = path.join(ROOT, 'dist');
 
 const app = fs.readFileSync(APP, 'utf8');
+const appGzip = zlib.gzipSync(Buffer.from(app, 'utf8'), { level: 9 });
 
 const home = fs.readFileSync(HOME, 'utf8');
 
@@ -34,20 +36,25 @@ if (home.includes('id="boot-screen"') || home.includes('id="app"')) {
 }
 
 function makeBookmarklet(source) {
-  // Base64 keeps the URL free of quotes, backslashes and percent escapes. A browser rewrites
-  // those on the way through the URL parser, and the script then fails to parse. That happened
-  // with the plain JSON payload: the favicon data URI ended the string at xmlns= and the browser
-  // threw "Unexpected identifier 'http'".
+  // The app is gzipped and then base64 encoded. Base64 keeps the URL free of quotes, backslashes
+  // and percent escapes that a browser rewrites on the way through the URL parser. The shell
+  // opens the new tab first (still inside the click), then inflates the app with
+  // DecompressionStream and mounts it in the data: iframe. Gzip cuts the bookmarklet by about
+  // three quarters.
   const b64 = function (text) { return Buffer.from(text, 'utf8').toString('base64'); };
+  const packed = appGzip.toString('base64');
   const shell =
     '<!DOCTYPE html><html><head><meta charset="utf-8"><title>HUMMINGBIRD</title>' +
     '<style>html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}iframe{display:block}</style>' +
     '</head><body></body></html>';
   const code =
     '(function(){try{' +
+    'if(!window.DecompressionStream){alert("HUMMINGBIRD NEEDS A BROWSER WITH DECOMPRESSIONSTREAM");return}' +
     'var td=new TextDecoder();' +
     'function u(x){return td.decode(Uint8Array.from(atob(x),function(c){return c.charCodeAt(0)}))}' +
-    'var h=u("' + b64(source) + '"),shell=u("' + b64(shell) + '");' +
+    'var w=null;' +
+    'try{w=window.open("about:blank","_blank")}catch(e){}' +
+    'function mount(h){' +
     'function m(d){' +
     'var f=d.createElement("iframe");' +
     "f.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:2147483647;background:#000';" +
@@ -55,14 +62,8 @@ function makeBookmarklet(source) {
     "f.src='data:text/html;charset=utf-8,'+encodeURIComponent(h);" +
     'd.body.appendChild(f);' +
     '}' +
-    'var w=null;' +
-    'try{w=window.open("about:blank","_blank")}catch(e){}' +
-    'if(w){try{' +
-    'w.document.open();' +
-    'w.document.write(shell);' +
-    'w.document.close();' +
-    'm(w.document)' +
-    '}catch(e){try{w.close()}catch(x){};w=null}}' +
+    'var sh=u("' + b64(shell) + '");' +
+    'if(w){try{w.document.open();w.document.write(sh);w.document.close();m(w.document)}catch(e){try{w.close()}catch(x){};w=null}}' +
     'if(!w){' +
     "document.head.innerHTML='';document.body.innerHTML='';" +
     'var s=document.createElement("style");' +
@@ -70,6 +71,10 @@ function makeBookmarklet(source) {
     'document.head.appendChild(s);' +
     'm(document)' +
     '}' +
+    '}' +
+    'var b=Uint8Array.from(atob("' + packed + '"),function(c){return c.charCodeAt(0)});' +
+    'new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text()' +
+    '.then(mount).catch(function(e){try{if(w)w.close()}catch(x){};alert("HUMMINGBIRD BOOT FAILURE: "+e.message)});' +
     "}catch(e){alert('HUMMINGBIRD BOOT FAILURE: '+e.message)}})()";
   return 'javascript:' + code;
 }
@@ -93,7 +98,9 @@ try {
 if (bookmarklet.includes('\\')) {
   throw new Error('The bookmarklet holds a backslash. A browser rewrites it in the url and breaks the script.');
 }
-const sizeKb = (Buffer.byteLength(app) / 1024).toFixed(1);
+const sizeKb = (Buffer.byteLength(bookmarklet) / 1024).toFixed(1);
+const payloadKb = (Buffer.byteLength(app) / 1024).toFixed(1);
+const gzipKb = (appGzip.length / 1024).toFixed(1);
 
 const page = home
   .split('{{BOOKMARKLET}}').join(escapeAttr(bookmarklet))
@@ -110,6 +117,6 @@ fs.writeFileSync(OUT, page);
 fs.writeFileSync(path.join(DIST, 'index.html'), page);
 fs.writeFileSync(path.join(DIST, 'bookmarklet.txt'), bookmarklet + '\n');
 
-console.log('[build] payload    src/app.txt           ' + sizeKb + ' KiB (inline in the bookmarklet)');
+console.log('[build] payload    src/app.txt           ' + payloadKb + ' KiB raw, ' + gzipKb + ' KiB gzip');
 console.log('[build] page       index.html            ' + (Buffer.byteLength(page) / 1024).toFixed(1) + ' KiB');
-console.log('[build] bookmarklet dist/bookmarklet.txt ' + (Buffer.byteLength(bookmarklet) / 1024).toFixed(1) + ' KiB');
+console.log('[build] bookmarklet dist/bookmarklet.txt ' + sizeKb + ' KiB');

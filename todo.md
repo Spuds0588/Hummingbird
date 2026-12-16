@@ -171,6 +171,35 @@ The public page does not run the app. The bookmarklet is the only way to start t
 - Not tested: a real OpenRouter account, a real local Ollama model, Safari/Firefox, and a real
   GitHub, Netlify or Vercel token.
 
+## Phase 13 — Bookmarklet size (built 2026-12-15)
+
+- [x] Gzip the app payload in `build.js` and inflate it in the bookmarklet shell with
+      `DecompressionStream`. Bookmarklet is now about 70 KiB instead of 260 KiB. The new tab still
+      opens inside the click, before the async inflate.
+- [x] Smoke test decodes and gunzips the embedded payload and matches `src/app.txt`; page size
+      line and README report the bookmarklet size.
+- [x] Owner asked to add the "(world's smallest)" claim to the hero lede, meta description and
+      README, then changed the wording to "the world's smallest IDE" (2026-12-16).
+- [x] Mobile home page fix: top bar and hero keep the wrap side padding, small-screen spacing and
+      type at 600px, no horizontal overflow at 390px or 320px (2026-12-16).
+
+## Phase 12 — Found in the 2026-12-15 full-cycle browser tests (fixed)
+
+- [x] Full development cycles in headless Chrome with a stubbed network: build a site with the
+      agent, hand-edit, iterate with `@file`, preview, bundle, clone, restore the clone, rename and
+      delete, push and pull on GitHub files mode, import a folder, deploy and pull on Netlify,
+      deploy on Vercel, and a broken preview. 96 checks pass, plus 232 static checks and the 139
+      earlier browser checks. No real token or model was used.
+- [x] A queued animation frame from the last stream chunk could repaint the reply with the
+      streaming marker `[ WRITE path ]` after the final `[ WROTE path ]` had been set.
+      `sendRound()` now sets `finished` and the queued frame returns early.
+- [x] PREVIEW and DEPLOY read the VFS without saving the open editor file first, so an unsaved
+      edit was missing from the preview and from every deploy. `previewProject()`, `previewInTab()`
+      and `dpDeploy()` now call `commitActive(true)`.
+- [x] A write block holding a fenced code example (a README with a language-tagged code block)
+      was cut at the inner fence. `agentWriteBlocks()` keeps nested fences, bare pairs and a closing fence on the
+      last content line, and the display uses the same scanner.
+
 ## Phase 9 — Live tests with real accounts
 
 These need credentials the owner supplies. Each one is a real request with a real CORS answer, so a

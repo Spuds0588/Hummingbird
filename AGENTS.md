@@ -19,7 +19,7 @@ There is no download, no fallback file, and no second delivery path.
 1. One app file: `src/app.txt`, the bookmarklet payload. All CSS and JS are inline.
    The extension is `.txt` on purpose: it must never open as a page in a browser.
    No external assets, fonts, CDNs, frameworks, images, or build step for the app.
-   The app loads no outside file. The favicon is an inline SVG data URI.
+   The app loads no outside file and no outside script. The favicon is an inline SVG data URI.
    `index.html` is the public page and must never ship the app: no boot screen, no editor,
    no way to run a session there. `build.js` stops if the page holds app markup.
    The app is delivered only inside the bookmarklet. Do not publish it as a page.
@@ -121,7 +121,17 @@ There is no download, no fallback file, and no second delivery path.
   when the site already has the grant; otherwise one ALLOW click asks for it. The app waits for
   `ready` and then sends, so no second send is needed. Firefox and Safari call loopback direct.
 - The system prompt tells the model to use fenced `write:path` blocks for changes.
-  `applyAgentWrites()` parses them after the stream ends and mutates the VFS.
+  `agentWriteBlocks()` scans them (used by `applyAgentWrites()` and `displayAgentText()`). A closing
+  fence is a line of backticks alone (or a fence at the end of the last content line). A fenced
+  example inside a file, such as a README bash code block, stays in the file: a fence with a language
+  name opens a nested block, and a bare fence later in the same block opens a nested pair unless
+  it is the last bare fence before the next write block. An unclosed block writes nothing; the
+  reply shows `[ WRITING path ... ]` and the chat adds the `REPLY CUT OFF` note.
+- A reply that is done paints its final text once: `sendRound` sets `finished` before the final
+  paint, and a queued animation frame returns early, so streaming text never overwrites the final
+  `WROTE` markers.
+- `previewProject()`, `previewInTab()` and `dpDeploy()` call `commitActive(true)` first, so the
+  preview and every deploy send the unsaved editor text, like BUNDLE and CLONE already did.
 - Bundle: read `index.html` from the VFS, inline relative `<link rel=stylesheet>` and `<script src>`.
 - Glyphs: the app may only use ASCII plus `· — ↑ █ »`. Windows fonts do not carry the quadrant
   blocks and triangles (`▚ ▸ ▾`), so they showed as boxes in the header. The brand mark is the real
@@ -137,11 +147,13 @@ There is no download, no fallback file, and no second delivery path.
 - Clone: serialize the live document, inject `vfs` + chat + provider/model (never the key)
   into `<script type="application/json" id="hb-boot">`, download it.
 - `window.HB` exposes a few pure functions for tests (parse, bundle, clone). Not UI.
-- Bookmarklet payload: the app and the popup shell go in as base64. A browser decodes percent
-  escapes and rewrites backslashes in a `javascript:` URL, so a plain JSON string payload breaks.
-  `"` inside the app (the favicon data URI has them) turned into a bare `http` and the browser
-  threw `Unexpected identifier 'http'`. `build.js` now fails if the built URL holds a backslash
-  or stops parsing after a percent round trip. Never go back to an escaped-quote payload.
+- Bookmarklet payload: `build.js` gzips `src/app.txt` and base64 encodes it. Base64 keeps the URL
+  free of quotes, backslashes and percent escapes that a browser rewrites in a `javascript:` URL;
+  `build.js` fails if the built URL holds a backslash or stops parsing after a percent round trip.
+  Never go back to an escaped-quote payload. The shell checks `window.DecompressionStream`, opens
+  the new tab inside the click, then inflates the app and mounts it in the `data:` iframe. A
+  browser without `DecompressionStream` gets a clear alert instead of a blank tab. This cuts the
+  bookmarklet from ~260 KiB to ~70 KiB.
 - Build: `build.js` reads `src/app.txt` and `home.html`. It makes the bookmarklet from the app source,
   fills the placeholders in the page, and writes `index.html` plus `dist/`.
 - Screenshots: capture the built bookmarklet in Chromium, never a mock and never `src/app.txt` opened

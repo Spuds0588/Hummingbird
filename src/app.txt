@@ -676,7 +676,7 @@ kbd { font-family: var(--mono); }
     <div class="boot-cols">
       <pre id="ascii-logo" class="ascii" aria-label="ASCII art of a hummingbird in flight"></pre>
       <div class="boot-info">
-        <p class="boot-eyebrow">A VERY SMALL, VERY FAST IDE</p>
+        <p class="boot-eyebrow">THE WORLD'S SMALLEST IDE</p>
         <h1 class="boot-title">HUMMING<span>BIRD</span></h1>
         <p class="boot-tag">EPHEMERAL AI WORKSPACE</p>
         <pre class="boot-specs">  CPU ........ 1 x YOU
@@ -2119,6 +2119,7 @@ Everything is in RAM. Nothing survives the tab.
   // The preview runs the same bundle that BUNDLE downloads, in a sandboxed frame with an opaque
   // origin. It cannot touch the IDE, and it sends no request unless the project asks for one.
   function previewProject() {
+    commitActive(true);
     var note = byId('preview-note');
     var frame = byId('preview-frame');
     var bundle;
@@ -2143,6 +2144,7 @@ Everything is in RAM. Nothing survives the tab.
     byId('preview-frame').srcdoc = '';
   }
   function previewInTab() {
+    commitActive(true);
     var bundle;
     try {
       bundle = bundleProject();
@@ -2636,6 +2638,8 @@ Everything is in RAM. Nothing survives the tab.
       deploy.branch = dpBranch();
       deploy.message = String(byId('dp-message').value || '').trim() || 'Hummingbird: push the bundle';
     }
+    // Save the open file first, so the deploy sends what is in the editor.
+    commitActive(true);
     var all = Object.keys(vfs).sort().map(function (path) { return { path: path, text: vfs[path] }; });
     if (!all.length) { toast('NOTHING TO DEPLOY\nThe workspace has no files.', 'warn'); return; }
     var patterns = dpIgnorePatterns();
@@ -3095,14 +3099,96 @@ Everything is in RAM. Nothing survives the tab.
     });
   }
 
+  // Find every write block. A closing fence is a line of backticks alone. A fenced example inside
+  // the file (a README with a ```bash block) must survive, so a fence with a language name opens
+  // a nested block and its closing fence does not end the write. A bare fence closes the write
+  // only when it is the last bare fence before the next write block or the end of the reply;
+  // otherwise it opens a nested code block (plain fences belong inside files, not in the prose).
+  function agentWriteBlocks(raw) {
+    var source = normalizeAgentFences(raw);
+    var blocks = [];
+    var at = 0;
+    var fenceLine = /^[ \t]*(`{3,})([^\s`]*)[ \t]*$/;
+    function bareFences(from, to) {
+      var count = 0;
+      var pos = from;
+      while (pos < to) {
+        var nl = source.indexOf('\n', pos);
+        var line = source.slice(pos, nl === -1 ? to : nl).replace(/\r$/, '');
+        var match = fenceLine.exec(line);
+        if (match && !match[2]) count += 1;
+        pos = nl === -1 ? to : nl + 1;
+      }
+      return count;
+    }
+    while (at < source.length) {
+      var open = source.indexOf('```write:', at);
+      if (open === -1) break;
+      var nl = source.indexOf('\n', open);
+      if (nl === -1) break;
+      var path = source.slice(open + 9, nl);
+      if (path.indexOf('`') !== -1 || !path.trim()) { at = open + 9; continue; }
+      var bodyStart = nl + 1;
+      var pos = bodyStart;
+      var nested = 0;
+      var closed = false;
+      var bodyStop = source.length;
+      var blockEnd = source.length;
+      while (pos <= source.length) {
+        var nextNl = source.indexOf('\n', pos);
+        var line = source.slice(pos, nextNl === -1 ? source.length : nextNl).replace(/\r$/, '');
+        var match = fenceLine.exec(line);
+        if (match) {
+          var ticks = match[1].length;
+          var info = match[2];
+          if (nested) {
+            if (!info && ticks >= nested) nested = 0;
+          } else if (info) {
+            nested = ticks;
+          } else {
+            var rest = nextNl === -1 ? source.length : nextNl + 1;
+            var limit = source.indexOf('```write:', rest);
+            if (limit === -1) limit = source.length;
+            if (bareFences(pos, limit) === 1) {
+              closed = true;
+              bodyStop = pos;
+              blockEnd = pos + line.length;
+              break;
+            }
+            nested = ticks;
+          }
+        } else if (!nested) {
+          // Some models end the file and close the block on the same line: "</html>```".
+          var inline = /```[ \t]*$/.exec(line);
+          if (inline) {
+            closed = true;
+            bodyStop = pos + inline.index;
+            blockEnd = pos + line.length;
+            break;
+          }
+        }
+        pos = nextNl === -1 ? source.length + 1 : nextNl + 1;
+      }
+      var block = { path: path, body: source.slice(bodyStart, bodyStop), start: open, end: blockEnd, closed: closed };
+      blocks.push(block);
+      if (!closed) break;
+      at = blockEnd;
+    }
+    return { source: source, blocks: blocks };
+  }
+
   function displayAgentText(raw, done) {
-    var text = normalizeAgentFences(raw);
-    text = text.replace(/```write:([^\n`]+)\n[\s\S]*?```/g, function (match, path) {
-      return '\n[ ' + (done ? 'WROTE ' : 'WRITE ') + path.trim() + ' ]\n';
+    var scan = agentWriteBlocks(raw);
+    var source = scan.source;
+    var text = '';
+    var at = 0;
+    scan.blocks.forEach(function (block) {
+      text += source.slice(at, block.start);
+      if (block.closed) text += '\n[ ' + (done ? 'WROTE ' : 'WRITE ') + block.path.trim() + ' ]\n';
+      else text += '\n[ WRITING ' + block.path.trim() + ' ... ]\n';
+      at = block.end;
     });
-    text = text.replace(/```write:([^\n`]*)\n[\s\S]*$/g, function (match, path) {
-      return '\n[ WRITING ' + path.trim() + ' ... ]\n';
-    });
+    text += source.slice(at);
     text = text.replace(/^[ \t]*fetch:(https?:\/\/[^\s`]+)[ \t]*$/gm, '[ FETCH $1 ]');
     return text.trim();
   }
@@ -3176,16 +3262,15 @@ Everything is in RAM. Nothing survives the tab.
 
   /* ---------- agent writes ---------- */
   function applyAgentWrites(text) {
-    var regex = /```write:([^\n`]+)\n([\s\S]*?)```/g;
-    var source = normalizeAgentFences(text);
+    var scan = agentWriteBlocks(text);
     var applied = [];
-    var match;
-    while ((match = regex.exec(String(source))) !== null) {
-      var path = normalizePath(match[1]);
-      if (!isValidPath(path)) continue;
-      vfs[path] = match[2];
+    scan.blocks.forEach(function (block) {
+      if (!block.closed) return;
+      var path = normalizePath(block.path);
+      if (!isValidPath(path)) return;
+      vfs[path] = block.body;
       if (applied.indexOf(path) === -1) applied.push(path);
-    }
+    });
     if (applied.length) {
       updateMeta();
       renderTree();
@@ -3897,11 +3982,15 @@ Everything is in RAM. Nothing survives the tab.
     updateChatState();
     setStatus('STREAMING RESPONSE...', 'warn');
     var pumpQueued = false;
+    var finished = false;
     function pumpUi() {
-      if (pumpQueued) return;
+      if (pumpQueued || finished) return;
       pumpQueued = true;
       requestAnimationFrame(function () {
         pumpQueued = false;
+        // A frame queued during the last chunk can run after the reply is done. Do not let it
+        // paint the streaming text over the final text.
+        if (finished) return;
         node.body.textContent = displayAgentText(assistant.content, false);
         scrollChat();
       });
@@ -3911,6 +4000,7 @@ Everything is in RAM. Nothing survives the tab.
     var request = runStream(streamFn, apiMessages, function (delta) { assistant.content += delta; pumpUi(); }, streamAbort.signal, function () { return assistant.content; });
 
     request.then(function () {
+      finished = true;
       var finalText = assistant.content;
       var fetches = (config.webFetch && round < 2) ? extractFetches(finalText).filter(function (url) { return !fetchedThisTurn[url]; }) : [];
       if (fetches.length) {
@@ -3957,6 +4047,7 @@ Everything is in RAM. Nothing survives the tab.
       }
       scrollChat();
     }).catch(function (error) {
+      finished = true;
       if (error && error.name === 'AbortError') {
         if (assistant.content) {
           assistant.content += '\n\n[STREAM STOPPED]';

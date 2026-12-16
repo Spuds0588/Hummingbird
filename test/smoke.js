@@ -8,6 +8,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
@@ -195,7 +196,11 @@ check('hero tagline promises no trace', /leave no trace/i.test(h1));
 const hero = (page.match(/<section class="hero wrap"[\s\S]*?<\/section>/) || [''])[0];
 check('hero has no small label tags', !/class="eyebrow"|class="proof"|class="hint"|<figcaption|<kbd|class="num"/.test(hero));
 check('hero holds one paragraph only', (hero.match(/<p\b/g) || []).length === 1);
-check('hero calls it a very small agentic ide', /very small agentic ide/i.test(hero));
+check('hero calls it the world\'s smallest agentic ide', /the world's smallest agentic ide/i.test(hero));
+check('page sets a mobile viewport meta', page.includes('<meta name="viewport" content="width=device-width, initial-scale=1">'));
+const cssRule = function (name) { return (home.match(new RegExp('\\.' + name + ' \\{([^}]*)\\}')) || [])[1] || ''; };
+check('wrap has side padding', /padding:\s*0 22px/.test(cssRule('wrap')) || /padding-left:\s*22px/.test(cssRule('wrap')));
+check('top bar and hero keep the wrap side padding', cssRule('bar-in').length > 0 && cssRule('hero').length > 0 && !/\bpadding\s*:/.test(cssRule('bar-in')) && !/\bpadding\s*:/.test(cssRule('hero')));
 
 /* ---------- contrast ---------- */
 check('page body text is at least 7:1 on the background', contrast(home, 'ink-soft', 'bg') >= 7, contrast(home, 'ink-soft', 'bg').toFixed(2) + ':1');
@@ -212,6 +217,7 @@ const parts = [
   ['mention popover', 'function updateMentions'],
   ['mention expansion', 'function expandMentions'],
   ['agent write parser', 'function applyAgentWrites'],
+  ['write block scanner', 'function agentWriteBlocks'],
   ['OpenRouter stream', 'function streamOpenRouter'],
   ['Ollama stream', 'function streamOllama'],
   ['bundle engine', 'function bundleProject'],
@@ -400,21 +406,22 @@ check('no app.html exists to open as a page', !fs.existsSync(path.join(ROOT, 'sr
 check('the payload is not linked from the page', !/src\/app\.txt/.test(page));
   check('page config keeps the app source unpublished', /exclude:/.test(read('_config.yml')) && /\n\s*- src\b/.test(read('_config.yml')));
   check('bookmarklet is a javascript: url', bookmarklet.startsWith('javascript:'));
-  const payloadMatch = bookmarklet.match(/var h=u\("([A-Za-z0-9+/=]+)"\)/);
+  const payloadMatch = bookmarklet.match(/atob\("([A-Za-z0-9+/=]+)"\),function\(c\)\{return c\.charCodeAt\(0\)\}\);new Response/);
   let inlined = '';
-  try { inlined = Buffer.from(payloadMatch[1], 'base64').toString('utf8'); } catch (error) { inlined = ''; }
-  check('bookmarklet embeds the app source', inlined.includes('var LOGO') && inlined.length > app.length * 0.98, inlined.length + ' of ' + app.length + ' bytes');
-  check('bookmarklet inlines the app', bookmarklet.includes('data:text/html') && bookmarklet.length > app.length / 2);
+  try { inlined = zlib.gunzipSync(Buffer.from(payloadMatch[1], 'base64')).toString('utf8'); } catch (error) { inlined = ''; }
+  check('bookmarklet embeds the app source', inlined === app, inlined.length + ' of ' + app.length + ' bytes');
+  check('bookmarklet inflates the app in the browser', bookmarklet.includes('DecompressionStream') && bookmarklet.includes('"gzip"'));
+  check('bookmarklet inlines the app', bookmarklet.includes('data:text/html') && bookmarklet.includes('encodeURIComponent(h)'));
   check('bookmarklet opens a new tab', bookmarklet.includes('about:blank') && bookmarklet.includes('window.open'));
   check('bookmarklet keeps an in-page fallback', bookmarklet.includes('document.head.innerHTML='));
-  check('bookmarklet is under 400 KiB', Buffer.byteLength(bookmarklet) < 400 * 1024);
-  check('the built page carries the bookmarklet', distPage.includes('href="javascript:(function(){try{var td=new TextDecoder()'));
+  check('bookmarklet is under 80 KiB', Buffer.byteLength(bookmarklet) < 80 * 1024, (Buffer.byteLength(bookmarklet) / 1024).toFixed(1) + ' KiB');
+  check('the built page carries the bookmarklet', distPage.includes('href="javascript:(function(){try{if(!window.DecompressionStream)'));
   check('the bookmarklet holds no backslash', !bookmarklet.includes('\\'));
   let runsAfterUrl = false;
   try { new Function(decodeURIComponent(encodeURI(bookmarklet.slice('javascript:'.length)))); runsAfterUrl = true; } catch (error) { runsAfterUrl = false; }
   check('the bookmarklet parses after the url round trip', runsAfterUrl);
   check('the bookmarklet carries no html escapes', !bookmarklet.includes('&quot;') && !bookmarklet.includes('&amp;'));
-  check('the built page offers the app size', /about [0-9.]+ KiB/.test(distPage));
+  check('the built page offers the bookmarklet size', distPage.includes('about ' + (Buffer.byteLength(bookmarklet) / 1024).toFixed(1) + ' KiB'));
 }
 
 /* ---------- repo files ---------- */

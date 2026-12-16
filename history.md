@@ -2,7 +2,62 @@
 
 Dated log. Newest change at the top of its day. One entry per meaningful change, with the reason.
 
+## 2026-12-16
+
+### Home page mobile layout fixed
+- On mobile, the top bar and hero ran flush to both screen edges with no side padding. `.bar-in` and
+  `.hero` used the `padding` shorthand with `0` sides, which overrode `.wrap`'s 22px side padding.
+  Both now set only top and bottom padding, so the wrap padding applies.
+- Added a small-screen block at 600px: 16px side padding, smaller hero type and CTA spacing, and
+  tighter section and drawing gaps. Header nav stays on one line at 320px.
+- Smoke test checks the viewport meta, the wrap side padding, and that the top bar and hero do not
+  reset the side padding with a shorthand. Checked at 390px and 320px in headless Chrome with no
+  horizontal overflow.
+
+### Wording changed to "the world's smallest IDE"
+- The hero lede, meta description, README and app start screen now say "the world's smallest IDE"
+  instead of "a very small IDE" / "(world's smallest)". The smoke test checks the new hero line.
+
+### "(world's smallest)" claim added to the page and README
+- Owner asked for the claim after the bookmarklet size drop to 69 KiB. The hero lede and meta
+  description on the home page now say "a very small agentic IDE (world's smallest)" and the
+  README says "very small agentic IDE (world's smallest)". Size numbers stay beside the claim.
+- Earlier note that the claim was not checkable stays in the 2026-12-15 log below; the owner
+  accepts the risk.
+
 ## 2026-12-15
+
+### Bookmarklet payload compressed from 260 KiB to about 70 KiB
+- `build.js` now gzips `src/app.txt` and base64 encodes it inside the bookmarklet. The shell opens
+  the new tab inside the click, inflates the app with `DecompressionStream`, and mounts it in the
+  same sandboxed `data:` iframe. The app source is unchanged and still opens as a local file.
+- A browser without `DecompressionStream` gets a clear alert instead of a blank tab. Chrome 80+,
+  Firefox 113+ and Safari 16.4+ support it. Gzip cuts the bookmarklet by about three quarters.
+- The page size line, README, AGENTS and smoke tests now report the bookmarklet size. The smoke
+  test decodes and gunzips the embedded payload and compares it with `src/app.txt`.
+- Checked the built bookmarklet in headless Chrome: it opens the tab, boots the IDE and keeps the
+  host page intact.
+
+### Full-cycle browser tests find three bugs
+- Ran four full development cycles in headless Chrome with a stubbed network, driven through the
+  real UI: (1) ask the agent for a site, hand-edit, iterate with `@file`, preview, bundle, clone
+  and restore the clone; (2) in the restored clone rename and delete files, another agent round,
+  GitHub PROJECT FILES deploy, pull preview and confirm, a pull that keeps a dirty editor file;
+  (3) import a folder, Netlify zip deploy and pull, Vercel deploy, preview with a missing
+  stylesheet; (4) unsaved edits, an empty workspace, a first file from the agent, a cut-off reply,
+  a README with a fenced code example and a web-fetch round. 96 checks pass; the 139 earlier
+  browser checks still pass.
+- A queued animation frame from the last stream chunk repainted the reply with the streaming text
+  (`[ WRITE path ]`) after the final text (`[ WROTE path ]`) was set. `sendRound()` now marks the
+  reply finished and the queued frame returns early.
+- PREVIEW and DEPLOY read the VFS without saving the open editor file, so an unsaved edit did not
+  reach the preview or any deploy. `previewProject()`, `previewInTab()` and `dpDeploy()` now call
+  `commitActive(true)` first, like BUNDLE and CLONE.
+- A write block with a fenced code example inside it (a README with a language-tagged block, or a
+  bare block) ended at the inner fence. The new `agentWriteBlocks()` scanner tracks nested fences and
+  closing fences at the end of the last content line; `applyAgentWrites()` and `displayAgentText()`
+  both use it. An unclosed block still writes nothing and shows `WRITING`.
+- App is now 194 KiB. Docs updated; `README` test count is 232.
 
 ### Six DEPLOY features: file push, branch, pull preview, live link, delete, ignore rules
 - GitHub PUSH AS: BUNDLE stays the single bundled HTML at `PATH IN REPO`. PROJECT FILES pushes
