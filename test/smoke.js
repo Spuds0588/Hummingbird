@@ -236,6 +236,8 @@ const parts = [
 parts.forEach(function (part) {
   check('app has ' + part[0], app.includes(part[1]));
 });
+check('sidebar uses breadcrumbs instead of file action buttons', app.includes('id="tree-crumbs"') && app.includes('function renderCrumbs') && app.includes('function openDir') && !/id="btn-(?:new|upload|rename|delete)"/.test(app) && !app.includes('class="tree-tools"'));
+check('sidebar has a right-click menu for VFS actions', app.includes('id="ctx-menu"') && app.includes('function showContextMenu') && app.includes("addEventListener('contextmenu'") && app.includes("addItem('RENAME'") && app.includes("addItem('DELETE'") && app.includes("addItem('UPLOAD FOLDER'"));
 
 /* ---------- no key in clone payload ---------- */
 const cloneStart = app.indexOf('function buildCloneHtml');
@@ -270,7 +272,7 @@ try {
 }
 /* ---------- providers ---------- */
 
-check('app offers six providers in one dropdown', ['openrouter', 'ollama', 'browser', 'anthropic', 'openai', 'google'].every(function (p) { return app.includes('<option value="' + p + '">'); }) && app.includes('id="cfg-provider"'));
+check('app offers seven providers in one dropdown', ['openrouter', 'ollama', 'browser', 'nano', 'anthropic', 'openai', 'google'].every(function (p) { return new RegExp('<option value="' + p + '"[\\s>]').test(app); }) && app.includes('id="cfg-provider"'));
 check('google streams over sse', app.includes(':streamGenerateContent?alt=sse'));
 check('the app opens the ollama helper page', app.includes("'ollama.html#t='"));
 check('the app listens for helper messages', app.includes("data.token !== ollamaHelper.token"));
@@ -296,6 +298,18 @@ check('the model helper is not the app', !modelHelper.includes('id="boot-screen"
 check('the bookmarklet holds no model library', !app.includes('@huggingface/transformers') && !app.includes('cdn.jsdelivr.net'));
 check('the app names the model helper in config', app.includes('id="cfg-br-model"') && app.includes('id="br-helper"') && app.includes('OPEN MODEL HELPER'));
 check('the page names the on-device model option', /on-device/i.test(page) && /Hugging Face model/i.test(page));
+check('the app detects Google Chrome before offering Nano', app.includes('function isChromeBrowser()') && app.includes("brand === 'Google Chrome'") && /Edg\|OPR/.test(app) && app.includes("nanoOption.disabled = !isChromeBrowser()"));
+check('the app offers Google Nano in the provider list', app.includes('<option value="nano" id="cfg-nano-option">GOOGLE NANO (CHROME)</option>') && app.includes('id="nano-fields"') && app.includes('id="nano-helper"'));
+check('the app opens the Google Nano helper page', app.includes("'nano.html#t='") && app.includes('function streamNano') && app.includes('nano: streamNano') && app.includes('function sendNanoChat'));
+check('Google Nano needs Chrome for send and config', app.includes("if (config.provider === 'nano') return isChromeBrowser();") && app.includes('GOOGLE NANO NEEDS DESKTOP CHROME'));
+const nanoHelper = read('nano.html');
+check('the Google Nano helper page exists', nanoHelper.includes('GOOGLE NANO HELPER') && nanoHelper.includes('postMessage') && nanoHelper.includes('LanguageModel'));
+check('the Google Nano helper checks the built-in model', nanoHelper.includes('availability') && nanoHelper.includes('promptStreaming') && nanoHelper.includes('expectedInputs') && nanoHelper.includes('expectedOutputs'));
+check('the Google Nano helper reports download progress', nanoHelper.includes('downloadprogress') && nanoHelper.includes("type: 'progress'") && nanoHelper.includes('LOAD GEMINI NANO'));
+check('the Google Nano helper streams and can stop', nanoHelper.includes("type: 'chunk'") && nanoHelper.includes("'abort'") && nanoHelper.includes("type: 'done'") && nanoHelper.includes("type: 'error'"));
+check('the Google Nano helper keeps no app storage and loads no outside script', !/localStorage|sessionStorage|indexedDB|document\.cookie|caches\.open|serviceWorker/.test(nanoHelper) && !/<script[^>]+src=/.test(nanoHelper) && !/cdn\.jsdelivr\.net|huggingface\.co/.test(nanoHelper));
+check('the Google Nano helper is not the app', !nanoHelper.includes('id="boot-screen"') && !nanoHelper.includes('id="app"'));
+check('the page names the Google Nano option', /Google Nano/i.test(page) && /Gemini Nano/i.test(page));
 check('the app picks an installed ollama model', app.includes('function pickOllamaModel') && app.includes('OLLAMA HAS NO MODEL'));
 check('a busy model is retried twice', app.includes('RETRY_MAX = 2') && app.includes('function runStream') && app.includes('RETRY '));
 check('the wait honours retry-after and cancels on STOP', app.includes('retry-after') && app.includes('function waitFor') && app.includes("signal.addEventListener('abort', onAbort)"));
@@ -321,7 +335,7 @@ check('ollama stream reads a last line with no newline', app.includes('handleLin
 check('a failed stream keeps the text that already arrived', app.includes('[STREAM FAILED]'));
 check('the app calls only known hosts', (app.match(/https?:\/\/[a-z0-9.:-]+/gi) || []).every(function (url) {
   // example.com is only a sample inside the system prompt, never a call target.
-  return /^https:\/\/(openrouter\.ai|api\.anthropic\.com|api\.openai\.com|generativelanguage\.googleapis\.com|r\.jina\.ai|example\.com|api\.github\.com|github\.com|raw\.githubusercontent\.com|spuds0588\.github\.io|api\.netlify\.com|api\.vercel\.com|app\.netlify\.com|vercel\.com)/.test(url) || /^http:\/\/(127\.0\.0\.1|localhost)/.test(url);
+  return /^https:\/\/(openrouter\.ai|api\.anthropic\.com|api\.openai\.com|generativelanguage\.googleapis\.com|r\.jina\.ai|example\.com|api\.github\.com|github\.com|raw\.githubusercontent\.com|spuds0588\.github\.io|api\.netlify\.com|api\.vercel\.com|app\.netlify\.com|vercel\.com|unpkg\.com|esm\.sh|ajax\.googleapis\.com)/.test(url) || /^http:\/\/(127\.0\.0\.1|localhost)/.test(url);
 }));
 check('the deploy panel offers netlify and vercel', app.includes('id="dp-provider"') && app.includes('<option value="vercel">VERCEL</option>'));
 check('the top bar keeps three actions and a menu', (app.match(/<div class="top-actions">[\s\S]*?<\/div>/) || [''])[0].split('<button').length - 1 === 4 && app.includes('id="btn-menu"'));
@@ -383,9 +397,23 @@ check('package.json points at the live page', JSON.parse(read('package.json')).h
 /* ---------- preview ---------- */
 
 check('app has a preview pane', app.includes('id="preview-pane"') && app.includes('id="btn-preview"'));
-check('preview runs the bundle', /function previewProject[\s\S]{0,400}bundleProject\(\)/.test(app));
+check('preview runs the bundle', /function buildPreview[\s\S]{0,400}bundleProject\(\)/.test(app) && /function previewProject[\s\S]{0,300}buildPreview\(\)/.test(app));
 check('preview frame is sandboxed', /id="preview-frame"[^>]*sandbox="[^"]*allow-scripts/.test(app) && !/id="preview-frame"[^>]*allow-same-origin/.test(app));
 check('preview can open in a tab', app.includes('URL.createObjectURL(new Blob([bundle.html]'));
+
+/* ---------- templates and lazy runtimes ---------- */
+
+const templates = JSON.parse(read('templates.json'));
+check('project templates cover vanilla, react, angularjs and bookmarklet', ['vanilla', 'react', 'angularjs', 'bookmarklet'].every(function (id) { return app.includes('\n    ' + id + ': {'); }) && app.includes('var PROJECT_TEMPLATES') && ['react', 'angularjs', 'bookmarklet'].every(function (id) { return templates[id] && templates[id].files && Object.keys(templates[id].files).length > 0; }));
+check('templates load from the site only when picked', app.includes('templates.json') && app.includes('function loadTemplates') && app.includes('function chooseTemplate') && app.includes('function startTemplate') && !app.includes('HUMMINGBIRD REACT TEMPLATE') && !app.includes('HUMMINGBIRD ANGULARJS TEMPLATE') && !app.includes('HUMMINGBIRD BOOKMARKLET OK'));
+check('template starters are in the menu', ['vanilla', 'react', 'angularjs', 'bookmarklet'].every(function (id) { return app.includes('data-template="' + id + '"'); }) && app.includes("event.target.closest('[data-template]')"));
+check('starting a template replaces the VFS and clears chat', /function startTemplate[\s\S]{0,1600}vfs = \{\}/.test(app) && /function startTemplate[\s\S]{0,1800}chat = \[\]/.test(app));
+check('react template uses jsx and lazy react runtime', templates.react.files['app.jsx'].includes('useState') && templates.react.files['index.html'].includes('type="text/babel"') && app.includes('function reactRuntimeSnippet') && app.includes('https://esm.sh/react@18.3.1') && app.includes('@babel/standalone@7.26.4'));
+check('angularjs template uses ng-app and lazy angularjs runtime', templates.angularjs.files['index.html'].includes('ng-app="hbApp"') && app.includes('function angularjsRuntimeSnippet') && app.includes('angularjs/1.8.3/angular.min.js'));
+check('preview and bundle inject runtimes only for the project kind', app.includes('function projectKind') && /if \(kind === 'react'/.test(app) && /if \(kind === 'angularjs'/.test(app));
+check('the base app holds no framework library body', !app.includes('Babel.transform') && !app.includes('transform-react-jsx'));
+check('bookmarklet builder wraps, encodes and writes install html', app.includes('function encodeBookmarklet') && app.includes('function buildBookmarkletInstall') && app.includes('function doBookmarklet') && app.includes('id="btn-bookmarklet"') && app.includes('void function () {') && app.includes('bookmarkleter rules') && app.includes("vfs['install.html'] = result.html") && app.includes('draggable="true"'));
+check('bookmarklet encoder covers bookmarkleter special characters', app.includes('function encodeBookmarklet') && app.includes("wrapped.replace(/[%<>#@\" &?") && app.includes('encodeURIComponent(ch)'));
 
 /* ---------- github ---------- */
 

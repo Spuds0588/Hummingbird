@@ -4,6 +4,72 @@ Dated log. Newest change at the top of its day. One entry per meaningful change,
 
 ## 2026-12-16
 
+### Home page brand uses a retro system font
+- The HUMMINGBIRD wordmark in the home page top bar now uses a retro terminal system-font stack (IBM VGA / DOS VGA / Fixedsys / Terminal / Lucida Console / Cascadia Mono / Consolas / Courier New) with bold weight and a faint green glow. No external font is loaded. Rebuilt `index.html`; static checks pass.
+
+### Project templates, lazy preview runtimes and bookmarklet builder
+- Added external `templates.json` with React (JSX), AngularJS 1.8.3 and Bookmarklet starters. The menu now has NEW VANILLA, NEW REACT, NEW ANGULARJS and NEW BOOKMARKLET; picking an external template fetches `templates.json` once and installs its files after a confirm. Vanilla stays built in. No template body or framework library is in `src/app.txt`.
+- Added `projectKind()` and lazy runtime injection. React preview/bundle adds an esm.sh import map for react/react-dom plus `@babel/standalone` from unpkg only for React projects; AngularJS adds 1.8.3 from ajax.googleapis.com only for AngularJS projects. Boot loads no template fetch and no runtime script; the base bookmarklet carries neither library.
+- Added the bookmarklet builder (`encodeBookmarklet`, `buildBookmarkletInstall`, `doBookmarklet`). It wraps `bookmarklet.js` in `void function () {...}();`, percent-encodes `% < > # @ " space & ? \ CR LF TAB` per bookmarkleter, prefixes `javascript:`, reads the name from `bookmarklet.json`, writes `install.html` to the VFS and downloads it with a draggable link. No library is loaded for this.
+- Removed modern Angular v17+ from the built-in templates after testing: the owner's Angular-In-Browser-Compiler compiles, but its nested sandboxed iframe cannot load the blob URL runner from the opaque-origin preview frame. A top-level helper page is the future bridge. AngularJS covers angular.js.
+- Verified in headed Chromium against the built bookmarklet with CDP request interception for `templates.json`: 24 checks passed. React preview rendered and updated state; AngularJS preview rendered and updated state; bookmarklet preview showed the encoded draggable link, encoder covered bookmarkleter characters, and MENU > BOOKMARKLET wrote and downloaded `install.html`. Boot loaded no external script, no runtime and no `templates.json`.
+- Updated README, AGENTS.md, todo.md, home features/FAQ; 272 static smoke checks pass. Bookmarklet stays under 80 KiB (80.0 KiB, 231.7 KiB raw / 58.8 KiB gzip payload). Recaptured all four shots in `assets/shots/` from the built bookmarklet; `todo-app.png` uses the stubbed Ollama reply as before.
+
+### VFS sidebar breadcrumbs and right-click menu
+- Replaced the `+ FILE`, `↑ DIR`, `REN` and `DEL` sidebar button row with a breadcrumb bar and a
+  right-click menu. The sidebar now browses one folder at a time; clicking a folder opens it and
+  each breadcrumb jumps back to that folder. Opening a file also shows its folder.
+- Right-click on a file opens OPEN, RENAME, DELETE, NEW FILE and UPLOAD FOLDER. Right-click on a
+  folder adds OPEN FOLDER and NEW FILE in that folder. Right-click on empty space adds NEW FILE
+  and UPLOAD FOLDER for the current folder. Rename and delete act on the row that was clicked.
+  Upload from a folder menu imports into that folder. The menu works with the Menu key or
+  Shift+F10 on a row, arrow keys, Enter and Escape, and closes on a click outside.
+- Updated the HELP file text, home feature list, README and AGENTS notes. Added two smoke checks
+  for the breadcrumbs/no-button layout and the context menu: 262 static checks pass. Recaptured
+  all four shots in `assets/shots/` from the built bookmarklet.
+
+### Google Nano provider for Chrome and larger agent tests
+- Owner asked for Google Nano support on Google Chrome only, selected by browser detection, and
+  for larger end-to-end tests of the agent actions on this slow laptop.
+- Added `nano.html`, a top-level HTTPS helper page that uses Chrome's built-in Prompt API
+  (`LanguageModel`). It checks `availability()`, shows a LOAD GEMINI NANO button when the model
+  must download (with `downloadprogress`), reports unsupported/unavailable clearly, creates a
+  session per chat with English input/output expectations and a system prompt, streams deltas,
+  aborts and destroys the session on STOP, and skips the ping watchdog while busy. It uses no
+  storage, cookies, service worker, or outside script. The app cannot call `LanguageModel` from
+  its `data:` iframe, so the helper is the browser bridge, same pattern as `model.html`.
+- App: GOOGLE NANO (CHROME) provider, fields and OPEN GOOGLE NANO HELPER button, `streamNano`,
+  helper wait/ready handling, compact browser system prompt and last-4-message/3000-char trim.
+  `isChromeBrowser()` requires the Google Chrome brand (rejects Edge, Opera, Brave, Vivaldi and
+  Samsung) and falls back to a Chrome UA regex with the same exclusions. On non-Chrome the option is
+  hidden and disabled, and save/restore/clone guards reject `nano`.
+- Real Chrome 159 on this machine: fresh profile reported `downloadable`; clicking LOAD GEMINI NANO
+  downloaded the model and reached GEMINI NANO READY (raw probe: about 162 s, 9216-token window);
+  then the agent wrote `note.txt` in 11.6 s. Existing profile wrote `note.txt` in 14.0 s with live
+  streaming, STOP returned `STREAM STOPPED`, and a follow-up answered OK. Detection test passed:
+  real Chrome true; Firefox, Edge UA and Chromium UA-CH false; Chrome UA-CH true; simulated Firefox
+  hid and disabled the option and a Chrome restore still worked.
+- Larger agent tests against the built bookmarklet:
+  - Google Nano completed all three stages: created `notes.html`, `notes.css`, `notes.js` in 26.3 s
+    with working links and a visible bundle preview; edited `notes.html` to title Notes Board in
+    11.7 s keeping the links; called `fetch:https://example.com` and wrote `fetched.txt` with the
+    page title and first sentence in 21.5 s (page fetch stubbed at r.jina.ai; app flow real).
+  - 1.5B WebGPU alone loaded in 57.1 s and built `notes.html`, `notes.css`, `notes.js` in 96.8 s
+    (first token 13.7 s) with working links and a visible bundle preview. Running it at the same
+    time as Nano hit `VK_ERROR_DEVICE_LOST` on this old integrated GPU, so run one WebGPU model at
+    a time. A full follow-up run stalled in its edit stage for more than 8 minutes and was stopped.
+  - 0.5B WebGPU completed a 46.9 s build but wrote only `index.html`, no edit file after 60.4 s, and
+    fetched the page in 20.9 s without a write block. Qwen3 0.6B CPU produced `write:` prose without
+    fences and placeholders, no build/edit files, and wrote `hello.txt` on the fetch follow-up.
+    These small models did not complete the multi-file/edit/fetch cycle.
+  - Prompt fixes from those runs: require every requested file at its exact user path even when
+    not in FILES, forbid renaming to listed starter files, avoid literal `write:path` wording that
+    small models copied as a filename, and repeat the USER REQUEST in the fetch follow-up. With the
+    fixes Nano wrote the exact requested files and `fetched.txt` instead of reusing starter files.
+- Smoke tests updated for seven providers, Chrome detection, Nano helper behavior and no storage:
+  260 checks pass. README, AGENTS.md, home page copy/FAQ/JSON-LD updated. Recaptured all four
+  shots in `assets/shots/` from the built bookmarklet; `config.png` now shows GOOGLE NANO selected.
+
 ### Headed Chromium tests for the browser model options
 - Ran the built bookmarklet in headed Chromium with real downloads and generation for the three
   browser model choices, then tuned the helper and app from the results.

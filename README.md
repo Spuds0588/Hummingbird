@@ -8,8 +8,8 @@ install steps, screenshots, and FAQ. That page is the product site; the bookmark
 **A whole IDE in one bookmark. Leave no trace when you are done.**
 
 Hummingbird is a full code editor with an AI agent, delivered as one bookmarklet. It is the
-world's smallest agentic IDE: a bookmarklet of about 70 KiB (194 KiB of HTML, 50 KiB gzipped), no
-dependencies.
+world's smallest agentic IDE: a bookmarklet of about 80 KiB (232 KiB of HTML, 59 KiB gzipped), no
+dependencies. Project runtimes and templates are external and load only when a project needs them.
 There is no install, no account, and no server. You drag a bookmark, click it on any page,
 and the whole IDE boots in a new tab. Files live in RAM and the API key lives in RAM.
 Closing the tab is the only cleanup step there is.
@@ -33,7 +33,7 @@ stands on: your work lives in RAM and nowhere else.
 ## Why it is different
 
 - **Nothing to install.** The whole program is one bookmarklet.
-  About 70 KiB in the bookmarks bar, and it works on a page you already have open.
+  About 80 KiB in the bookmarks bar, and it works on a page you already have open.
 - **Nothing to clean up.** No cookies, no browser storage, no service worker, no database,
   no analytics. Close the tab and the files, the chat, and the key are gone.
 - **Nothing to trust with your data.** No host server, no account, no telemetry. The model
@@ -42,14 +42,15 @@ stands on: your work lives in RAM and nowhere else.
 
 ## What it does
 
-- **Volatile file tree.** Create, rename, and delete files with nested paths. Import a folder by
-  picker or drag and drop. Binary files and files over 512 KB are skipped.
+- **Volatile file tree.** Browse folders with breadcrumbs and right-click for new file, upload
+  folder, rename, or delete. Import a folder by picker or drag and drop. Binary files and files
+  over 512 KB are skipped.
 - **Text editor.** Synced line numbers, Tab inserts 4 spaces, Shift+Tab dedents, Ctrl+S saves,
   and the tab shows an unsaved mark until you do.
-- **Six model providers.** OpenRouter, Anthropic, OpenAI, or Google with your own key; a local
-  Ollama; or a Hugging Face model that runs on your device in the browser. With no key set, the
-  app looks for Ollama on `localhost:11434` at boot and uses it when it answers. Replies stream
-  as they are made.
+- **Seven model providers.** OpenRouter, Anthropic, OpenAI, or Google with your own key; a local
+  Ollama; a Hugging Face model that runs on your device in the browser; or Google Nano built into
+  Chrome. With no key set, the app looks for Ollama on `localhost:11434` at boot and uses it when
+  it answers. Replies stream as they are made.
 - **`@` file context.** Type `@` in the prompt, pick a file, and its contents join that request.
 - **Agent writes.** The model answers with fenced `write:path` blocks. Hummingbird parses them
   and updates the files. A fenced example inside a written file, such as a README code block,
@@ -61,14 +62,21 @@ stands on: your work lives in RAM and nowhere else.
   CONFIG can turn the check off.
 - **Theme.** Pick an accent in CONFIG and the text, panels, and lines follow it. Background stays
   near black unless you pick one. Warnings stay amber and errors stay red.
+- **Project templates.** Start a Vanilla JS, React, AngularJS or Bookmarklet project from MENU.
+  Vanilla is built in; React, AngularJS and Bookmarklet templates load from `templates.json`
+  on the site only when picked.
 - **PREVIEW.** Runs the project in a panel inside the editor column, with the same inline bundle
-  that BUNDLE downloads. RELOAD renders again and TAB opens it in a new tab.
+  that BUNDLE downloads. RELOAD renders again and TAB opens it in a new tab. React and AngularJS
+  runtimes load from CDNs only for projects that need them.
+- **Bookmarklet builder.** Write `bookmarklet.js`; MENU > BOOKMARKLET wraps it, URL-encodes it
+  with bookmarkleter's rules, writes `install.html` to the VFS and downloads it. Drag the link on
+  that page to install it or share the HTML file.
 - **DEPLOY.** One panel for GitHub, Netlify and Vercel. Send the project with a token, then pull
   the files back to keep working. The token lives in memory and no server is involved.
 - **CLONE.** Downloads the IDE with your files and chat inside it. Open it later to pick up where
   you stopped. The API key is never included.
-- **A short top bar.** CONFIG, PREVIEW, and MENU. BUNDLE, CLONE, DEPLOY, and HELP sit in the
-  menu, which closes on a pick, Escape, or a click outside it.
+- **A short top bar.** CONFIG, PREVIEW, and MENU. Template starters, BUNDLE, CLONE, DEPLOY,
+  HELP and BOOKMARKLET sit in the menu, which closes on a pick, Escape, or a click outside it.
 
 ## Quick start
 
@@ -131,9 +139,17 @@ Open **CONFIG** in the IDE.
   tokens stream and STOP works. CPU answers are much slower: the first token can take tens of
   seconds. On an older integrated GPU, the first run can also be slow while shaders compile. The library and weights are not part of the bookmarklet. The helper keeps no app
   storage, so keep the window open while you work.
+- **Google Nano (Chrome).** In Google Chrome 148 or later, pick **GOOGLE NANO (CHROME)** and
+  press **OPEN GOOGLE NANO HELPER**. It uses Chrome's built-in Gemini Nano model in a helper
+  window on the Hummingbird site. No key is needed, and nothing is sent to a server. Chrome
+  downloads and manages the model on the device; the first use needs 22 GB free disk, a supported
+  GPU or 16 GB RAM, and an unmetered connection, and it can take minutes. The option appears only
+  when the browser is detected as Google Chrome, not other Chromium browsers. The helper keeps no
+  app storage, so keep the window open while you work.
 
 No server sits in the middle for any of them. The key goes from the tab to the provider. The
-browser model sends nothing to a provider; only the prompt goes to the helper window.
+browser model and Google Nano send nothing to a provider; only the prompt goes to the helper
+window.
 
 ## Deploy or pull
 
@@ -212,7 +228,7 @@ Paths are relative. The app validates them and writes straight into the in-memor
 
 ```bash
 npm run build   # index.html, dist/page, dist/bookmarklet.txt
-npm test        # 249 static checks on the app, the page, and the build output
+npm test        # 262 static checks on the app, the page, and the build output
 ```
 
 The app has zero dependencies. Node is used only for the build and the tests.
@@ -236,6 +252,11 @@ that page back.
 - No binary files, no shell, no packages, no server processes.
 - The bundler inlines relative `<link rel="stylesheet">` and `<script src>` tags. It does not
   resolve ES module imports, images, or fonts.
+- React preview and bundle load React 18, `@babel/standalone` and an import map from esm.sh and
+  unpkg only when a React project runs. AngularJS loads 1.8.3 from ajax.googleapis.com only when
+  an AngularJS project runs. The base bookmarklet carries neither library.
+- Modern Angular (v17+) is not built in yet. Its browser compiler needs blob URLs that the
+  sandboxed preview frame blocks; use AngularJS, or wait for a helper-page bridge.
 - A large workspace or a long chat makes the clone file large.
 - Ollama needs `OLLAMA_ORIGINS="*"` and a running daemon. In Chrome, local Ollama also needs the
   helper window open.
@@ -244,6 +265,8 @@ that page back.
   On a CPU the first token can take tens of seconds, and a large file can take minutes. The first
   run on an older integrated GPU can also be slow while shaders compile. STOP works while it
   streams.
+- Google Nano needs Google Chrome 148 or later on a supported device, and a one-time Chrome
+  model download. The option is shown only in Chrome. The helper window must stay open.
 - The app needs a current browser. It is tested in Chromium.
 
 ## Layout
@@ -257,6 +280,8 @@ that page back.
 | `build.js` | Builds `index.html`, `dist/`, and the bookmarklet. |
 | `ollama.html` | Helper page for local Ollama in Chrome. Static, no app. |
 | `model.html` | Helper page for a Hugging Face model on the device. Loads Transformers.js and the weights at run time; no app. |
+| `nano.html` | Helper page for Google Nano (Chrome's built-in Gemini Nano). Uses the `LanguageModel` API in a secure page; no app. |
+| `templates.json` | External project templates for React, AngularJS and Bookmarklet. Fetched only when a template is picked; not in the bookmarklet. |
 | `test/smoke.js` | Static checks. No dependencies. |
 | `test/openrouter-probe.mjs` | Terminal probe for a real OpenRouter key: free models, status, `Retry-After`. |
 | `assets/logo.svg` | Hummingbird mark. Used by this README, the page header, and the favicon. |

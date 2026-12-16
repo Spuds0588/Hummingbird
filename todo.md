@@ -70,6 +70,15 @@ The public page does not run the app. The bookmarklet is the only way to start t
 - [x] 7.8 Smoke test covers the metadata, the structured data, the logo assets, and the installer.
 - [x] 7.9 README: logo image, live page link, asset map.
 
+## Phase 9 — Project templates, preview and bookmarklet builder
+- [x] 9.1 Move React, AngularJS and Bookmarklet templates to external `templates.json`, fetched only when picked. Vanilla stays built in; no template body in `src/app.txt`.
+- [x] 9.2 Add menu starters for Vanilla JS, React, AngularJS and Bookmarklet; start replaces the VFS and chat after a confirm.
+- [x] 9.3 Detect project kind and inject lazy preview/bundle runtimes: React 18 + Babel via esm.sh/unpkg, AngularJS 1.8.3 via ajax.googleapis.com. Nothing loads on boot.
+- [x] 9.4 Bookmarklet builder: wrap in an IIFE, encode with bookmarkleter URL rules, read `bookmarklet.json` name, write and download `install.html` with a draggable link.
+- [x] 9.5 Browser test against the built bookmarklet: no boot fetch/runtime; React and AngularJS previews render and update state; bookmarklet install page, encoder and download work.
+- [ ] 9.6 Modern Angular (v17+) preview: needs a helper-page bridge because the sandboxed preview frame blocks the compiler's blob URLs.
+- [ ] 9.7 Future research: Python/MicroPython/Pyodide and PyScript work via WASM; C/C++ snippets via Clang WASM; Rust needs a helper/wasm toolchain; Tauri scaffold/export only, no in-browser Rust build; Bun bundling via esbuild-wasm with a runtime helper/export. Revisit memory and sandbox limits before adding.
+
 ## Phase 8 — Sales page, no hosted app
 - [x] 8.1 Split the app from the page: the IDE is `src/app.html`; `home.html` is the page source; `build.js` makes `index.html`.
 - [x] 8.2 Took the boot session out of the hero. The page installs the app and never starts one.
@@ -170,6 +179,44 @@ The public page does not run the app. The bookmarklet is the only way to start t
   The bookmarklet payload was decoded in the test and matches the app source.
 - Not tested: a real OpenRouter account, a real local Ollama model, Safari/Firefox, and a real
   GitHub, Netlify or Vercel token.
+
+## Phase 16 — VFS sidebar breadcrumbs and context menu (built 2026-12-16)
+
+- [x] Removed the sidebar `+ FILE`, `↑ DIR`, `REN` and `DEL` buttons. Added folder breadcrumbs
+      that show the current path, open one folder at a time, and jump back up.
+- [x] Added a right-click menu for VFS actions: OPEN, RENAME and DELETE on files; OPEN FOLDER
+      and NEW FILE on folders; NEW FILE and UPLOAD FOLDER on empty space. Rename and delete act
+      on the clicked row; folder upload lands in the chosen folder. Keyboard support uses the
+      Menu key / Shift+F10, arrow keys, Enter and Escape; outside click closes it.
+- [x] Updated HELP copy, home feature text, README, AGENTS and smoke checks (262 pass). Recaptured
+      all four `assets/shots/` screenshots from the built bookmarklet.
+
+## Phase 15 — Google Nano for Chrome (built 2026-12-16)
+
+- [x] Add `nano.html` helper page using Chrome's Prompt API (`LanguageModel`): availability check,
+      LOAD GEMINI NANO download button with progress, clear unavailable error, per-chat session with
+      expected English input/output, streaming deltas, STOP abort/destroy, ping watchdog skip, no
+      storage or outside script.
+- [x] App: GOOGLE NANO (CHROME) provider option, CONFIG fields/helper button, `streamNano`, helper
+      ready wait, compact prompt and history trim, Chrome-only save/restore/clone guards.
+- [x] Chrome detection via `navigator.userAgentData.brands` and UA fallback; excludes Edge, Opera,
+      Brave, Vivaldi and Samsung; option hidden and disabled on non-Chrome.
+- [x] Real Chrome 159 tests: fresh profile downloaded Nano and wrote `note.txt` in 11.6 s after
+      download (~162 s, 9216-token context); existing profile wrote `note.txt` in 14.0 s, STOP
+      stopped the stream, follow-up answered OK. Detection test passed for Chrome, Firefox, Edge UA,
+      Chrome UA-CH, Edge UA-CH and Chromium UA-CH.
+- [x] Larger agent test: Google Nano created `notes.html`, `notes.css`, `notes.js` (26.3 s, links
+      ok, bundle preview visible), edited `notes.html` keeping links (11.7 s), and fetched
+      `https://example.com` then wrote `fetched.txt` (21.5 s; page fetch stubbed at r.jina.ai).
+      1.5B WebGPU alone loaded in 57.1 s and completed the same three-file build in 96.8 s (links
+      ok, preview visible); a concurrent Nano + 1.5B run hit `VK_ERROR_DEVICE_LOST`, and a full
+      1.5B follow-up stalled in edit for over 8 minutes and was stopped. 0.5B WebGPU and Qwen3
+      0.6B CPU did not complete the multi-file/edit/fetch cycle; prompt fixes for exact paths,
+      avoiding literal `write:path`, and repeating the fetch USER REQUEST made Nano write the exact
+      requested files.
+- [x] Smoke tests cover seven providers, Chrome detection, Nano helper, streaming/abort and no
+      storage: 260 checks pass. README, AGENTS.md, home copy/FAQ/JSON-LD updated. Recaptured all
+      four `assets/shots/` screenshots; `config.png` shows GOOGLE NANO selected.
 
 ## Phase 14 — On-device models (built 2026-12-16)
 

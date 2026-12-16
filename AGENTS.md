@@ -18,8 +18,11 @@ There is no download, no fallback file, and no second delivery path.
 
 1. One app file: `src/app.txt`, the bookmarklet payload. All CSS and JS are inline.
    The extension is `.txt` on purpose: it must never open as a page in a browser.
-   No external assets, fonts, CDNs, frameworks, images, or build step for the app.
-   The app loads no outside file and no outside script. The favicon is an inline SVG data URI.
+   The app boots with no external assets, fonts, CDNs, frameworks, images, or build step, and
+   the base bookmarklet carries no framework library body. The only outside resources are
+   lazy project features: templates from `templates.json` when a template is picked, and preview
+   runtimes injected only when a project kind needs them (React from esm.sh/unpkg, AngularJS from
+   ajax.googleapis.com). They must never load on boot. The favicon is an inline SVG data URI.
    `index.html` is the public page and must never ship the app: no boot screen, no editor,
    no way to run a session there. `build.js` stops if the page holds app markup.
    The app is delivered only inside the bookmarklet. Do not publish it as a page.
@@ -56,6 +59,8 @@ There is no download, no fallback file, and no second delivery path.
 | `version.json` | The released version. The app reads it after boot to spot a newer release. |
 | `ollama.html` | The helper page for local Ollama in Chrome. Static, served by Pages at `/ollama.html`. Waits for one click, calls loopback only, and passes the stream to the app with `postMessage`. Not the app: no boot screen, no editor. |
 | `model.html` | The helper page for an on-device Hugging Face model. Static, served by Pages at `/model.html`. Loads Transformers.js from jsDelivr and the weights from Hugging Face, runs the model, and passes tokens to the app with `postMessage`. Not the app: no boot screen, no editor. |
+| `nano.html` | The helper page for Google Nano, Chrome's built-in Gemini Nano. Static, served by Pages at `/nano.html`. Uses the `LanguageModel` Prompt API in a secure top-level page and passes tokens to the app with `postMessage`. Not the app: no boot screen, no editor. |
+| `templates.json` | External project templates for React, AngularJS and Bookmarklet, served from the site root. `loadTemplates()` fetches it once when a template is picked; the base bookmarklet holds only the Vanilla starter. |
 | `test/smoke.js` | Static checks on the app and the build output. No dependencies. |
 | `todo.md` | Phased task list and status. Update it as work lands. |
 | `history.md` | Dated log of changes and decisions. One entry per meaningful change. |
@@ -63,11 +68,16 @@ There is no download, no fallback file, and no second delivery path.
 ## Architecture notes
 
 - VFS is a flat object: `{ "path/file.ext": "contents" }`, in memory only.
+- Sidebar: `#tree-crumbs` shows the current folder; each crumb jumps up, and the tree lists only
+  that folder's children. Right-click on the tree (or the Menu key / Shift+F10 on a row) opens
+  `#ctx-menu`: OPEN, RENAME and DELETE for a file; OPEN FOLDER for a folder; NEW FILE and UPLOAD
+  FOLDER everywhere. Rename and delete act on the row that was right-clicked, not only the open
+  file. A folder upload from the menu lands in that folder.
 - `activeFile` + `editor` textarea hold the open file. Edits mark the file dirty.
   Save (Ctrl+S) or switching files writes the text back to the VFS.
 - Chat is an array of `{role, content}` plus rendered log nodes. History is memory only.
-- Provider config: `openrouter`, `anthropic`, `openai`, `google`, `ollama`, or `browser`, each with
-  its own key and model in memory. `browser` has no key. Anthropic needs the `anthropic-dangerous-direct-browser-access` header
+- Provider config: `openrouter`, `anthropic`, `openai`, `google`, `ollama`, `browser`, or `nano`,
+  each with its own key and model in memory. `browser` and `nano` have no key. Anthropic needs the `anthropic-dangerous-direct-browser-access` header
   or it refuses a browser call. Google takes the key in the `x-goog-api-key` header, never in the
   URL, and streams SSE from `:streamGenerateContent?alt=sse`. OpenAI, Anthropic, and Google all
   answer CORS (Google echoes the origin, including `null`), so no proxy is needed, and a server in
@@ -131,6 +141,16 @@ There is no download, no fallback file, and no second delivery path.
   pongs while `loading` or `active`, because model load and generation can stall the tab. Qwen3
   runs with `enable_thinking: false`. The browser provider gets a short system prompt and only the
   last 4 messages (capped at 3000 chars) to keep CPU prefill small.
+- Google Nano: Chrome's Prompt API (`LanguageModel`) needs a secure top-level page, so the data:
+  iframe cannot call it. `nano.html` runs on the HTTPS site and passes tokens with postMessage,
+  like the other helpers. The app detects Google Chrome itself with `isChromeBrowser()` (userAgentData
+  brands or a UA fallback that excludes Edge, Opera, Brave, Vivaldi, Samsung and Electron), and
+  hides the `nano` option in other browsers. `LanguageModel.availability()` reports `downloadable`
+  until Chrome downloads the model; the helper's LOAD GEMINI NANO button calls `create()` inside a
+  click so Chrome accepts the download, and the helper streams `promptStreaming()` deltas. Each
+  chat creates a session with `initialPrompts` for the system prompt and history, then destroys it.
+  The helper skips ping timeouts while preparing or answering, and STOP aborts the Prompt API
+  controller. The compact browser prompt and 4-message history trim also apply to `nano`.
 - Chrome 142+ blocks a loopback call and asks for a permission a `data:` iframe can never get.
   `needsOllamaHelper()` spots Chromium 142 and up, and the first send opens `ollama.html` in a
   popup. The helper reads `navigator.permissions` for `loopback-network` and connects on its own
@@ -148,7 +168,10 @@ There is no download, no fallback file, and no second delivery path.
   `WROTE` markers.
 - `previewProject()`, `previewInTab()` and `dpDeploy()` call `commitActive(true)` first, so the
   preview and every deploy send the unsaved editor text, like BUNDLE and CLONE already did.
-- Bundle: read `index.html` from the VFS, inline relative `<link rel=stylesheet>` and `<script src>`.
+- Templates: `PROJECT_TEMPLATES` holds only labels and open paths. Vanilla uses the built-in `TEMPLATES`; React, AngularJS and Bookmarklet come from `templates.json` through `loadTemplates()` and `startTemplate()`. NEVER embed external template bodies or framework libraries in `src/app.txt`; on boot no template fetch and no runtime script occurs.
+- Project kinds: `projectKind()` detects `bookmarklet` (`bookmarklet.js` with no `index.html`), `angularjs` (`ng-app` or `angular.module`), or `react` (`.jsx`/`.tsx` or React imports), else Vanilla. `buildPreview()` / `bundleProject()` inject the React import map + Babel script or the AngularJS script only for that kind. Modern Angular is not built in: its browser compiler creates blob URLs that the sandboxed `about:srcdoc` preview frame blocks; a top-level helper page is the future bridge.
+- Bookmarklet builder: `encodeBookmarklet()` wraps source in `void function () {...}();` and percent-encodes `% < > # @ " space & ? \ CR LF TAB` per bookmarkleter, prefixing `javascript:`. `buildBookmarkletInstall()` reads the name from `bookmarklet.json` (fallback `My Bookmarklet`) and writes a self-contained `install.html` with a draggable link. `doBookmarklet()` writes it to the VFS and downloads it. No library is loaded for this.
+- Bundle: read `index.html` from the VFS, inline relative `<link rel=stylesheet>` and `<script src>`. Bookmarklet projects bundle to `install.html` instead.
 - Glyphs: the app may only use ASCII plus `· — ↑ █ »`. Windows fonts do not carry the quadrant
   blocks and triangles (`▚ ▸ ▾`), so they showed as boxes in the header. The brand mark is the real
   logo: an inline `<symbol id="hb-bird">` with `<use>`, never a font character. `npm test` fails on
@@ -169,7 +192,7 @@ There is no download, no fallback file, and no second delivery path.
   Never go back to an escaped-quote payload. The shell checks `window.DecompressionStream`, opens
   the new tab inside the click, then inflates the app and mounts it in the `data:` iframe. A
   browser without `DecompressionStream` gets a clear alert instead of a blank tab. This cuts the
-  bookmarklet from ~260 KiB to ~70 KiB.
+  bookmarklet from ~260 KiB to ~80 KiB; the smoke test enforces under 80 KiB.
 - Build: `build.js` reads `src/app.txt` and `home.html`. It makes the bookmarklet from the app source,
   fills the placeholders in the page, and writes `index.html` plus `dist/`.
 - Screenshots: capture the built bookmarklet in Chromium, never a mock and never `src/app.txt` opened

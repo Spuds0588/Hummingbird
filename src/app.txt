@@ -207,6 +207,43 @@ kbd { font-family: var(--mono); }
 .menu-hint { color: var(--dimmer); font-size: 8.5px; letter-spacing: .1em; }
 .menu button:hover .menu-hint,
 .menu button:focus-visible .menu-hint { color: #02140a; }
+.ctx-menu {
+  position: fixed;
+  z-index: 250;
+  min-width: 176px;
+  max-width: min(260px, 86vw);
+  padding: 5px;
+  background: var(--panel);
+  border: 1px solid var(--line2);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .55);
+}
+.ctx-head {
+  padding: 4px 9px 4px;
+  color: var(--dimmer);
+  font-size: 8.5px;
+  letter-spacing: .08em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ctx-menu button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 9px;
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: .1em;
+  color: var(--fg);
+}
+.ctx-menu button:hover,
+.ctx-menu button:focus-visible { background: var(--green); color: #02140a; }
+.ctx-menu button.danger { color: var(--red); }
+.ctx-menu button.danger:hover,
+.ctx-menu button.danger:focus-visible { background: var(--red); color: #190303; }
+.ctx-sep { height: 1px; margin: 4px 2px; background: var(--line); }
 
 .workspace {
   display: grid;
@@ -238,8 +275,33 @@ kbd { font-family: var(--mono); }
   color: var(--dim);
 }
 .pane-head .grow { flex: 1; min-width: 0; }
-.tree-tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px 7px 6px; border-bottom: 1px solid var(--line); }
-.tree-tools .btn { padding: 4px 6px; font-size: 9px; letter-spacing: .08em; }
+.tree-crumbs {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  padding: 4px 7px;
+  border-bottom: 1px solid var(--line);
+  background: #040d07;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+.crumb {
+  flex: 0 0 auto;
+  max-width: 112px;
+  padding: 3px 4px;
+  border: 1px solid transparent;
+  color: var(--dim);
+  font-size: 9px;
+  letter-spacing: .08em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crumb:hover, .crumb:focus-visible { color: var(--green); border-color: var(--line2); }
+.crumb.current { color: var(--green); }
+.crumb-sep { flex: 0 0 auto; color: var(--dimmer); font-size: 9px; }
 .file-tree { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 5px 0 26px; }
 .tree-empty { color: var(--dim); font-size: 10px; padding: 10px 12px; line-height: 1.7; }
 .tree-folder, .tree-file {
@@ -706,23 +768,23 @@ kbd { font-family: var(--mono); }
       <button class="btn ghost" id="btn-menu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="app-menu" title="More actions">MENU</button>
     </div>
     <div class="menu" id="app-menu" role="menu" aria-label="More actions" hidden>
+      <button type="button" role="menuitem" data-template="vanilla" title="Start a Vanilla JS project">NEW VANILLA <span class="menu-hint">HTML + CSS + JS</span></button>
+      <button type="button" role="menuitem" data-template="react" title="Start a React project">NEW REACT <span class="menu-hint">REACT 18 + JSX</span></button>
+      <button type="button" role="menuitem" data-template="angularjs" title="Start an AngularJS project">NEW ANGULARJS <span class="menu-hint">ANGULARJS 1.8</span></button>
+      <button type="button" role="menuitem" data-template="bookmarklet" title="Start a bookmarklet project">NEW BOOKMARKLET <span class="menu-hint">JS -> INSTALL HTML</span></button>
       <button type="button" role="menuitem" id="btn-bundle" title="Inline CSS and JS into one downloadable HTML file">BUNDLE <span class="menu-hint">ONE HTML FILE</span></button>
       <button type="button" role="menuitem" id="btn-clone" title="Download a self-restoring copy of this workspace">CLONE <span class="menu-hint">A COPY THAT BOOTS</span></button>
       <button type="button" role="menuitem" id="btn-deploy" title="Push to GitHub, or deploy to Netlify or Vercel">DEPLOY <span class="menu-hint">GITHUB · NETLIFY · VERCEL</span></button>
       <button type="button" role="menuitem" id="btn-help" title="Help">HELP <span class="menu-hint">KEYS AND FORMAT</span></button>
+      <button type="button" role="menuitem" id="btn-bookmarklet" title="Encode bookmarklet.js into an install HTML file">BOOKMARKLET <span class="menu-hint">INSTALL HTML</span></button>
     </div>
   </header>
 
   <main class="workspace">
     <div id="files-backdrop" aria-hidden="true"></div>
     <aside class="sidebar" id="sidebar" aria-label="Virtual file system">
-      <div class="pane-head"><span>VFS</span><span class="grow dim ellipsis">./workspace</span></div>
-      <div class="tree-tools">
-        <button class="btn" id="btn-new" type="button" title="New file">+ FILE</button>
-        <button class="btn" id="btn-upload" type="button" title="Upload a folder">↑ DIR</button>
-        <button class="btn" id="btn-rename" type="button" title="Rename the open file" disabled>REN</button>
-        <button class="btn" id="btn-delete" type="button" title="Delete the open file" disabled>DEL</button>
-      </div>
+      <div class="pane-head"><span>VFS</span><span class="grow dim ellipsis">RIGHT-CLICK FOR OPTIONS</span></div>
+      <nav class="tree-crumbs" id="tree-crumbs" aria-label="Folder path"></nav>
       <div class="file-tree" id="file-tree"></div>
       <div class="pane-foot"><span id="vfs-meta">0 FILES · 0 B</span><span class="dim">RAM ONLY</span></div>
       <div class="drop-hint">DROP A FOLDER OR FILES<br>TO IMPORT INTO THE VFS</div>
@@ -797,6 +859,7 @@ kbd { font-family: var(--mono); }
       <button class="update-line" id="update-line" type="button" hidden></button>
     </span>
   </footer>
+  <div class="ctx-menu" id="ctx-menu" role="menu" aria-label="VFS actions" hidden></div>
 </div>
 
 <div class="overlay" id="dialog" hidden>
@@ -822,6 +885,7 @@ kbd { font-family: var(--mono); }
           <option value="openrouter">OPENROUTER</option>
           <option value="ollama">OLLAMA (LOCAL)</option>
           <option value="browser">BROWSER (ON-DEVICE)</option>
+          <option value="nano" id="cfg-nano-option">GOOGLE NANO (CHROME)</option>
           <option value="anthropic">ANTHROPIC</option>
           <option value="openai">OPENAI</option>
           <option value="google">GOOGLE</option>
@@ -859,6 +923,11 @@ kbd { font-family: var(--mono); }
         <p class="note">Runs a Hugging Face model on this device with Transformers.js. The library comes from jsDelivr and the weights from Hugging Face when the helper window opens. Neither is added to the bookmarklet.</p>
         <button class="btn" id="br-helper" type="button">OPEN MODEL HELPER</button>
         <p class="note">WebGPU is used when the browser has it, else the CPU. The first load downloads the model: about 0.55 GB with WebGPU or 0.64 GB on the CPU for the 0.5B model. It can take minutes. CPU answers are slower but stream live and STOP works. Keep the helper window open while you work. The helper keeps no app storage.</p>
+      </div>
+      <div class="provider-fields" id="nano-fields" hidden>
+        <p class="note">Uses Chrome's built-in Gemini Nano model (Chrome 148 or later). No key is needed, and nothing is sent to a server. Chrome downloads and manages the model on this device. This option appears only in Google Chrome.</p>
+        <button class="btn" id="nano-helper" type="button">OPEN GOOGLE NANO HELPER</button>
+        <p class="note">Chrome needs 22 GB free disk, a supported GPU or 16 GB RAM, and an unmetered connection for the first model download. Keep the helper window open while you work. The helper keeps no app storage.</p>
       </div>
       <div class="provider-fields" id="an-fields" hidden>
         <label class="field">API KEY<input id="cfg-an-key" type="password" spellcheck="false" autocomplete="off" placeholder="sk-ant-..."></label>
@@ -992,7 +1061,7 @@ kbd { font-family: var(--mono); }
       <h3>WHAT IS THIS</h3>
       <p>A serverless, single-file browser IDE and AI coding agent. The whole program is one HTML file. It runs in a <code>data:</code> iframe with a <code>null</code> origin, so the host page cannot see it. There is no server, no account, and no persistence.</p>
       <h3>FILES</h3>
-      <p>Use <span class="kbd">+ FILE</span> to create a path. Folders appear as you type slashes. <span class="kbd">↑ DIR</span> imports a folder; you can also drag one onto the sidebar. Binary and very large files are skipped.</p>
+      <p>Click a folder to open it; the breadcrumbs above the tree show where you are and jump back. Right-click the tree to create a file, upload a folder, rename or delete a file. You can also drag a folder onto the sidebar. Binary and very large files are skipped.</p>
       <h3>EDITOR</h3>
       <ul>
         <li><span class="kbd">TAB</span> inserts 4 spaces. <span class="kbd">SHIFT+TAB</span> dedents.</li>
@@ -1006,10 +1075,12 @@ kbd { font-family: var(--mono); }
         <li>Type <span class="kbd">@</span> in the prompt to attach a file. Its contents are inlined for that request.</li>
         <li>Ask for a change. The agent replies with fenced <code>write:path</code> blocks. The app writes those files into the VFS automatically.</li>
         <li><span class="kbd">CTRL+ENTER</span> sends. <span class="kbd">STOP</span> aborts a stream.</li>
-        <li><span class="kbd">PREVIEW</span> runs the project in a panel, with the same inline bundle that BUNDLE downloads. <span class="kbd">TAB</span> opens it in a new tab.</li>
-        <li><span class="kbd">MENU</span> holds BUNDLE, CLONE, DEPLOY and HELP. It closes on a pick, on <span class="kbd">ESC</span>, or on a click outside.</li>
-        <li><span class="kbd">DEPLOY</span> covers GitHub, Netlify and Vercel: each one sends the project and can pull it back. GitHub pushes the bundle as one HTML file or every file at its path, to a branch you name; Netlify takes a zip of the workspace; Vercel takes the files inline. IGNORE PATTERNS drop paths such as <code>node_modules/**</code> from a deploy.</li>
-        <li><span class="kbd">PULL</span> reads the text files back, skips binaries and files over 512 KB, shows what will change, and writes only after CONFIRM PULL. It never deletes from the workspace. <span class="kbd">DELETE</span> removes a repo, site or project after a confirm. DISCONNECT drops the token from memory; the token link opens the provider page to revoke it for real.</li>
+        <li><span class="kbd">PREVIEW</span> runs the project in a panel, with the same inline bundle that BUNDLE downloads. <span class="kbd">TAB</span> opens it in a new tab. React and AngularJS runtimes load from CDNs only when the project needs them.</li>
+        <li><span class="kbd">MENU</span> holds the template starters, BUNDLE, CLONE, DEPLOY, HELP and BOOKMARKLET.</li>
+        <li><span class="kbd">NEW</span> starts a Vanilla JS, React, AngularJS or Bookmarklet project. A new template replaces the VFS and clears the chat after a confirm. External templates load when picked.</li>
+        <li><span class="kbd">BOOKMARKLET</span> wraps <code>bookmarklet.js</code> in an IIFE, URL-encodes it with the bookmarkleter rules, writes <code>install.html</code> to the VFS and downloads it.</li>
+        <li><span class="kbd">DEPLOY</span> covers GitHub, Netlify and Vercel. GitHub pushes the bundle or every file to a branch; Netlify takes a zip; Vercel takes files inline. IGNORE PATTERNS drop paths such as <code>node_modules/**</code>.</li>
+        <li><span class="kbd">PULL</span> reads text files back, skips binaries and files over 512 KB, shows changes, and writes only after CONFIRM PULL. <span class="kbd">DELETE</span> removes a deploy after a confirm; DISCONNECT drops the token from memory.</li>
       </ul>
       <h3>EXPORT</h3>
       <ul>
@@ -1169,6 +1240,14 @@ Everything is in RAM. Nothing survives the tab.
 `
   };
 
+  var PROJECT_TEMPLATES = {
+    vanilla: { label: 'VANILLA JS', open: 'index.html', files: TEMPLATES },
+    react: { label: 'REACT', open: 'app.jsx' },
+    angularjs: { label: 'ANGULARJS', open: 'app.js' },
+    bookmarklet: { label: 'BOOKMARKLET', open: 'bookmarklet.js' }
+  };
+  var TEMPLATES_URL = 'https://spuds0588.github.io/Hummingbird/templates.json';
+  var templatesCache = null;
   var vfs = {};
   var activeFile = null;
   var dirty = false;
@@ -1178,7 +1257,8 @@ Everything is in RAM. Nothing survives the tab.
   var booting = false;
   var autoBootTimer = null;
   var restoredSession = false;
-  var collapsed = new Set();
+  var browseDir = '';
+  var uploadDir = '';
   var toastTimer = null;
   var mentionState = { open: false, items: [], index: 0, start: 0 };
   var fetchedThisTurn = {};
@@ -1206,7 +1286,7 @@ Everything is in RAM. Nothing survives the tab.
   };
   var DEFAULT_ACCENT = '#3dff8a';
   var DEFAULT_BG = '#050807';
-  var PROVIDER_FIELDS = { openrouter: 'or-fields', ollama: 'ol-fields', browser: 'br-fields', anthropic: 'an-fields', openai: 'oa-fields', google: 'go-fields' };
+  var PROVIDER_FIELDS = { openrouter: 'or-fields', ollama: 'ol-fields', browser: 'br-fields', nano: 'nano-fields', anthropic: 'an-fields', openai: 'oa-fields', google: 'go-fields' };
 
   function byId(id) { return document.getElementById(id); }
   function has(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
@@ -1220,6 +1300,11 @@ Everything is in RAM. Nothing survives the tab.
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   }
   function escapeRe(text) { return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function escapeHtml(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
 
   function normalizePath(path) {
     return String(path == null ? '' : path)
@@ -1264,6 +1349,68 @@ Everything is in RAM. Nothing survives the tab.
   function seedVFS() {
     Object.keys(TEMPLATES).forEach(function (path) { vfs[path] = TEMPLATES[path]; });
   }
+  function loadTemplates() {
+    if (templatesCache) return Promise.resolve(templatesCache);
+    return fetch(TEMPLATES_URL, { cache: 'no-store' }).then(function (response) {
+      if (!response.ok) throw new Error('TEMPLATE FETCH ' + response.status);
+      return response.json();
+    }).then(function (data) {
+      if (!data || typeof data !== 'object') throw new Error('BAD TEMPLATE FILE');
+      templatesCache = data;
+      return data;
+    });
+  }
+  function chooseTemplate(id) {
+    var meta = PROJECT_TEMPLATES[id];
+    if (!meta) return;
+    var ready = meta.files ? Promise.resolve(meta) : loadTemplates().then(function (all) {
+      if (!all[id] || !all[id].files) throw new Error('TEMPLATE NOT FOUND: ' + id);
+      return all[id];
+    });
+    ready.then(function (tpl) {
+      var label = tpl.label || meta.label;
+      return openDialog({
+        title: 'START ' + label,
+        message: 'Replace the current VFS and chat with the ' + label + ' template? Nothing is saved.',
+        okText: 'START',
+        danger: true
+      }).then(function (ok) {
+        if (ok) startTemplate(id, tpl);
+      });
+    }).catch(function (error) {
+      setStatus('TEMPLATE FAILED', 'err');
+      toast('TEMPLATE FAILED\n' + readError(error), 'err');
+    });
+  }
+  function startTemplate(id, loaded) {
+    var meta = PROJECT_TEMPLATES[id];
+    if (!meta) return;
+    var tpl = loaded || meta;
+    if (!tpl.files) {
+      loadTemplates().then(function (all) {
+        if (!all[id] || !all[id].files) throw new Error('TEMPLATE NOT FOUND: ' + id);
+        startTemplate(id, all[id]);
+      }).catch(function (error) {
+        setStatus('TEMPLATE FAILED', 'err');
+        toast('TEMPLATE FAILED\n' + readError(error), 'err');
+      });
+      return;
+    }
+    commitActive(true);
+    vfs = {};
+    Object.keys(tpl.files).forEach(function (path) { vfs[path] = tpl.files[path]; });
+    chat = [];
+    activeFile = null;
+    dirty = false;
+    browseDir = '';
+    closePreview();
+    renderChat();
+    var open = tpl.open || meta.open;
+    openFile(open && has(vfs, open) ? open : Object.keys(vfs).sort()[0]);
+    setStatus('TEMPLATE · ' + (tpl.label || meta.label), 'ok');
+    toast('TEMPLATE READY · ' + (tpl.label || meta.label) + '\n' + Object.keys(vfs).length + ' files in RAM', 'ok');
+  }
+
   function starterFor(path) {
     if (/\.html?$/i.test(path)) {
       return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>NEW PAGE</title>\n</head>\n<body>\n  <h1>NEW PAGE</h1>\n</body>\n</html>\n';
@@ -1276,59 +1423,99 @@ Everything is in RAM. Nothing survives the tab.
   }
 
   /* ---------- tree ---------- */
+  function parentDir(path) {
+    var at = String(path).lastIndexOf('/');
+    return at < 0 ? '' : String(path).slice(0, at);
+  }
+  function dirExists(dir) {
+    if (!dir) return true;
+    var prefix = dir + '/';
+    return Object.keys(vfs).some(function (path) { return path.indexOf(prefix) === 0; });
+  }
+  function pruneBrowseDir() {
+    while (browseDir && !dirExists(browseDir)) browseDir = parentDir(browseDir);
+  }
+  function renderCrumbs() {
+    var host = byId('tree-crumbs');
+    host.textContent = '';
+    var parts = browseDir ? browseDir.split('/') : [];
+    function addCrumb(label, dir, current) {
+      if (host.children.length) {
+        var sep = document.createElement('span');
+        sep.className = 'crumb-sep';
+        sep.textContent = '/';
+        host.appendChild(sep);
+      }
+      var crumb = document.createElement('button');
+      crumb.type = 'button';
+      crumb.className = 'crumb' + (current ? ' current' : '');
+      crumb.dataset.crumb = dir;
+      crumb.textContent = label;
+      crumb.title = dir || 'workspace';
+      if (current) crumb.setAttribute('aria-current', 'location');
+      host.appendChild(crumb);
+    }
+    addCrumb('WORKSPACE', '', !parts.length);
+    var acc = '';
+    parts.forEach(function (part, index) {
+      acc = acc ? acc + '/' + part : part;
+      addCrumb(part, acc, index === parts.length - 1);
+    });
+    if (host.scrollWidth > host.clientWidth) host.scrollLeft = host.scrollWidth;
+  }
   function renderTree() {
+    pruneBrowseDir();
+    renderCrumbs();
     var host = byId('file-tree');
     host.textContent = '';
     var paths = Object.keys(vfs).sort();
     if (!paths.length) {
       var empty = document.createElement('p');
       empty.className = 'tree-empty';
-      empty.textContent = 'NO FILES. PRESS + FILE.';
+      empty.textContent = 'NO FILES. RIGHT-CLICK TO CREATE ONE.';
       host.appendChild(empty);
       return;
     }
-    var root = { dirs: new Map(), files: [] };
+    var prefix = browseDir ? browseDir + '/' : '';
+    var dirs = new Set();
+    var files = [];
     paths.forEach(function (path) {
-      var parts = path.split('/');
-      var node = root;
-      for (var i = 0; i < parts.length - 1; i++) {
-        if (!node.dirs.has(parts[i])) node.dirs.set(parts[i], { dirs: new Map(), files: [] });
-        node = node.dirs.get(parts[i]);
-      }
-      node.files.push({ name: parts[parts.length - 1], path: path });
+      if (prefix && path.indexOf(prefix) !== 0) return;
+      var rest = prefix ? path.slice(prefix.length) : path;
+      if (!rest) return;
+      var slash = rest.indexOf('/');
+      if (slash < 0) files.push({ name: rest, path: path });
+      else dirs.add(rest.slice(0, slash));
     });
-    renderNode(root, host, '', 0);
-    var active = host.querySelector('.tree-file.active');
-    if (active && typeof active.scrollIntoView === 'function') active.scrollIntoView({ block: 'nearest' });
-  }
-  function renderNode(node, host, prefix, depth) {
-    var dirs = Array.from(node.dirs.entries()).sort(function (a, b) { return a[0].localeCompare(b[0]); });
-    var files = node.files.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
-    dirs.forEach(function (entry) {
-      var name = entry[0];
-      var full = prefix ? prefix + '/' + name : name;
+    if (!dirs.size && !files.length) {
+      var emptyFolder = document.createElement('p');
+      emptyFolder.className = 'tree-empty';
+      emptyFolder.textContent = 'EMPTY FOLDER. RIGHT-CLICK TO ADD A FILE.';
+      host.appendChild(emptyFolder);
+      return;
+    }
+    Array.from(dirs).sort().forEach(function (name) {
+      var full = prefix + name;
       var row = document.createElement('button');
       row.type = 'button';
       row.className = 'tree-folder';
       row.dataset.dir = full;
-      row.style.paddingLeft = (8 + depth * 12) + 'px';
+      row.title = full + '/';
       var glyph = document.createElement('span');
       glyph.className = 'glyph';
-      glyph.textContent = collapsed.has(full) ? '>' : '-';
+      glyph.textContent = '>';
       var label = document.createElement('span');
       label.textContent = name + '/';
       row.appendChild(glyph);
       row.appendChild(label);
       host.appendChild(row);
-      if (!collapsed.has(full)) renderNode(entry[1], host, full, depth + 1);
     });
-    files.forEach(function (file) {
+    files.sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (file) {
       var row = document.createElement('button');
       row.type = 'button';
       row.className = 'tree-file' + (file.path === activeFile ? ' active' : '');
       row.dataset.file = file.path;
       row.title = file.path;
-      row.style.paddingLeft = (8 + depth * 12) + 'px';
       var glyph = document.createElement('span');
       glyph.className = 'glyph';
       glyph.textContent = '·';
@@ -1345,6 +1532,14 @@ Everything is in RAM. Nothing survives the tab.
       }
       host.appendChild(row);
     });
+    var active = host.querySelector('.tree-file.active');
+    if (active && typeof active.scrollIntoView === 'function') active.scrollIntoView({ block: 'nearest' });
+  }
+  function openDir(dir) {
+    var next = normalizePath(dir || '');
+    browseDir = dirExists(next) ? next : '';
+    closeContextMenu();
+    renderTree();
   }
 
   function updateMeta() {
@@ -1376,9 +1571,7 @@ Everything is in RAM. Nothing survives the tab.
     }
     activeFile = path;
     dirty = false;
-    collapsed.forEach(function (dir) {
-      if (path.indexOf(dir + '/') === 0) collapsed.delete(dir);
-    });
+    browseDir = parentDir(path);
     var editor = byId('editor');
     editor.disabled = false;
     editor.value = vfs[path];
@@ -1430,8 +1623,6 @@ Everything is in RAM. Nothing survives the tab.
     tab.textContent = hasFile ? activeFile : 'NO FILE';
     tab.classList.toggle('dirty', hasFile && dirty);
     save.disabled = !hasFile || !dirty;
-    byId('btn-rename').disabled = !hasFile;
-    byId('btn-delete').disabled = !hasFile;
     if (!hasFile) {
       state.textContent = '—';
       state.className = 'tab-meta';
@@ -1582,9 +1773,11 @@ Everything is in RAM. Nothing survives the tab.
     return stem + '-' + n + ext;
   }
 
-  function createFile() {
+  function createFile(dir) {
     commitActive(true);
-    var initial = uniquePath('untitled.js');
+    var targetDir = normalizePath(dir == null ? browseDir : dir);
+    if (targetDir && !dirExists(targetDir)) targetDir = '';
+    var initial = uniquePath((targetDir ? targetDir + '/' : '') + 'untitled.js');
     openDialog({
       title: 'NEW FILE',
       message: 'Relative path. Folders appear as you add slashes.',
@@ -1604,10 +1797,10 @@ Everything is in RAM. Nothing survives the tab.
     });
   }
 
-  function renameFile() {
-    if (activeFile === null) { toast('NO FILE SELECTED', 'warn'); return; }
+  function renameFile(target) {
+    var from = typeof target === 'string' && has(vfs, target) ? target : activeFile;
+    if (from === null) { toast('NO FILE SELECTED', 'warn'); return; }
     commitActive(true);
-    var from = activeFile;
     openDialog({
       title: 'RENAME FILE',
       message: 'Relative path. Folders appear as you add slashes.',
@@ -1622,39 +1815,105 @@ Everything is in RAM. Nothing survives the tab.
       if (has(vfs, path)) { toast('FILE EXISTS: ' + path, 'err'); return; }
       vfs[path] = vfs[from];
       delete vfs[from];
-      activeFile = path;
-      dirty = false;
+      if (activeFile === from) {
+        activeFile = path;
+        dirty = false;
+        browseDir = parentDir(path);
+        updateTab();
+      }
       renderTree();
-      updateTab();
       updateMeta();
       setStatus('RENAMED ' + from + ' -> ' + path, 'ok');
     });
   }
 
-  function deleteFile() {
-    if (activeFile === null) { toast('NO FILE SELECTED', 'warn'); return; }
-    var target = activeFile;
+  function deleteFile(target) {
+    var from = typeof target === 'string' && has(vfs, target) ? target : activeFile;
+    if (from === null) { toast('NO FILE SELECTED', 'warn'); return; }
     openDialog({
       title: 'DELETE FILE',
-      message: 'Delete "' + target + '"? This cannot be undone. A clone is the only backup.',
+      message: 'Delete "' + from + '"? This cannot be undone. A clone is the only backup.',
       okText: 'DELETE',
       danger: true
     }).then(function (ok) {
       if (!ok) return;
-      delete vfs[target];
-      activeFile = null;
-      dirty = false;
-      byId('editor').value = '';
-      updateGutter();
-      updatePos();
-      updateTab();
-      renderTree();
+      var wasActive = activeFile === from;
+      var parent = parentDir(from);
+      delete vfs[from];
+      if (wasActive) {
+        activeFile = null;
+        dirty = false;
+        byId('editor').value = '';
+        updateGutter();
+        updatePos();
+        updateTab();
+        var all = Object.keys(vfs).sort();
+        var next = all.filter(function (path) { return parentDir(path) === parent; })[0] || all[0];
+        if (next) openFile(next);
+        else openFile(null);
+      } else {
+        renderTree();
+      }
       updateMeta();
-      var next = Object.keys(vfs).sort()[0];
-      if (next) openFile(next);
-      else openFile(null);
-      setStatus('DELETED ' + target, 'warn');
+      setStatus('DELETED ' + from, 'warn');
     });
+  }
+
+  function closeContextMenu() {
+    var menu = byId('ctx-menu');
+    if (menu) { menu.hidden = true; menu.textContent = ''; }
+  }
+
+  function showContextMenu(type, target, x, y) {
+    var menu = byId('ctx-menu');
+    menu.textContent = '';
+    var dir = type === 'file' ? parentDir(target) : (type === 'folder' ? target : browseDir);
+    var heading = type === 'file' ? 'FILE · ' + target : (type === 'folder' ? 'DIR · ' + target + '/' : 'DIR · ' + (browseDir ? browseDir + '/' : 'workspace/'));
+    var head = document.createElement('div');
+    head.className = 'ctx-head';
+    head.textContent = heading;
+    menu.appendChild(head);
+    function addSeparator() {
+      var sep = document.createElement('div');
+      sep.className = 'ctx-sep';
+      menu.appendChild(sep);
+    }
+    function addItem(label, action, danger) {
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.setAttribute('role', 'menuitem');
+      item.textContent = label;
+      if (danger) item.className = 'danger';
+      item.addEventListener('click', function (event) {
+        event.stopPropagation();
+        closeContextMenu();
+        action();
+      });
+      menu.appendChild(item);
+    }
+    if (type === 'file') {
+      addItem('OPEN', function () { openFile(target); document.body.classList.remove('files-open'); });
+      addItem('RENAME', function () { renameFile(target); });
+      addItem('DELETE', function () { deleteFile(target); }, true);
+      addSeparator();
+      addItem('NEW FILE', function () { createFile(dir); });
+      addItem('UPLOAD FOLDER', function () { startFolderUpload(dir); });
+    } else if (type === 'folder') {
+      addItem('OPEN FOLDER', function () { openDir(target); });
+      addSeparator();
+      addItem('NEW FILE', function () { createFile(target); });
+      addItem('UPLOAD FOLDER', function () { startFolderUpload(target); });
+    } else {
+      addItem('NEW FILE', function () { createFile(dir); });
+      addItem('UPLOAD FOLDER', function () { startFolderUpload(dir); });
+    }
+    menu.hidden = false;
+    var left = Math.max(6, Math.min(x, window.innerWidth - menu.offsetWidth - 6));
+    var top = Math.max(6, Math.min(y, window.innerHeight - menu.offsetHeight - 6));
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    var first = menu.querySelector('button');
+    if (first) first.focus();
   }
 
   function shouldSkipPath(path) {
@@ -1706,8 +1965,16 @@ Everything is in RAM. Nothing survives the tab.
     });
   }
 
+  function startFolderUpload(dir) {
+    var target = normalizePath(dir || '');
+    uploadDir = dirExists(target) ? target : '';
+    byId('file-input').click();
+  }
+
   function handleFolderInput(fileList) {
     var files = Array.prototype.slice.call(fileList || []);
+    var baseDir = uploadDir;
+    uploadDir = '';
     if (!files.length) return;
     var entries = [];
     var chain = Promise.resolve();
@@ -1716,8 +1983,9 @@ Everything is in RAM. Nothing survives the tab.
         if (file.size > FILE_LIMIT) return;
         var relative = (file.webkitRelativePath || file.name).replace(/\\/g, '/');
         var root = relative.indexOf('/') > 0 ? relative.split('/')[0] : '';
-        var path = root ? relative.slice(root.length + 1) : relative;
-        if (!path || shouldSkipPath(path)) return;
+        var relPath = root ? relative.slice(root.length + 1) : relative;
+        if (!relPath || shouldSkipPath(relPath)) return;
+        var path = normalizePath((baseDir ? baseDir + '/' : '') + relPath);
         return file.text().then(function (text) {
           entries.push({ path: path, text: text });
         });
@@ -1963,12 +2231,28 @@ Everything is in RAM. Nothing survives the tab.
   }
 
   /* ---------- provider config ---------- */
+  // Google Nano is a Google Chrome feature. Detect Google Chrome itself, not every Chromium browser.
+  function isChromeBrowser() {
+    var data = navigator.userAgentData;
+    if (data && data.brands && data.brands.length) {
+      var chrome = false;
+      for (var i = 0; i < data.brands.length; i++) {
+        var brand = String((data.brands[i] && data.brands[i].brand) || '');
+        if (brand === 'Google Chrome') chrome = true;
+        if (/Edge|Opera|Brave|Vivaldi|Samsung/i.test(brand)) return false;
+      }
+      return chrome;
+    }
+    var ua = String(navigator.userAgent || '');
+    return /Chrome\//.test(ua) && !/(Edg|OPR|OPiOS|Brave|Vivaldi|YaBrowser|SamsungBrowser|Electron)\//.test(ua);
+  }
   function configured() {
     if (config.provider === 'openrouter') return !!(config.apiKey && config.orModel);
     if (config.provider === 'anthropic') return !!(config.anthropicKey && config.anthropicModel);
     if (config.provider === 'openai') return !!(config.openaiKey && config.openaiModel);
     if (config.provider === 'google') return !!(config.googleKey && config.googleModel);
     if (config.provider === 'browser') return !!config.browserModel;
+    if (config.provider === 'nano') return isChromeBrowser();
     return !!(config.ollamaEndpoint && config.ollamaModel);
   }
   // The bookmarklet can find a local Ollama by itself. It only asks loopback addresses, and only
@@ -2017,6 +2301,9 @@ Everything is in RAM. Nothing survives the tab.
     } else if (config.provider === 'browser') {
       label.textContent = 'BROWSER / ' + String(config.browserModel || 'NO MODEL').split('/').pop() +
         (browserHelper && browserHelper.win && !browserHelper.win.closed ? ' / HELPER' : '');
+    } else if (config.provider === 'nano') {
+      label.textContent = 'GOOGLE NANO / GEMINI NANO' + (isChromeBrowser() ? '' : ' / NEEDS CHROME') +
+        (nanoHelper && nanoHelper.win && !nanoHelper.win.closed ? ' / HELPER' : '');
     } else {
       label.textContent = 'OLLAMA / ' + (config.ollamaModel || 'NO MODEL') + (helperActive() ? ' / HELPER' : '');
     }
@@ -2051,7 +2338,13 @@ Everything is in RAM. Nothing survives the tab.
     byId('cfg-auto-ollama').checked = !!config.autoOllama;
     byId('cfg-updates').checked = !!config.updateCheck;
     byId('cfg-web').checked = !!config.webFetch;
-    setDraftProvider(config.provider);
+    var nanoOption = byId('cfg-nano-option');
+    if (nanoOption) {
+      nanoOption.hidden = !isChromeBrowser();
+      nanoOption.disabled = !isChromeBrowser();
+    }
+    if (config.provider === 'nano' && !isChromeBrowser()) setDraftProvider('openrouter');
+    else setDraftProvider(config.provider);
     byId('config-modal').hidden = false;
     setTimeout(function () {
       var first = {
@@ -2060,7 +2353,8 @@ Everything is in RAM. Nothing survives the tab.
         openai: config.openaiKey ? 'cfg-oa-model' : 'cfg-oa-key',
         google: config.googleKey ? 'cfg-go-model' : 'cfg-go-key',
         ollama: 'cfg-ol-model',
-        browser: 'cfg-br-model'
+        browser: 'cfg-br-model',
+        nano: 'nano-helper'
       }[config.provider];
       if (first && byId(first)) byId(first).focus();
     }, 0);
@@ -2069,7 +2363,7 @@ Everything is in RAM. Nothing survives the tab.
     var endpoint = byId('cfg-ol-endpoint').value.trim() || 'http://localhost:11434';
     if (!/^https?:\/\//i.test(endpoint)) endpoint = 'http://' + endpoint;
     endpoint = endpoint.replace(/\/+$/, '');
-    config.provider = configDraftProvider;
+    config.provider = configDraftProvider === 'nano' && !isChromeBrowser() ? 'openrouter' : configDraftProvider;
     config.apiKey = byId('cfg-or-key').value.trim();
     config.orModel = byId('cfg-or-model').value.trim() || 'openrouter/auto';
     config.ollamaEndpoint = endpoint;
@@ -2138,26 +2432,66 @@ Everything is in RAM. Nothing survives the tab.
   /* ---------- preview ---------- */
   // The preview runs the same bundle that BUNDLE downloads, in a sandboxed frame with an opaque
   // origin. It cannot touch the IDE, and it sends no request unless the project asks for one.
+  // Framework runtimes are external and load only when the project kind needs them.
+  var REACT_RUNTIME = {
+    react: 'https://esm.sh/react@18.3.1',
+    reactDom: 'https://esm.sh/react-dom@18.3.1',
+    reactDomClient: 'https://esm.sh/react-dom@18.3.1/client',
+    babel: 'https://unpkg.com/@babel/standalone@7.26.4/babel.min.js'
+  };
+  var ANGULARJS_RUNTIME = 'https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js';
+
+  function projectKind() {
+    if (has(vfs, 'bookmarklet.js') && !has(vfs, 'index.html')) return 'bookmarklet';
+    var paths = Object.keys(vfs);
+    var react = paths.some(function (path) { return /\.(jsx|tsx)$/i.test(path); }) ||
+      (has(vfs, 'package.json') && /"react"\s*:/.test(vfs['package.json'])) ||
+      (has(vfs, 'index.html') && /type\s*=\s*["']text\/babel["']/i.test(vfs['index.html'])) ||
+      paths.some(function (path) { return /\.(js|jsx|ts|tsx)$/i.test(path) && /(?:from\s+|require\(\s*|import\s+)['"]react(?:\/[^'"]*)?['"]/.test(vfs[path]); });
+    if (react) return 'react';
+    if (paths.some(function (path) { return /\bng-app\s*=/.test(vfs[path]) || /angular\.module\s*\(/.test(vfs[path]); })) return 'angularjs';
+    return 'vanilla';
+  }
+  function injectHead(html, snippet) {
+    if (/<\/head>/i.test(html)) return html.replace(/<\/head>/i, snippet + '\n</head>');
+    return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (tag) { return tag + '\n' + snippet; }) : snippet + '\n' + html;
+  }
+  function reactRuntimeSnippet() {
+    return '<script type="importmap">{"imports":{"react":"' + REACT_RUNTIME.react + '","react-dom":"' + REACT_RUNTIME.reactDom + '","react-dom/client":"' + REACT_RUNTIME.reactDomClient + '"}}<\/script>\n<script src="' + REACT_RUNTIME.babel + '"><\/script>';
+  }
+  function angularjsRuntimeSnippet() {
+    return '<script src="' + ANGULARJS_RUNTIME + '"><\/script>';
+  }
+  function buildPreview() {
+    var kind = projectKind();
+    if (kind === 'bookmarklet') return { html: buildBookmarkletInstall().html, inlined: [], skipped: [], kind: kind };
+    var bundle = bundleProject();
+    bundle.kind = kind;
+    return bundle;
+  }
   function previewProject() {
     commitActive(true);
     var note = byId('preview-note');
     var frame = byId('preview-frame');
     var bundle;
     try {
-      bundle = bundleProject();
+      bundle = buildPreview();
     } catch (error) {
       byId('preview-pane').hidden = false;
       frame.srcdoc = '';
       note.textContent = 'CANNOT RUN · ' + error.message;
-      setStatus('PREVIEW NEEDS AN index.html', 'warn');
+      setStatus('PREVIEW FAILED', 'warn');
       return;
     }
     byId('preview-pane').hidden = false;
-    note.textContent = bundle.inlined.length
+    if (bundle.kind === 'react') note.textContent = 'REACT · RUNTIME LOADS ON PREVIEW';
+    else if (bundle.kind === 'angularjs') note.textContent = 'ANGULARJS · RUNTIME LOADS ON PREVIEW';
+    else if (bundle.kind === 'bookmarklet') note.textContent = 'BOOKMARKLET · DRAG TO INSTALL';
+    else note.textContent = bundle.inlined.length
       ? bundle.inlined.length + ' FILE' + (bundle.inlined.length === 1 ? '' : 'S') + ' INLINED' + (bundle.skipped.length ? ' · ' + bundle.skipped.length + ' MISSING' : '')
       : 'NOTHING TO INLINE';
     frame.srcdoc = bundle.html;
-    setStatus('PREVIEW · index.html', 'ok');
+    setStatus('PREVIEW · ' + (bundle.kind === 'bookmarklet' ? 'install.html' : 'index.html'), 'ok');
   }
   function closePreview() {
     byId('preview-pane').hidden = true;
@@ -2167,7 +2501,7 @@ Everything is in RAM. Nothing survives the tab.
     commitActive(true);
     var bundle;
     try {
-      bundle = bundleProject();
+      bundle = buildPreview();
     } catch (error) {
       toast('PREVIEW ERROR\n' + error.message, 'err');
       return;
@@ -3375,16 +3709,16 @@ Everything is in RAM. Nothing survives the tab.
   /* ---------- inference ---------- */
   function systemPrompt() {
     var paths = Object.keys(vfs).sort();
-    // Local browser models are slow at long prompts. Keep the same write:path rules in about a third
-    // of the words, and list only a short slice of the file tree.
-    if (config.provider === 'browser') {
+    // Local browser models and Chrome Nano do better with short prompts. Keep the same write:path
+    // rules in about a third of the words, and list only a short slice of the file tree.
+    if (config.provider === 'browser' || config.provider === 'nano') {
       var browserPaths = paths.slice(0, 60);
       return 'You are HUMMINGBIRD, a coding agent in an in-memory browser IDE.\n' +
-        'Put every file you create or change in one block: three backticks, then write:path, then a newline, then the complete file, then three backticks. Nothing outside blocks is applied.\n' +
+        'Every file you create or change goes in one block: three backticks, then write: followed by the file name, then a newline, then the complete file, then three backticks. Nothing outside blocks is applied.\n' +
         'Example reply:\n```write:hello.txt\nHello\n```\n' +
-        'One block per file. Use the real relative path. Never use html, css, js, or markdown fences. Write complete static HTML, CSS, and JavaScript files with no TODO placeholders. Never include secrets.\n' +
+        'Write every file the user asks for, one block per file. Create every file the user names at the exact path they give, even if it is not in FILES. Never rename it or substitute another path from FILES. The header after the backticks is always write: plus the real file name from the user, never html, css, js, markdown, or index:. Write complete static HTML, CSS, and JavaScript files with no TODO placeholders. Never include secrets.\n' +
         'FILES (' + paths.length + '): ' + (browserPaths.length ? browserPaths.join(', ') : '(none)') + (paths.length > browserPaths.length ? ', ...' : '') + '\n' +
-        (config.webFetch ? 'TOOL: To read a page, put one line fetch:https://example.com in your reply. At most 2.\n' : '') +
+        (config.webFetch ? 'TOOL: To read a page, put one line fetch:https://example.com in your reply. At most 2. After the page text arrives, write the file the user asked for in a block that starts with write: and the file name.\n' : '') +
         'Open file: ' + (activeFile || '(none)');
     }
     return 'You are HUMMINGBIRD, a coding agent inside a single-file, ephemeral browser IDE.\n' +
@@ -3440,7 +3774,7 @@ Everything is in RAM. Nothing survives the tab.
 
   function buildApiMessages() {
     var messages = [{ role: 'system', content: systemPrompt() }];
-    var isBrowser = config.provider === 'browser';
+    var isBrowser = config.provider === 'browser' || config.provider === 'nano';
     // Every old message costs prefill time on a local model. Keep two turns and cap long files.
     (isBrowser ? chat.slice(-4) : chat.slice(-24)).forEach(function (message) {
       if (message.role !== 'user' && message.role !== 'assistant') return;
@@ -4023,6 +4357,124 @@ Everything is in RAM. Nothing survives the tab.
     return waitForBrowserReady(signal).then(function () { return sendBrowserChat(messages, onDelta, signal); });
   }
 
+  var nanoHelper = { win: null, token: '', seq: 0, ready: false, supported: true, availability: '', waiting: {} };
+
+  // Chrome's Gemini Nano is built in, but the Prompt API needs a secure top-level page. The data:
+  // iframe cannot call it, so a normal page on the site opens the model in a helper window and
+  // passes tokens back with postMessage. Chrome downloads and manages the model itself.
+  function openNanoHelper() {
+    if (!isChromeBrowser()) {
+      toast('GOOGLE NANO NEEDS CHROME\nOpen Hummingbird in desktop Google Chrome 148 or later.', 'warn');
+      addChatNote('GOOGLE NANO NEEDS DESKTOP CHROME');
+      return;
+    }
+    if (nanoHelper.win && !nanoHelper.win.closed) {
+      try { nanoHelper.win.focus(); } catch (error) {}
+      addChatNote('THE GOOGLE NANO HELPER WINDOW IS ALREADY OPEN');
+      return;
+    }
+    var token = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    var win = window.open(LIVE_URL + 'nano.html#t=' + token, 'hb-nano-helper', 'width=520,height=680');
+    if (!win) {
+      toast('POPUP BLOCKED\nAllow popups for this page, then press OPEN GOOGLE NANO HELPER again.', 'warn');
+      return;
+    }
+    nanoHelper.win = win;
+    nanoHelper.token = token;
+    nanoHelper.ready = false;
+    nanoHelper.supported = true;
+    nanoHelper.availability = '';
+    config.provider = 'nano';
+    updateProviderLabel();
+    addChatNote('GOOGLE NANO HELPER OPENED · CHROME LOADS GEMINI NANO ON THIS DEVICE · KEEP THE WINDOW OPEN');
+    setStatus('GOOGLE NANO HELPER · STARTING', 'warn');
+  }
+
+  function waitForNanoReady(signal) {
+    return new Promise(function (resolve, reject) {
+      var started = Date.now();
+      var timer = setInterval(function () {
+        if (nanoHelper.ready && nanoHelper.win && !nanoHelper.win.closed) { done(); resolve(); return; }
+        if (!nanoHelper.win || nanoHelper.win.closed) {
+          done();
+          reject(new Error('THE GOOGLE NANO HELPER WINDOW CLOSED. Send again to reopen it.'));
+          return;
+        }
+        if (Date.now() - started > 60000) {
+          done();
+          reject(new Error('THE GOOGLE NANO HELPER DID NOT START. Check that you are in Chrome, then press OPEN GOOGLE NANO HELPER in CONFIG.'));
+        }
+      }, 250);
+      function done() {
+        clearInterval(timer);
+        if (signal) signal.removeEventListener('abort', onAbort);
+      }
+      function onAbort() {
+        done();
+        var error = new Error('Aborted');
+        error.name = 'AbortError';
+        reject(error);
+      }
+      if (signal) {
+        if (signal.aborted) { onAbort(); return; }
+        signal.addEventListener('abort', onAbort);
+      }
+    });
+  }
+
+  function sendNanoChat(messages, onDelta, signal) {
+    return new Promise(function (resolve, reject) {
+      var win = nanoHelper.win;
+      if (!win || win.closed) {
+        reject(new Error('THE GOOGLE NANO HELPER WINDOW CLOSED. Send again to reopen it.'));
+        return;
+      }
+      var id = 'n' + (++nanoHelper.seq);
+      var settled = false;
+      var watch = setInterval(function () {
+        if (win.closed) finish(reject, new Error('THE GOOGLE NANO HELPER WINDOW CLOSED.'));
+      }, 1000);
+      function finish(fn, value) {
+        if (settled) return;
+        settled = true;
+        clearInterval(watch);
+        delete nanoHelper.waiting[id];
+        fn(value);
+      }
+      nanoHelper.waiting[id] = {
+        onDelta: onDelta,
+        resolve: function () { finish(resolve); },
+        reject: function (error) { finish(reject, error); }
+      };
+      function abort() {
+        if (settled) return;
+        try { win.postMessage({ hb: 1, token: nanoHelper.token, type: 'abort', id: id }, '*'); } catch (error) {}
+        var error = new Error('Aborted');
+        error.name = 'AbortError';
+        finish(reject, error);
+      }
+      if (signal) {
+        if (signal.aborted) { abort(); return; }
+        signal.addEventListener('abort', abort);
+      }
+      win.postMessage({ hb: 1, token: nanoHelper.token, type: 'chat', id: id, messages: messages }, '*');
+    });
+  }
+
+  function streamNano(messages, onDelta, signal) {
+    if (!isChromeBrowser()) {
+      return Promise.reject(new Error('GOOGLE NANO NEEDS DESKTOP CHROME. Open Hummingbird in Google Chrome 148 or later.'));
+    }
+    var wasOpen = !!(nanoHelper.win && !nanoHelper.win.closed);
+    if (!wasOpen) openNanoHelper();
+    if (!nanoHelper.win) {
+      return Promise.reject(new Error('THE GOOGLE NANO HELPER WINDOW WAS BLOCKED. Allow popups for this page, then send again.'));
+    }
+    if (nanoHelper.ready) return sendNanoChat(messages, onDelta, signal);
+    if (wasOpen) addChatNote('WAITING FOR THE GOOGLE NANO HELPER · SEND AGAIN IF IT DOES NOT START');
+    return waitForNanoReady(signal).then(function () { return sendNanoChat(messages, onDelta, signal); });
+  }
+
   function readError(error) {
     if (!error) return 'UNKNOWN ERROR';
     var message = error.message || String(error);
@@ -4062,7 +4514,7 @@ Everything is in RAM. Nothing survives the tab.
     var text = input.value.trim();
     if (!text) { toast('TYPE A MESSAGE FIRST', 'warn'); return; }
     if (!configured()) {
-              toast('CONFIG REQUIRED\nAdd a provider key, choose Ollama, or pick a browser model.', 'warn');
+              toast('CONFIG REQUIRED\nAdd a provider key, choose Ollama, pick a browser model, or use Google Nano in Chrome.', 'warn');
       openConfig();
       return;
     }
@@ -4148,7 +4600,7 @@ Everything is in RAM. Nothing survives the tab.
         scrollChat();
       });
     }
-    var streams = { ollama: streamOllama, browser: streamBrowser, anthropic: streamAnthropic, openai: streamOpenAI, google: streamGoogle };
+    var streams = { ollama: streamOllama, browser: streamBrowser, nano: streamNano, anthropic: streamAnthropic, openai: streamOpenAI, google: streamGoogle };
     var streamFn = streams[config.provider] || streamOpenRouter;
     var request = runStream(streamFn, apiMessages, function (delta) { assistant.content += delta; pumpUi(); }, streamAbort.signal, function () { return assistant.content; });
 
@@ -4161,6 +4613,10 @@ Everything is in RAM. Nothing survives the tab.
         setStatus('FETCHING ' + fetches.length + ' PAGE' + (fetches.length === 1 ? '' : 'S') + '...', 'warn');
         chainBusy = true;
         addChatNote('FETCH ' + fetches.join('  ·  '));
+        var fetchTask = '';
+        for (var fi = chat.length - 1; fi >= 0; fi--) {
+          if (chat[fi].role === 'user') { fetchTask = String(chat[fi].content || '').trim().slice(0, 600); break; }
+        }
         fetchPages(fetches).then(function (pages) {
           pages.forEach(function (page) {
             if (page.error) {
@@ -4172,7 +4628,8 @@ Everything is in RAM. Nothing survives the tab.
               chat.push({
                 role: 'user',
                 content: 'PAGE TEXT FROM ' + page.url + '\n\n' + page.text +
-                  '\n\n---\nNow finish the task. Put every file in a write:path block. Do not fetch this page again.'
+                  '\n\n---\nUSER REQUEST: ' + fetchTask +
+                  '\nNow finish the user request. Put every file in its own block that starts with three backticks and write: plus the file name. Use the exact file name from the user request. Do not fetch this page again.'
               });
             }
           });
@@ -4271,7 +4728,8 @@ Everything is in RAM. Nothing survives the tab.
   }
 
   function bundleProject() {
-    if (!has(vfs, 'index.html')) throw new Error('No index.html in the VFS root. Add one first.');
+    var kind = projectKind();
+    if (!has(vfs, 'index.html')) throw new Error(has(vfs, 'bookmarklet.js') ? 'No index.html in the VFS root. Use MENU > BOOKMARKLET for bookmarklet.js.' : 'No index.html in the VFS root. Add one first.');
     var html = vfs['index.html'];
     var inlined = [];
     var skipped = [];
@@ -4300,7 +4758,9 @@ Everything is in RAM. Nothing survives the tab.
         .replace(/\s+crossorigin(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/i, '');
       return '<script' + clean + '>\n' + String(vfs[path]).replace(/<\/script/gi, '<\\/script') + '\n<\/script>';
     });
-    return { html: html, inlined: inlined, skipped: skipped };
+    if (kind === 'react' && !/babel\.min\.js/i.test(html)) html = injectHead(html, reactRuntimeSnippet());
+    if (kind === 'angularjs' && !/angular(?:\.min)?\.js/i.test(html)) html = injectHead(html, angularjsRuntimeSnippet());
+    return { html: html, inlined: inlined, skipped: skipped, kind: kind };
   }
 
   function doBundle() {
@@ -4312,6 +4772,52 @@ Everything is in RAM. Nothing survives the tab.
       toast('BUNDLE READY · ' + fmtBytes(size) + '\n' + result.inlined.length + ' file(s) inlined' + (result.skipped.length ? '\nSkipped: ' + result.skipped.join(', ') : ''), 'ok');
     } catch (error) {
       setStatus('BUNDLE FAILED', 'err');
+      toast(error.message, 'err');
+    }
+  }
+
+  /* ---------- bookmarklet builder ---------- */
+  // Port of bookmarkleter's URL encoding rules: wrap in an IIFE, then percent-encode the
+  // characters a browser rewrites in a javascript: URL. No library is loaded for this.
+  function bookmarkletName() {
+    if (has(vfs, 'bookmarklet.json')) {
+      try {
+        var meta = JSON.parse(vfs['bookmarklet.json']);
+        if (meta && typeof meta.name === 'string' && meta.name.trim()) return meta.name.trim().slice(0, 80);
+      } catch (error) {}
+    }
+    return 'My Bookmarklet';
+  }
+  function encodeBookmarklet(code) {
+    var wrapped = 'void function () {\n' + String(code).replace(/\s+$/, '') + '\n}();';
+    return 'javascript:' + wrapped.replace(/[%<>#@" &?\\\r\n\t]/g, function (ch) { return encodeURIComponent(ch); });
+  }
+  function buildBookmarkletInstall() {
+    if (!has(vfs, 'bookmarklet.js')) throw new Error('No bookmarklet.js in the VFS root. Add one first.');
+    var name = bookmarkletName();
+    var url = encodeBookmarklet(vfs['bookmarklet.js']);
+    var safe = escapeHtml(name);
+    var html = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + safe + ' // INSTALL</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#041009;color:#9dffb8;font:15px/1.65 "Courier New",monospace}.term{width:min(640px,100%);border:1px solid #1d5c35;padding:28px;background:#06140c}h1{margin:0 0 16px;font-size:clamp(28px,8vw,52px);color:#3dff8a}.install{display:inline-block;padding:10px 16px;border:1px solid #3dff8a;background:#0a2415;color:#9dffb8;text-decoration:none;cursor:grab}</style></head><body><main class="term"><h1>' + safe + '</h1><p>Drag this button to your bookmarks bar.</p><p><a class="install" href="' + url + '" draggable="true">' + safe + '</a></p></main></body></html>';
+    return { name: name, url: url, html: html };
+  }
+  function doBookmarklet() {
+    commitActive(true);
+    try {
+      var result = buildBookmarkletInstall();
+      vfs['install.html'] = result.html;
+      if (activeFile === 'install.html') {
+        byId('editor').value = result.html;
+        dirty = false;
+        updateGutter();
+        updateTab();
+      }
+      updateMeta();
+      renderTree();
+      var size = downloadFile('install.html', result.html, 'text/html;charset=utf-8');
+      setStatus('BOOKMARKLET · INSTALL HTML ' + fmtBytes(size), 'ok');
+      toast('BOOKMARKLET READY\ninstall.html written to the VFS and downloaded.\n' + result.name + ' · ' + result.url.length + ' chars', 'ok');
+    } catch (error) {
+      setStatus('BOOKMARKLET FAILED', 'err');
       toast(error.message, 'err');
     }
   }
@@ -4380,7 +4886,9 @@ Everything is in RAM. Nothing survives the tab.
       return message && (message.role === 'user' || message.role === 'assistant') && typeof message.content === 'string';
     }).slice(-200) : [];
     var incoming = payload.config || {};
-    if (['ollama', 'browser', 'openrouter', 'anthropic', 'openai', 'google'].indexOf(incoming.provider) !== -1) config.provider = incoming.provider;
+    if (['ollama', 'browser', 'nano', 'openrouter', 'anthropic', 'openai', 'google'].indexOf(incoming.provider) !== -1) {
+      if (incoming.provider !== 'nano' || isChromeBrowser()) config.provider = incoming.provider;
+    }
     if (typeof incoming.orModel === 'string') config.orModel = incoming.orModel;
     if (typeof incoming.ollamaModel === 'string') config.ollamaModel = incoming.ollamaModel;
     if (typeof incoming.browserModel === 'string') config.browserModel = incoming.browserModel;
@@ -4486,6 +4994,7 @@ Everything is in RAM. Nothing survives the tab.
         return;
       }
       if (event.key === 'Escape') {
+        if (!byId('ctx-menu').hidden) { closeContextMenu(); return; }
         if (!byId('mention-menu').hidden) { closeMentions(); return; }
         if (!byId('app-menu').hidden) { closeMenu(); return; }
         if (!byId('deploy-modal').hidden) { dpClose(); return; }
@@ -4519,9 +5028,10 @@ Everything is in RAM. Nothing survives the tab.
     byId('cfg-save').addEventListener('click', saveConfig);
     byId('ol-helper').addEventListener('click', openOllamaHelper);
     byId('br-helper').addEventListener('click', openBrowserHelper);
+    byId('nano-helper').addEventListener('click', openNanoHelper);
     // A reload or a closed tab would leave a helper window behind with a token nobody holds.
     window.addEventListener('pagehide', function () {
-      [ollamaHelper, browserHelper].forEach(function (helper) {
+      [ollamaHelper, browserHelper, nanoHelper].forEach(function (helper) {
         if (!helper.win || helper.win.closed) return;
         try { helper.win.postMessage({ hb: 1, token: helper.token, type: 'bye' }, '*'); } catch (error) {}
         try { helper.win.close(); } catch (error) {}
@@ -4563,6 +5073,50 @@ Everything is in RAM. Nothing survives the tab.
         if (data.type === 'chunk') job.onDelta(data.text);
         else if (data.type === 'done') job.resolve();
         else if (data.type === 'error') job.reject(new Error(data.message || 'The model helper reported an error.'));
+        return;
+      }
+      if (event.source === nanoHelper.win && data.token === nanoHelper.token) {
+        if (data.type === 'ready') {
+          nanoHelper.ready = true;
+          nanoHelper.supported = data.supported !== false;
+          nanoHelper.availability = data.availability || '';
+          if (!nanoHelper.supported) {
+            addChatNote('GOOGLE NANO NOT AVAILABLE · USE DESKTOP CHROME 148 OR LATER');
+            setStatus('GOOGLE NANO NOT AVAILABLE', 'warn');
+          } else if (data.availability && data.availability !== 'available') {
+            addChatNote('GOOGLE NANO HELPER READY · ' + String(data.availability).toUpperCase() + ' · PRESS LOAD GEMINI NANO IN THE HELPER WINDOW IF IT ASKS');
+            setStatus('GOOGLE NANO HELPER · READY', 'warn');
+          } else {
+            addChatNote('GOOGLE NANO HELPER READY · GEMINI NANO ON THIS DEVICE');
+            setStatus('GOOGLE NANO HELPER · READY', 'warn');
+          }
+          return;
+        }
+        if (data.type === 'progress') {
+          var nanoPercent = Math.round(Number(data.progress) || 0);
+          setStatus(nanoPercent >= 100 ? 'GEMINI NANO STARTING...' : 'GEMINI NANO DOWNLOAD ' + nanoPercent + '%', 'warn');
+          return;
+        }
+        if (data.type === 'loaded') {
+          addChatNote('GEMINI NANO READY · CHROME BUILT-IN MODEL');
+          setStatus('GEMINI NANO READY', 'ok');
+          toast('GEMINI NANO READY\nCHROME BUILT-IN MODEL', 'ok');
+          return;
+        }
+        if (data.type === 'ping') {
+          try { nanoHelper.win.postMessage({ hb: 1, token: nanoHelper.token, type: 'pong', n: data.n }, '*'); } catch (error) {}
+          return;
+        }
+        if (data.type === 'loaderror') {
+          addChatNote('GEMINI NANO LOAD FAILED · ' + (data.message || 'UNKNOWN ERROR'));
+          setStatus('GEMINI NANO LOAD FAILED', 'err');
+          return;
+        }
+        var nanoJob = nanoHelper.waiting[data.id];
+        if (!nanoJob) return;
+        if (data.type === 'chunk') nanoJob.onDelta(data.text);
+        else if (data.type === 'done') nanoJob.resolve();
+        else if (data.type === 'error') nanoJob.reject(new Error(data.message || 'The Google Nano helper reported an error.'));
         return;
       }
       if (data.token !== ollamaHelper.token) return;
@@ -4608,14 +5162,15 @@ Everything is in RAM. Nothing survives the tab.
       toast('KEY CLEARED', 'warn');
     });
 
-    byId('btn-new').addEventListener('click', createFile);
-    byId('btn-rename').addEventListener('click', renameFile);
-    byId('btn-delete').addEventListener('click', deleteFile);
-    byId('btn-upload').addEventListener('click', function () { byId('file-input').click(); });
     byId('file-input').addEventListener('change', function (event) { handleFolderInput(event.target.files); });
     byId('btn-save').addEventListener('click', function () { commitActive(false); });
+    byId('app-menu').addEventListener('click', function (event) {
+      var card = event.target.closest('[data-template]');
+      if (card) chooseTemplate(card.dataset.template);
+    });
     byId('btn-bundle').addEventListener('click', doBundle);
     byId('btn-clone').addEventListener('click', doClone);
+    byId('btn-bookmarklet').addEventListener('click', doBookmarklet);
     byId('btn-files').addEventListener('click', function () { document.body.classList.toggle('files-open'); });
     byId('files-backdrop').addEventListener('click', function () { document.body.classList.remove('files-open'); });
 
@@ -4623,12 +5178,43 @@ Everything is in RAM. Nothing survives the tab.
       var file = event.target.closest('[data-file]');
       if (file) { openFile(file.dataset.file); document.body.classList.remove('files-open'); return; }
       var dir = event.target.closest('[data-dir]');
-      if (dir) {
-        if (collapsed.has(dir.dataset.dir)) collapsed.delete(dir.dataset.dir);
-        else collapsed.add(dir.dataset.dir);
-        renderTree();
-      }
+      if (dir) openDir(dir.dataset.dir);
     });
+    byId('tree-crumbs').addEventListener('click', function (event) {
+      var crumb = event.target.closest('[data-crumb]');
+      if (crumb) openDir(crumb.dataset.crumb);
+    });
+    byId('sidebar').addEventListener('contextmenu', function (event) {
+      if (event.target.closest('#file-input')) return;
+      event.preventDefault();
+      var file = event.target.closest('[data-file]');
+      var dir = event.target.closest('[data-dir]');
+      if (file) showContextMenu('file', file.dataset.file, event.clientX, event.clientY);
+      else if (dir) showContextMenu('folder', dir.dataset.dir, event.clientX, event.clientY);
+      else showContextMenu('empty', '', event.clientX, event.clientY);
+    });
+    byId('sidebar').addEventListener('keydown', function (event) {
+      if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+      var row = event.target.closest('[data-file],[data-dir]');
+      if (!row) return;
+      event.preventDefault();
+      var rect = row.getBoundingClientRect();
+      if (row.dataset.file) showContextMenu('file', row.dataset.file, rect.left + 18, rect.bottom);
+      else showContextMenu('folder', row.dataset.dir, rect.left + 18, rect.bottom);
+    });
+    byId('ctx-menu').addEventListener('keydown', function (event) {
+      var items = Array.prototype.slice.call(byId('ctx-menu').querySelectorAll('button'));
+      if (!items.length) return;
+      var at = items.indexOf(document.activeElement);
+      if (event.key === 'ArrowDown') { event.preventDefault(); items[(at + 1) % items.length].focus(); }
+      else if (event.key === 'ArrowUp') { event.preventDefault(); items[(at - 1 + items.length) % items.length].focus(); }
+      else if (event.key === 'Home') { event.preventDefault(); items[0].focus(); }
+      else if (event.key === 'End') { event.preventDefault(); items[items.length - 1].focus(); }
+    });
+    document.addEventListener('pointerdown', function (event) {
+      if (!byId('ctx-menu').hidden && !event.target.closest('#ctx-menu')) closeContextMenu();
+    });
+    window.addEventListener('resize', closeContextMenu);
 
     var sidebar = byId('sidebar');
     var dragDepth = 0;
@@ -4734,6 +5320,11 @@ Everything is in RAM. Nothing survives the tab.
   /* ---------- init ---------- */
   function init() {
     byId('ascii-logo').textContent = LOGO.join('\n');
+    var nanoOption = byId('cfg-nano-option');
+    if (nanoOption) {
+      nanoOption.hidden = !isChromeBrowser();
+      nanoOption.disabled = !isChromeBrowser();
+    }
     var payload = readRestorePayload();
     if (payload) restoreFromPayload(payload);
     if (!Object.keys(vfs).length) seedVFS();
@@ -4773,9 +5364,14 @@ Everything is in RAM. Nothing survives the tab.
       };
     },
     checkForUpdate: checkForUpdate,
+    isChromeBrowser: isChromeBrowser,
     applyAgentWrites: applyAgentWrites,
     bundleProject: bundleProject,
     buildCloneHtml: buildCloneHtml,
+    projectKind: projectKind,
+    startTemplate: startTemplate,
+    buildBookmarkletInstall: buildBookmarkletInstall,
+    encodeBookmarklet: encodeBookmarklet,
     expandMentions: expandMentions,
     openFile: openFile
   };

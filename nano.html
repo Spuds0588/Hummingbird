@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hummingbird · Google Nano helper</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<style>
+  :root { --green: #3dff8a; --dim: #7fbf95; --line: #1d452e; --bg: #050807; --panel: #0a1c11; --amber: #ffc857; --red: #ff6b6b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: #cdffdc;
+    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 18px;
+  }
+  h1 { margin: 0 0 4px; font-size: 13px; letter-spacing: .18em; color: var(--green); }
+  .sub { margin: 0 0 14px; color: var(--dim); font-size: 11px; letter-spacing: .08em; }
+  p { margin: 0 0 10px; }
+  .state {
+    margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--dim); font-size: 11px; letter-spacing: .12em;
+  }
+  .state.ok { color: var(--green); border-color: #2a6b45; }
+  .state.warn { color: var(--amber); }
+  .state.err { color: var(--red); border-color: #5a2222; }
+  .bar { height: 6px; margin: 0 0 12px; border: 1px solid var(--line); background: var(--panel); }
+  .bar span { display: block; height: 100%; width: 0; background: var(--green); transition: width .2s; }
+  button {
+    display: block; width: 100%; padding: 11px 12px; margin: 0 0 12px;
+    border: 1px solid var(--green); background: var(--green); color: #02140a;
+    font: inherit; font-size: 11px; letter-spacing: .12em; cursor: pointer;
+  }
+  button:disabled { background: transparent; color: var(--dim); border-color: var(--line); cursor: default; }
+  .note { color: var(--dim); font-size: 11px; }
+  .log {
+    margin: 12px 0 0; padding: 8px 10px; max-height: 160px; overflow: auto;
+    border: 1px solid var(--line); background: #030805; color: var(--dim);
+    font-size: 10px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+  }
+  code { color: var(--green); }
+</style>
+</head>
+<body>
+<h1>GOOGLE NANO HELPER</h1>
+<p class="sub">Runs Chrome's built-in Gemini Nano on this device for Hummingbird</p>
+
+<p>This window uses Chrome's built-in AI model, Gemini Nano. No key is needed, and the prompt
+never goes to a server. Chrome downloads and manages the model on this device. The tokens go
+back to Hummingbird.</p>
+
+<p class="state" id="state">CHECKING CHROME NANO...</p>
+<div class="bar"><span id="fill"></span></div>
+
+<button id="load" type="button" disabled>CHECKING...</button>
+
+<p class="note" id="note">Chrome 148 or later is needed. The first use asks Chrome to download
+Gemini Nano; Chrome needs 22 GB free disk, a supported GPU or 16 GB RAM, and an unmetered
+connection. Keep this window open while you work. The helper keeps no app storage.</p>
+
+<pre class="log" id="log"></pre>
+
+<script>
+(function () {
+  'use strict';
+
+  var token = (location.hash.match(/[#&]t=([A-Za-z0-9_-]+)/) || [])[1] || '';
+  var openerWin = window.opener;
+  var LM = window.LanguageModel;
+  var supported = !!(LM && typeof LM.create === 'function' && typeof LM.availability === 'function');
+  var options = {
+    expectedInputs: [{ type: 'text', languages: ['en'] }],
+    expectedOutputs: [{ type: 'text', languages: ['en'] }]
+  };
+  var stateEl = document.getElementById('state');
+  var fillEl = document.getElementById('fill');
+  var noteEl = document.getElementById('note');
+  var logEl = document.getElementById('log');
+  var loadBtn = document.getElementById('load');
+
+  var availability = 'unavailable';
+  var preparing = null;
+  var prepared = null;
+  var active = null;
+  var ponged = false;
+  var lastPercent = -1;
+
+  function post(message) {
+    if (!openerWin || openerWin.closed) return;
+    message.hb = 1;
+    message.token = token;
+    try { openerWin.postMessage(message, '*'); } catch (error) {}
+  }
+
+  function setState(text, kind) {
+    stateEl.textContent = text;
+    stateEl.className = 'state' + (kind ? ' ' + kind : '');
+  }
+
+  function setBar(percent) {
+    fillEl.style.width = Math.max(0, Math.min(100, Number(percent) || 0)) + '%';
+  }
+
+  function logLine(text) {
+    var line = String(text || '');
+    logEl.textContent = (logEl.textContent ? logEl.textContent + '\n' : '') + line;
+    var lines = logEl.textContent.split('\n');
+    if (lines.length > 40) logEl.textContent = lines.slice(-40).join('\n');
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function friendly(error) {
+    var name = (error && error.name) || '';
+    var message = (error && error.message) || String(error || 'UNKNOWN ERROR');
+    if (name === 'NotAllowedError') {
+      return 'CHROME NEEDS A CLICK IN THIS HELPER WINDOW TO DOWNLOAD GEMINI NANO. PRESS LOAD GEMINI NANO, THEN SEND AGAIN.';
+    }
+    if (name === 'QuotaExceededError') {
+      return 'THE PROMPT IS TOO LONG FOR GEMINI NANO. REMOVE A FILE OR CLEAR THE CHAT.';
+    }
+    if (name === 'NotSupportedError') {
+      return 'GEMINI NANO CANNOT HANDLE THAT INPUT.';
+    }
+    if (/unavailable|not available/i.test(message)) {
+      return 'GOOGLE NANO IS NOT AVAILABLE ON THIS DEVICE. Chrome needs supported hardware, 22 GB free disk, and an unmetered connection.';
+    }
+    return message;
+  }
+
+  function monitor() {
+    return function (m) {
+      try {
+        m.addEventListener('downloadprogress', function (event) {
+          var fraction = Math.max(0, Math.min(1, Number(event.loaded) || 0));
+          var percent = Math.round(fraction * 100);
+          if (percent === lastPercent) return;
+          lastPercent = percent;
+          setBar(percent);
+          setState(percent >= 100 ? 'STARTING GEMINI NANO...' : 'DOWNLOADING GEMINI NANO ' + percent + '%', 'warn');
+          post({ type: 'progress', progress: percent });
+        });
+      } catch (error) {}
+    };
+  }
+
+  function prepareModel() {
+    if (!supported) {
+      return Promise.reject(new Error('GOOGLE NANO IS NOT AVAILABLE IN THIS BROWSER. OPEN HUMMINGBIRD IN DESKTOP CHROME 148 OR LATER.'));
+    }
+    if (prepared) return Promise.resolve(prepared);
+    if (preparing) return preparing;
+    lastPercent = -1;
+    setBar(0);
+    setState('CHECKING GEMINI NANO...', 'warn');
+    loadBtn.disabled = true;
+    preparing = LM.create(Object.assign({}, options, { monitor: monitor() })).then(function (session) {
+      prepared = session;
+      setBar(100);
+      setState('GEMINI NANO READY', 'ok');
+      noteEl.textContent = 'Gemini Nano is ready on this device. Keep this window open while you work.';
+      logLine('ready with Chrome built-in Gemini Nano');
+      post({ type: 'loaded', model: 'Gemini Nano', backend: 'CHROME' });
+      return session;
+    });
+    return preparing.then(function (session) {
+      preparing = null;
+      loadBtn.textContent = 'GEMINI NANO READY';
+      loadBtn.disabled = true;
+      return session;
+    }, function (error) {
+      preparing = null;
+      loadBtn.disabled = false;
+      throw error;
+    });
+  }
+
+  function buildInitial(messages) {
+    var system = '';
+    var turns = [];
+    (Array.isArray(messages) ? messages : []).forEach(function (message) {
+      if (!message) return;
+      var role = message.role;
+      var content = String(message.content == null ? '' : message.content);
+      if (!content) return;
+      if (role === 'system') {
+        if (!system) system = content;
+        else turns.push({ role: 'user', content: content });
+      } else if (role === 'user' || role === 'assistant') {
+        turns.push({ role: role, content: content });
+      }
+    });
+    var last = turns.length && turns[turns.length - 1].role === 'user' ? turns.pop() : null;
+    var initial = [];
+    if (system) initial.push({ role: 'system', content: system });
+    turns.forEach(function (turn) { initial.push(turn); });
+    return { initial: initial, prompt: last ? last.content : '' };
+  }
+
+  async function generate(data) {
+    var id = data.id;
+    if (active) {
+      post({ type: 'error', id: id, message: 'THE MODEL IS BUSY. Wait for the current answer or press STOP.' });
+      return;
+    }
+    if (!supported) {
+      post({ type: 'error', id: id, message: 'GOOGLE NANO IS NOT AVAILABLE IN THIS BROWSER. OPEN HUMMINGBIRD IN DESKTOP CHROME 148 OR LATER.' });
+      return;
+    }
+    if (availability === 'unavailable') {
+      post({ type: 'error', id: id, message: friendly(new Error('unavailable')) });
+      return;
+    }
+    active = { id: id, aborted: false, controller: new AbortController(), session: null };
+    var session = null;
+    try {
+      if (prepared) {
+        try { prepared.destroy(); } catch (error) {}
+        prepared = null;
+      }
+      setState('STARTING GEMINI NANO...', 'warn');
+      var built = buildInitial(data.messages);
+      var createOptions = Object.assign({}, options, {
+        initialPrompts: built.initial,
+        signal: active.controller.signal
+      });
+      session = await LM.create(createOptions);
+      active.session = session;
+      if (active.aborted) {
+        post({ type: 'done', id: id, aborted: true });
+        setState('GEMINI NANO READY', 'ok');
+        return;
+      }
+      setState('GENERATING ON THIS DEVICE', 'warn');
+      var stream = session.promptStreaming(built.prompt, { signal: active.controller.signal });
+      var sent = false;
+      for await (var chunk of stream) {
+        if (active.aborted) break;
+        var text = String(chunk == null ? '' : chunk);
+        if (!text) continue;
+        sent = true;
+        post({ type: 'chunk', id: id, text: text });
+      }
+      if (active.aborted) {
+        post({ type: 'done', id: id, aborted: true });
+      } else {
+        if (!sent) {
+          var full = await session.prompt(built.prompt, { signal: active.controller.signal }).catch(function () { return ''; });
+          if (full) post({ type: 'chunk', id: id, text: String(full) });
+        }
+        post({ type: 'done', id: id });
+      }
+      setState('GEMINI NANO READY', 'ok');
+    } catch (error) {
+      if (active && active.aborted) {
+        post({ type: 'done', id: id, aborted: true });
+        setState('GEMINI NANO READY', 'ok');
+      } else {
+        var message = friendly(error);
+        post({ type: 'error', id: id, message: message });
+        setState('READY · LAST CALL FAILED', 'warn');
+        logLine('generation failed: ' + message);
+      }
+    } finally {
+      if (session) {
+        try { session.destroy(); } catch (error) {}
+      }
+      if (active && active.id === id) active = null;
+    }
+  }
+
+  async function check() {
+    if (!supported) {
+      availability = 'unavailable';
+      setState('GOOGLE NANO NOT AVAILABLE', 'err');
+      loadBtn.textContent = 'NOT AVAILABLE IN THIS BROWSER';
+      loadBtn.disabled = true;
+      noteEl.textContent = 'Open this page in desktop Google Chrome 148 or later. Other browsers do not have the built-in LanguageModel API.';
+      logLine('LanguageModel API not found');
+      post({ type: 'ready', supported: false, availability: availability });
+      return;
+    }
+    try {
+      availability = await LM.availability(options);
+    } catch (error) {
+      availability = 'unavailable';
+      logLine('availability failed: ' + friendly(error));
+    }
+    logLine('LanguageModel availability: ' + availability);
+    if (availability === 'unavailable') {
+      setState('GOOGLE NANO UNAVAILABLE', 'err');
+      loadBtn.textContent = 'NOT AVAILABLE ON THIS DEVICE';
+      loadBtn.disabled = true;
+      noteEl.textContent = 'Chrome cannot run Gemini Nano on this device. It needs Chrome 148 or later, 22 GB free disk, a supported GPU or 16 GB RAM, and an unmetered connection.';
+      post({ type: 'ready', supported: true, availability: availability });
+      return;
+    }
+    if (availability === 'available') {
+      setBar(100);
+      setState('GEMINI NANO READY', 'ok');
+      loadBtn.textContent = 'GEMINI NANO READY';
+      loadBtn.disabled = true;
+      noteEl.textContent = 'Gemini Nano is already downloaded on this device. Keep this window open while you work.';
+      post({ type: 'ready', supported: true, availability: availability });
+      return;
+    }
+    loadBtn.textContent = 'LOAD GEMINI NANO';
+    loadBtn.disabled = false;
+    setState(availability === 'downloading' ? 'GEMINI NANO DOWNLOADING...' : 'PRESS LOAD GEMINI NANO', 'warn');
+    noteEl.textContent = 'Chrome downloads Gemini Nano once on this device. This can take minutes. Keep this window open.';
+    post({ type: 'ready', supported: true, availability: availability });
+  }
+
+  loadBtn.addEventListener('click', function () {
+    prepareModel().catch(function (error) {
+      var message = friendly(error);
+      setState('GEMINI NANO FAILED', 'err');
+      noteEl.textContent = message;
+      logLine('prepare failed: ' + message);
+      post({ type: 'loaderror', message: message });
+    });
+  });
+
+  window.addEventListener('message', function (event) {
+    if (event.source !== openerWin) return;
+    var data = event.data;
+    if (!data || data.hb !== 1 || data.token !== token) return;
+    if (data.type === 'bye') { window.close(); return; }
+    if (data.type === 'pong') { ponged = true; return; }
+    if (data.type === 'abort') {
+      if (active) {
+        active.aborted = true;
+        try { active.controller.abort(); } catch (error) {}
+      }
+      return;
+    }
+    if (data.type === 'chat') generate(data);
+  });
+
+  setInterval(function () {
+    if (!openerWin || openerWin.closed) {
+      setState('HUMMINGBIRD CLOSED', 'err');
+      noteEl.textContent = 'You can close this window.';
+      loadBtn.disabled = true;
+    }
+  }, 1500);
+
+  // Chrome manages the model download. Skip missed pings while it prepares or answers.
+  var missed = 0;
+  setInterval(function () {
+    if (!openerWin || openerWin.closed) return;
+    ponged = false;
+    post({ type: 'ping', n: Date.now() });
+    setTimeout(function () {
+      if (ponged || preparing || active) { missed = 0; return; }
+      missed += 1;
+      if (missed >= 2) window.close();
+    }, 5000);
+  }, 20000);
+
+  check();
+})();
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <title>Hummingbird — ephemeral browser IDE and AI agent, installed as a bookmarklet</title>
 <meta name="description" content="The world's smallest IDE: an ephemeral browser IDE and AI agent in one bookmarklet. Drag the bookmarklet to your bookmarks bar and open a workspace in a fresh tab. No server, no storage.">
-<meta name="keywords" content="ephemeral IDE, serverless IDE, browser IDE, AI coding agent, bookmarklet IDE, single bookmarklet IDE, OpenRouter, Anthropic, OpenAI, Gemini, Ollama, no install, no storage, zero infrastructure">
+<meta name="keywords" content="ephemeral IDE, serverless IDE, browser IDE, AI coding agent, bookmarklet IDE, single bookmarklet IDE, OpenRouter, Anthropic, OpenAI, Gemini, Gemini Nano, Google Nano, Ollama, Chrome built-in AI, no install, no storage, zero infrastructure">
 <meta name="author" content="Spuds0588">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <meta name="theme-color" content="#050a07">
@@ -32,15 +32,15 @@
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","@id":"https://spuds0588.github.io/Hummingbird/#website","url":"https://spuds0588.github.io/Hummingbird/","name":"Hummingbird","alternateName":"Hummingbird IDE","description":"Ephemeral browser IDE and AI agent harness in one bookmarklet.","inLanguage":"en","publisher":{"@id":"https://spuds0588.github.io/Hummingbird/#org"}},
 {"@type":"Organization","@id":"https://spuds0588.github.io/Hummingbird/#org","name":"Hummingbird","url":"https://spuds0588.github.io/Hummingbird/","logo":"https://spuds0588.github.io/Hummingbird/assets/logo.svg","sameAs":["https://github.com/Spuds0588/Hummingbird"]},
-{"@type":"SoftwareApplication","@id":"https://spuds0588.github.io/Hummingbird/#software","name":"Hummingbird","alternateName":"Hummingbird IDE","applicationCategory":"DeveloperApplication","applicationSubCategory":"Integrated development environment","operatingSystem":"Any modern browser","browserRequirements":"Requires JavaScript","softwareVersion":"1.0.0","url":"https://spuds0588.github.io/Hummingbird/","image":"https://spuds0588.github.io/Hummingbird/assets/social-card.png","description":"An ephemeral browser IDE and AI agent harness delivered as one bookmarklet. Files live in an in-memory virtual file system. Nothing is written to a server, to a browser store, or to disk unless you export it.","isAccessibleForFree":true,"license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["In-memory virtual file system","Text editor with line numbers","Streaming from OpenRouter, Anthropic, OpenAI or Google with your own key","Local Ollama streaming","On-device Hugging Face models in the browser","@ file context","Agent file writes with write: blocks","Single-file bundle export","Self-cloning workspace","Bookmarklet install, no account"],"sameAs":["https://github.com/Spuds0588/Hummingbird"],"publisher":{"@id":"https://spuds0588.github.io/Hummingbird/#org"}},
+{"@type":"SoftwareApplication","@id":"https://spuds0588.github.io/Hummingbird/#software","name":"Hummingbird","alternateName":"Hummingbird IDE","applicationCategory":"DeveloperApplication","applicationSubCategory":"Integrated development environment","operatingSystem":"Any modern browser","browserRequirements":"Requires JavaScript","softwareVersion":"1.0.0","url":"https://spuds0588.github.io/Hummingbird/","image":"https://spuds0588.github.io/Hummingbird/assets/social-card.png","description":"An ephemeral browser IDE and AI agent harness delivered as one bookmarklet. Files live in an in-memory virtual file system. Nothing is written to a server, to a browser store, or to disk unless you export it.","isAccessibleForFree":true,"license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["In-memory virtual file system","Text editor with line numbers","Streaming from OpenRouter, Anthropic, OpenAI or Google with your own key","Local Ollama streaming","On-device Hugging Face models in the browser","Google Nano built into Chrome","@ file context","Agent file writes with write: blocks","Single-file bundle export","Self-cloning workspace","Bookmarklet install, no account"],"sameAs":["https://github.com/Spuds0588/Hummingbird"],"publisher":{"@id":"https://spuds0588.github.io/Hummingbird/#org"}},
 {"@type":"HowTo","name":"How to install Hummingbird","description":"Install the Hummingbird bookmarklet and run an ephemeral IDE in a new tab.","totalTime":"PT1M","step":[
 {"@type":"HowToStep","position":1,"name":"Drag the Hummingbird IDE button to the bookmarks bar","text":"Drag the button named Hummingbird IDE on this page to your bookmarks bar. If the drag is blocked, press COPY SCRIPT and paste the script as the address of a new bookmark."},
 {"@type":"HowToStep","position":2,"name":"Open any page","text":"Open any web page, or a blank tab. The bookmark works on every site."},
 {"@type":"HowToStep","position":3,"name":"Click the bookmark","text":"A new tab opens with the full IDE and boots itself. If the browser blocks the new tab, the current page is replaced instead."},
-{"@type":"HowToStep","position":4,"name":"Connect a model","text":"Open CONFIG and pick a provider. Paste a key for a hosted API, use a local Ollama daemon, or press OPEN MODEL HELPER to run a Hugging Face model on your device."}]},
+{"@type":"HowToStep","position":4,"name":"Connect a model","text":"Open CONFIG and pick a provider. Paste a key for a hosted API, use a local Ollama daemon, press OPEN MODEL HELPER to run a Hugging Face model on your device, or use Google Nano in Chrome."}]},
 {"@type":"FAQPage","@id":"https://spuds0588.github.io/Hummingbird/#faq","mainEntity":[
 {"@type":"Question","name":"Is there a hosted version of Hummingbird?","acceptedAnswer":{"@type":"Answer","text":"No. This site only hands you the bookmarklet. The IDE runs from a data: iframe inside your own browser, so there is no hosted copy of your workspace and no server to trust."}},
-{"@type":"Question","name":"Do I need an account or a server?","acceptedAnswer":{"@type":"Answer","text":"No. There is no backend and no sign-up. You bring the model: an OpenRouter key, a local Ollama daemon, or a small Hugging Face model that runs on your device in a helper window."}},
+{"@type":"Question","name":"Do I need an account or a server?","acceptedAnswer":{"@type":"Answer","text":"No. There is no backend and no sign-up. You bring the model: an OpenRouter key, a local Ollama daemon, a small Hugging Face model that runs on your device in a helper window, or Google's built-in Gemini Nano in Chrome."}},
 {"@type":"Question","name":"Where do my API keys live?","acceptedAnswer":{"@type":"Answer","text":"In JavaScript memory only. A key is never written to a file, a clone, an export, a log, or a URL. Close the tab and the key is gone."}},
 {"@type":"Question","name":"Is my code sent anywhere?","acceptedAnswer":{"@type":"Answer","text":"Only the chat message you send goes out, to the provider you pick: OpenRouter or another hosted API, your own Ollama, or the on-device helper. Files stay in the tab until you attach them to a prompt with @."}},
 {"@type":"Question","name":"What happens when I close the tab?","acceptedAnswer":{"@type":"Answer","text":"The workspace is deleted. The virtual file system is memory only. Use CLONE to download a copy with your files and chat, or BUNDLE to export one HTML file."}},
@@ -60,6 +60,7 @@
   --green: #46ff85;
   --amber: #ffdd95;
   --mono: "Cascadia Mono", Consolas, "Courier New", ui-monospace, monospace;
+  --retro: "Px437 IBM VGA", "Perfect DOS VGA 437", "Fixedsys Excelsior", "Terminal", "Lucida Console", "Cascadia Mono", Consolas, "Courier New", ui-monospace, monospace;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -110,7 +111,7 @@ code { color: var(--amber); }
   padding-top: 12px;
   padding-bottom: 12px;
 }
-.brand { display: flex; align-items: center; gap: 9px; color: var(--ink); letter-spacing: .2em; font-size: 13px; }
+.brand { display: flex; align-items: center; gap: 9px; color: var(--ink); font-family: var(--retro); font-size: 13px; font-weight: 700; letter-spacing: .22em; text-shadow: 0 0 8px rgba(70, 255, 133, .35); }
 .brand svg { width: 26px; height: 26px; flex: none; }
 .bar-note { color: var(--ink-dim); font-size: 10px; letter-spacing: .18em; }
 .bar a { color: var(--ink-soft); text-decoration: none; font-size: 11px; letter-spacing: .14em; }
@@ -422,15 +423,17 @@ footer a:hover { color: var(--green); }
     <div class="wrap">
       <h2>What it does</h2>
       <ul class="features">
-        <li><strong>Volatile file tree.</strong> Create, rename, and delete files. Import a folder by picker or drag and drop.</li>
+        <li><strong>Volatile file tree.</strong> Browse folders with breadcrumbs; right-click to create, rename, or delete files, or upload a folder. Drag and drop also works.</li>
         <li><strong>Real editor.</strong> Line numbers, Tab to indent, Shift+Tab to dedent, Ctrl+S to save, clear unsaved marks.</li>
-        <li><strong>Streaming model.</strong> OpenRouter, Anthropic, OpenAI or Google with your own key, a local Ollama, or a Hugging Face model that runs on your device. Tokens arrive as they are made.</li>
+        <li><strong>Streaming model.</strong> OpenRouter, Anthropic, OpenAI or Google with your own key, a local Ollama, a Hugging Face model that runs on your device, or Google Nano built into Chrome. Tokens arrive as they are made.</li>
         <li><strong><code>@</code> file context.</strong> Type <code>@</code>, pick a file, and its contents join the request.</li>
         <li><strong>Agent writes.</strong> The model replies with <code>write:path</code> blocks and Hummingbird updates the files.</li>
+        <li><strong>Templates and preview.</strong> Start Vanilla JS, React, AngularJS or Bookmarklet projects from the menu. React and AngularJS runtimes load from CDNs only when a project needs them; external templates load only when picked.</li>
+        <li><strong>Bookmarklet builder.</strong> Write a bookmarklet.js, then encode it with bookmarkleter's URL rules into a shareable install HTML file with a draggable link.</li>
         <li><strong>Bundle.</strong> Inline the project CSS and JavaScript into one downloadable HTML file.</li>
         <li><strong>Clone.</strong> Download the IDE with your files and chat inside it. The API key is never included.</li>
         <li><strong>Deploy.</strong> Send the project to GitHub, Netlify or Vercel with a token, then pull the files back into the workspace.</li>
-        <li><strong>Zero dependencies.</strong> Vanilla JavaScript and CSS, one bookmarklet of about {{SIZE}} KiB.</li>
+        <li><strong>Zero dependencies.</strong> Vanilla JavaScript and CSS, one bookmarklet of about {{SIZE}} KiB. The base bookmarklet carries no project runtime.</li>
       </ul>
     </div>
   </section>
@@ -445,7 +448,7 @@ footer a:hover { color: var(--green); }
         </details>
         <details>
           <summary>Do I need an account or a server?</summary>
-          <p>No. There is no backend and no sign-up. You bring the model: an OpenRouter key, a local Ollama daemon, or a small Hugging Face model that runs on your device in a helper window.</p>
+          <p>No. There is no backend and no sign-up. You bring the model: an OpenRouter key, a local Ollama daemon, a small Hugging Face model that runs on your device in a helper window, or Google's built-in Gemini Nano in Chrome.</p>
         </details>
         <details>
           <summary>Where do my API keys live?</summary>
@@ -461,7 +464,7 @@ footer a:hover { color: var(--green); }
         </details>
         <details>
           <summary>Does Hummingbird work offline?</summary>
-          <p>Yes for editing, bundling, and cloning. A hosted model needs a network connection, and a browser model needs one download. After that the browser model runs on your device.</p>
+          <p>Yes for editing, bundling, and cloning. A hosted model needs a network connection, and a browser model needs one download. After that the browser model runs on your device. External project templates and React/AngularJS preview runtimes need a network connection the first time they load.</p>
         </details>
       </div>
       <noscript>
